@@ -144,3 +144,20 @@ Format ligne:
   exactement comme le § 1 l'avait arbitré (« juste avant l'afflux »).
 
 2026-10-31 | kenos | ligne du temps J-9 → J-0 posée au § 1bis du kit (PFFF-05, vague FFF de portfolio-os) : lettre → décision → semis J-0, reliés sans duplication | docs/LAUNCH_KIT.md, MILESTONE_LOG | stop : PR vague/FFF-05 attend le go ; la lettre Z/T/C reste LE geste en attente (A-9)
+
+---
+
+## 2026-12-01 - kenos - J+22 : le journal reprend après le lancement
+
+- **Le lancement du 09/11 est passé** (J-0 : semis du matin, prod-check du
+  kit) — le journal s'était arrêté à J-9 (31/10) : cette entrée referme
+  l'écart et reprend le fil.
+- **La prod est monitorée et verte** : smoke-prod vérifié au 29-30/11 (le
+  run du 30/11 17h15 vert entre deux murs de facturation GitHub Actions —
+  la panne était ailleurs, pas dans kenos). Aucune 5ᵉ correction déclenchée
+  depuis J-8 : les trois issues dites (viewport / parallaxe capteur /
+  étoiles) n'ont pas requis de geste.
+- **Ce qui reste ouvert** : la lettre Z/T/C (Show HN / presse, A-9 de la
+  vague) n'est pas partie — le produit vit, la diffusion attend son geste.
+
+2026-12-01 | kenos | journal post-lancement J+22 : lancement passé, prod monitorée verte, la lettre Z/T/C reste le geste ouvert | MILESTONE_LOG | stop : lettre Z/T/C à la décision d'Hugo (PEE-22 derrière elle)
