@@ -46,7 +46,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # There is no official setup action; the CLI ships on npm.
-      - run: sudo npm install -g supabase
+      # Pinned to the version local dev runs (same doctrine as
+      # FLUTTER_VERSION above): unversioned install drifted to CLI 3.x on
+      # 01/12, which rejects [inbucket] in config.toml ("Use local_smtp
+      # instead") and moves to config.jsonc — while 2.102.0 does not know
+      # local_smtp at all. The 3.x migration is its own chantier.
+      - run: sudo npm install -g supabase@2.102.0
       # The job that would have caught the pgcrypto search_path bug
       # before it shipped: apply every migration to a clean local
       # stack, then run the full pgTAP suite (48 invariants).
