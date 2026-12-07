@@ -43,5 +43,5 @@
 
 - **Contrat projet** : `.repomix/instructions.md` — stack, UI, interdits, ports, frontiere design. Source de verite : les tables de `projects/portfolio-os/scripts/sync-repomix-configs.sh`.
 - **Contexte code en masse** (audit, reprise) : `pack_codebase` via le MCP repomix — jamais de pack commite.
-- Langue du code et des commentaires : francais.
+- Langue du code, du nommage (variables, base de donnees) et des commentaires : anglais.
 <!-- portfolio-os:contrats:end -->
