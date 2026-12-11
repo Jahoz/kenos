@@ -45,7 +45,8 @@ suite à la feuille de route.
 
 ## Tenue de l'ancre
 
-- `make anchor-check` (`scripts/anchor_check.sh`) : chaque fil existe,
-  et aucun fil n'a bougé après le dernier commit de l'ancre — sinon il
-  crie : relire le fil signalé, réviser l'ancre.
+- `make anchor-check` (`scripts/anchor_check.sh`) : chaque fil existe —
+  sinon il crie (LINK ROT) : rétablir le fil, ou réviser l'ancre. Il ne
+  dit rien de la fraîcheur : le journal et la feuille de route bougent
+  par construction, une alerte à chaque jalon serait tuée.
 - L'ancre bouge si l'intention bouge — jamais pour porter une nouvelle.

@@ -26,7 +26,7 @@ analyze: ## Static analysis (must be 0 issue)
 test: ## Dart test suite
 	flutter test
 
-anchor-check: ## Verify the dossier anchor: threads resolve, none newer than the anchor
+anchor-check: ## Verify the dossier anchor: every thread resolves
 	bash scripts/anchor_check.sh
 
 coverage: ## Generate test coverage report (LCOV format)
