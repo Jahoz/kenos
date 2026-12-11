@@ -1,6 +1,6 @@
 # KENOS — canonical commands (see CONTRIBUTING.md for the full picture)
 .DEFAULT_GOAL := help
-.PHONY: help dev dev-cloud dev-local analyze test test-cloud test-coverage build-web deploy-web deploy-site serve-web db-start db-reset db-test db-push db-seed-load db-verify-load db-load-report db-wipe-load db-garden db-curate db-sow-vestiges prod-reset prod-sow prod-desow prod-watch prod-artifact-backlog prod-artifact-release prod-vestiges-corpus prod-vestiges-sow prod-vestiges-emit e2e gen-icons gen-audio coverage
+.PHONY: help dev dev-cloud dev-local analyze test test-cloud test-coverage anchor-check build-web deploy-web deploy-site serve-web db-start db-reset db-test db-push db-seed-load db-verify-load db-load-report db-wipe-load db-garden db-curate db-sow-vestiges prod-reset prod-sow prod-desow prod-watch prod-artifact-backlog prod-artifact-release prod-vestiges-corpus prod-vestiges-sow prod-vestiges-emit e2e gen-icons gen-audio coverage
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -25,6 +25,9 @@ analyze: ## Static analysis (must be 0 issue)
 
 test: ## Dart test suite
 	flutter test
+
+anchor-check: ## Verify the dossier anchor: threads resolve, none newer than the anchor
+	bash scripts/anchor_check.sh
 
 coverage: ## Generate test coverage report (LCOV format)
 	@dart pub global activate coverage
