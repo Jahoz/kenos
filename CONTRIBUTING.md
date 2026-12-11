@@ -26,6 +26,7 @@ make test        # Dart suite (226 tests)
 make db-reset    # recreate the local Supabase DB from migrations
 make db-test     # pgTAP suite (146 SQL invariants)
 make e2e         # full loop over the real local PostgREST (18 checks)
+make anchor-check # every thread of docs/ANCRAGE.md resolves
 make build-web   # release web build — compiles the fragment shader
 ```
 
