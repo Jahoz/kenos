@@ -213,9 +213,11 @@ Format ligne:
   (souffles 5:2:3 → 1:1:1, termes 10). Fenêtre de 60 → 467 px sur
   téléphone, 56 → 380 px sur bureau : le texte se lit en entier, sans
   défilement.
-- **Le galet** : il dit son nom — son libellé de sémantique existant,
-  « OUVRIR LES PORTES », en Space Mono au-dessus de l'anneau, au style
-  des portes du HUD. L'anneau garde ses 46 px et sa place.
+- **Le galet** : il dit son nom, « ÉCRIRE » (« WRITE » au premier
+  parcours), en Space Mono au-dessus de l'anneau, au style des portes
+  du HUD. Il lève deux actes d'écriture — formuler un écho, semer une
+  constellation : le mot dit vrai pour l'un comme pour l'autre.
+  L'anneau garde ses 46 px et sa place.
 - **Tampon** : `kSkyLawStamp` → V3.94. `kAubePactVersion` inchangé (les
   termes n'ont pas bougé, seulement la pièce où ils se lisent).
 - **Hors périmètre** (noté, non fait) : la vitrine (bouton d'entrée
@@ -224,9 +226,10 @@ Format ligne:
   resemis du ciel. Piste laissée : après l'entrée, la barre se pose
   toujours sur la bande du bas — elle recouvre le galet jusqu'à sa
   fermeture, comme avant.
-- **Mots d'Hugo à redresser** : l'invitation du HUD, « À TOI
-  D'ÉCRIRE » (variantes : « LE CIEL ATTEND TON ÉCHO », « LE VIDE
-  ÉCOUTE ») ; le libellé du galet, son nom d'origine (variantes :
-  « ÉCRIRE », « ÉCRIRE · SEMER »).
+- **Mots arbitrés par Hugo** (15/12, « je suis tes préférences ») :
+  l'invitation du HUD dit « LE CIEL ATTEND TON ÉCHO » — une présence,
+  jamais un ordre (déjà proposé : « À TOI D'ÉCRIRE » ; variante écartée
+  « LE VIDE ÉCOUTE ») ; le galet dit « ÉCRIRE » (écarté : son nom
+  d'origine, « OUVRIR LES PORTES »).
 
 2026-12-15 | kenos | l'accueil : le HUD n'ouvre jamais sur un zéro, la barre d'installation attend le pacte, le pacte se lit en entier, le galet dit son nom — V3.94 | PR vague/OOOO-accueil (GO direct d'Hugo le 15/12 : « ouvre le pas 2 ») | stop : la PR attend la fusion d'Hugo ; puis `make deploy-web` (V3.94) ; verdict d'Hugo sur capture PWA (HUD sur un ciel vide en LIAISON, pacte, galet, barre après l'entrée)
