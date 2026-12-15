@@ -161,3 +161,27 @@ Format ligne:
   vague) n'est pas partie — le produit vit, la diffusion attend son geste.
 
 2026-12-01 | kenos | journal post-lancement J+22 : lancement passé, prod monitorée verte, la lettre Z/T/C reste le geste ouvert | MILESTONE_LOG | stop : lettre Z/T/C à la décision d'Hugo (PEE-22 derrière elle)
+
+---
+
+## 2026-12-15 - kenos - La promesse dit vrai : le retour entre dans la voix (écrivains/poètes v1)
+
+- **La décision** (Hugo, 15/12) : avant tout recrutement, améliorer le
+  produit pour la cible écrivains/poètes — contrainte, retour, trace qui
+  reste. Consignée telle quelle dans `docs/ECRIVAINS_V1.md`, avec la note
+  des trois points qui touchent une loi écrite (l'oubli de V3.54, la
+  fenêtre de 7 j de l'anneau, le délai médian de lecture) et attendent
+  son arbitrage avant construction.
+- **La contradiction levée** : la vitrine (FR et EN) disait « pas de
+  retour » en trois endroits, le Seuil et le Miroir de l'app aussi —
+  alors que le produit porte la réception et la trace (README, « la
+  bouteille à la mer »). Règle 01 : « aucune trace de toi […] n'a pas de
+  réponse — tu sauras seulement qu'on l'a lu » ; souffle du Miroir :
+  « TU SAURAS QU'ON T'A LU » ; « gratuit » entre dans le hero. Des mots
+  seuls, FR et EN via `KenosVoice.pick`, zéro mise en page.
+- **Tampon** : `kSkyLawStamp` → V3.93, pour juger le bundle déployé.
+- **Hors périmètre** (Roadmap+) : bouton d'entrée répété, captures de
+  l'app sur la vitrine, titre du HUD sur un ciel vide, barre
+  d'installation, atelier en première ligne.
+
+2026-12-15 | kenos | la promesse dit vrai : vitrine + Seuil + Miroir disent le retour (FR/EN), « gratuit » dans le hero, v1 écrivains/poètes consignée | PR vague/OOOO-promesse-dit-vrai (GO direct d'Hugo le 15/12, hors vague — aucune vague posée ce jour) | stop : la PR attend la fusion d'Hugo ; puis `make deploy-site` + `make deploy-web` (V3.93) ; verdict sur capture PWA pour la règle 01 (une ligne de plus au Seuil)
