@@ -217,6 +217,35 @@ void main() {
       await tester.pump(const Duration(milliseconds: 800));
       expect(store.pactVersion, kAubePactVersion);
     });
+
+    // V3.94 — the terms take the room. On the previous flex weights
+    // the reading window measured 60 px on a held phone, 56 px on a
+    // desktop window: the pact read one line at a time (captured
+    // 2026-12-15). The window is now the room — more than half the
+    // screen — and the accord's door stays whole beneath the terms.
+    for (final (name, screen) in [
+      ('a held phone', const Size(390, 844)),
+      ('a desktop window', const Size(1280, 800)),
+    ]) {
+      testWidgets('V3.94 — the terms take the room on $name', (
+        tester,
+      ) async {
+        tester.view.physicalSize = screen;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await pumpAube(tester, store: FakeLocalEchoStore());
+
+        final window = tester.getRect(find.byType(SingleChildScrollView));
+        expect(window.height, greaterThan(screen.height / 2),
+            reason: 'la fenêtre de lecture est la pièce, pas une fente');
+        final button = tester.getRect(find.text('J\'ACCEPTE — JE RENTRE'));
+        expect(button.top, greaterThanOrEqualTo(window.bottom),
+            reason: 'la porte de l\'accord vit sous les termes, jamais dessus');
+        expect(button.bottom, lessThanOrEqualTo(screen.height),
+            reason: 'la porte reste entière, dans l\'écran');
+      });
+    }
   });
 }
 

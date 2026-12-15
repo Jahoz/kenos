@@ -80,6 +80,16 @@ void main() {
       expect(find.textContaining('Aucun profil'), findsNothing);
     });
 
+    testWidgets('the folded gates name themselves in English', (tester) async {
+      await _bootApp(tester, onboarded: true);
+      // The pebble stays folded (V3.70): its caption is what the
+      // English first journey reads before the doors stand up.
+      await _crossAube(tester, raiseGates: false);
+      expect(find.byKey(const ValueKey('gate-pebble')), findsOneWidget);
+      expect(find.text('WRITE'), findsOneWidget);
+      expect(find.text('ÉCRIRE'), findsNothing);
+    });
+
     testWidgets('the two gates speak English on the map', (tester) async {
       await _bootApp(tester, onboarded: true);
       await _crossAube(tester);
@@ -175,7 +185,7 @@ Future<void> _bootApp(WidgetTester tester, {required bool onboarded}) async {
 /// The Aube's own gates stay French (beyond the first journey) — the
 /// harness crosses them the way the French one does. No pumpAndSettle
 /// here: the sky breathes forever (4 Hz), it never settles.
-Future<void> _crossAube(WidgetTester tester) async {
+Future<void> _crossAube(WidgetTester tester, {bool raiseGates = true}) async {
   await tester.pump(const Duration(seconds: 3));
   for (final gate in ['TOUCHE POUR ENTRER', 'TOUCHE LE VIDE POUR ENTRER']) {
     if (find.text(gate).evaluate().isNotEmpty) {
@@ -187,7 +197,7 @@ Future<void> _crossAube(WidgetTester tester) async {
   // V3.70 — the doors kneel into a pebble at the survey gaze: raise
   // them through the pebble.
   final pebble = find.byKey(const ValueKey('gate-pebble'));
-  if (pebble.evaluate().isNotEmpty) {
+  if (raiseGates && pebble.evaluate().isNotEmpty) {
     await tester.tap(pebble);
     await tester.pump(const Duration(milliseconds: 500));
   }

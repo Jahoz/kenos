@@ -89,12 +89,33 @@ class _MapScreenState extends ConsumerState<MapScreen>
 
   /// The one line that matters: signals first (they pulse), then the
   /// readable ether, then the mode.
-  String _hudHeadline({required int readable, required int signals}) {
+  ///
+  /// V3.94 — the line never opens on a zero. A sky that holds no
+  /// readable light does not count its emptiness: "0 ÉCHOS" read as a
+  /// desert to a traveller who had just crossed the door (external
+  /// diagnostic, 2026-12-15). The line carries the invitation instead
+  /// and the mode stays legible. While the first gaze still travels
+  /// ([skyKnown] is false), the line says only what it knows — the
+  /// mode: neither a zero, nor an invitation to a sky it has not seen.
+  /// The quiet second line ([_readableSilent]) already names drift,
+  /// territory, sealed echoes and vestiges — nothing of it is repeated
+  /// here. French only: this line never wore the voice.
+  String _hudHeadline({
+    required int readable,
+    required bool skyKnown,
+    required int signals,
+  }) {
     if (signals > 0) {
       return signals == 1 ? '1 SIGNAL — KENOS' : '$signals SIGNAUX — KENOS';
     }
-    return '$readable ÉCHOS — $_bootLabel';
+    if (!skyKnown) return _bootLabel;
+    final sky = readable == 0 ? _emptySkyWord : '$readable ÉCHOS';
+    return '$sky — $_bootLabel';
   }
+
+  /// What the machine says to a sky with nothing to read: a hand
+  /// extended to the traveller, never a tally.
+  static const _emptySkyWord = 'LE CIEL ATTEND TON ÉCHO';
 
   String get _bootLabel =>
       ref.read(bootstrapProvider).supabaseConfigured ? 'LIAISON' : 'DÉMO';
@@ -1881,7 +1902,11 @@ class _MapScreenState extends ConsumerState<MapScreen>
                   children: [
                     // ONE line: the state that matters now.
                     Text(
-                      _hudHeadline(readable: readable, signals: signals),
+                      _hudHeadline(
+                        readable: readable,
+                        skyKnown: echoes.hasValue,
+                        signals: signals,
+                      ),
                       style: TextStyle(
                         fontFamily: AppFonts.mono,
                         fontSize: 9,
@@ -2038,9 +2063,13 @@ class _MapScreenState extends ConsumerState<MapScreen>
                       child: folded
                           ? _GatePebble(
                               key: const ValueKey('gate-pebble'),
+                              // V3.94 — ÉCRIRE: both raised doors are
+                              // acts of writing (an echo, a
+                              // constellation), so one word says it
+                              // true. Hugo's arbitration, 2026-12-15.
                               label: ref.watch(voiceProvider).pick(
-                                'OUVRIR LES PORTES',
-                                'OPEN THE GATES',
+                                'ÉCRIRE',
+                                'WRITE',
                               ),
                               onOpen: () => setState(() {
                                 _gatesPinned = true;
@@ -3146,6 +3175,8 @@ class _Centered extends StatelessWidget {
 /// V3.70 — the gates folded: one quiet pebble where the two doors
 /// stood. A hairline ring, a mote of light — the survey keeps its
 /// window, the acts stay one tap away.
+/// V3.94 — the pebble says its name: the machine label, a breath above
+/// the ring, inside the same target.
 class _GatePebble extends StatefulWidget {
   const _GatePebble({
     super.key,
@@ -3180,43 +3211,71 @@ class _GatePebbleState extends State<_GatePebble> {
         child: Semantics(
           button: true,
           label: widget.label,
-          child: Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              // Translucent by design — the pebble sits ON the sky, it
-              // is not a surface like the doors: the survey's void
-              // prints through.
-              color: AppColors.voidBlack.withValues(alpha: 0.55 * dim),
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: AppColors.fade(
-                  AppColors.cyan,
-                  (0.30 + 0.25 * hover) * dim,
-                ),
-                width: 1,
-              ),
-              boxShadow: [
-                BoxShadow(
+          // The caption below is the button's own name made visible:
+          // one node says it, the eye and the screen reader agree.
+          excludeSemantics: true,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // V3.94 — the pebble says its name. The fold (V3.70)
+              // knelt the two doors into one quiet circle; to a
+              // traveller who had just arrived it was a circle with no
+              // word — the way in to writing hid behind a guess
+              // (external diagnostic, 2026-12-15). The caption wears
+              // the HUD doors' own machine label, a breath ABOVE the
+              // pebble: the pebble keeps its place on the gate floor,
+              // and the caption joins its target.
+              Text(
+                widget.label,
+                style: hudLabel(
+                  fontSize: 10,
+                  letterSpacing: 2.5,
                   color: AppColors.fade(
-                    AppColors.cyan,
-                    (0.06 + 0.10 * hover) * dim,
+                    AppColors.pureLight,
+                    0.55 + 0.20 * hover,
                   ),
-                  blurRadius: 14,
-                  spreadRadius: 1,
-                ),
-              ],
-            ),
-            child: Center(
-              child: Container(
-                width: 3.5,
-                height: 3.5,
-                decoration: BoxDecoration(
-                  color: AppColors.fade(AppColors.pureLight, 0.85 * dim),
-                  shape: BoxShape.circle,
                 ),
               ),
-            ),
+              const SizedBox(height: 7),
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  // Translucent by design — the pebble sits ON the sky,
+                  // it is not a surface like the doors: the survey's
+                  // void prints through.
+                  color: AppColors.voidBlack.withValues(alpha: 0.55 * dim),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: AppColors.fade(
+                      AppColors.cyan,
+                      (0.30 + 0.25 * hover) * dim,
+                    ),
+                    width: 1,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.fade(
+                        AppColors.cyan,
+                        (0.06 + 0.10 * hover) * dim,
+                      ),
+                      blurRadius: 14,
+                      spreadRadius: 1,
+                    ),
+                  ],
+                ),
+                child: Center(
+                  child: Container(
+                    width: 3.5,
+                    height: 3.5,
+                    decoration: BoxDecoration(
+                      color: AppColors.fade(AppColors.pureLight, 0.85 * dim),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

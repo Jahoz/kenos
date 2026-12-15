@@ -90,6 +90,28 @@ void main() {
     expect(find.byKey(const ValueKey('gate-pebble')), findsNothing);
   });
 
+  testWidgets('V3.94 — le galet dit son nom, le cercle garde sa place',
+      (tester) async {
+    await boot(tester, raiseGates: false);
+
+    // The machine label is on the sky now: the circle was wordless to
+    // a traveller who had just arrived (external diagnostic, 2026-12-15).
+    expect(find.text('ÉCRIRE'), findsOneWidget);
+
+    final pebble = find.byKey(const ValueKey('gate-pebble'));
+    final ring = find
+        .descendant(of: pebble, matching: find.byType(Container))
+        .first;
+    // The ring keeps its size and its place on the gate floor…
+    expect(tester.getSize(ring), const Size(46, 46));
+    expect(tester.getRect(ring).bottom, tester.getRect(pebble).bottom);
+    // …the caption is a breath above it, never below.
+    expect(
+      tester.getRect(find.text('ÉCRIRE')).bottom,
+      lessThan(tester.getRect(ring).top),
+    );
+  });
+
   testWidgets('deux portes, la taille du pouce, des mots opaques',
       (tester) async {
     await boot(tester);

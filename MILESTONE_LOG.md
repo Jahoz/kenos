@@ -185,3 +185,51 @@ Format ligne:
   d'installation, atelier en première ligne.
 
 2026-12-15 | kenos | la promesse dit vrai : vitrine + Seuil + Miroir disent le retour (FR/EN), « gratuit » dans le hero, v1 écrivains/poètes consignée | PR vague/OOOO-promesse-dit-vrai (GO direct d'Hugo le 15/12, hors vague — aucune vague posée ce jour) | stop : la PR attend la fusion d'Hugo ; puis `make deploy-site` + `make deploy-web` (V3.93) ; verdict sur capture PWA pour la règle 01 (une ligne de plus au Seuil)
+
+---
+
+## 2026-12-15 - kenos - L'accueil : un visiteur neuf n'ouvre plus sur un désert (pas 2, écrivains/poètes)
+
+- **Le constat** (diagnostic externe du 15/12, reproduit sur capture
+  AVANT réparation, à 390×844 et 1280×800, build de `main` 514d3fa) :
+  la barre d'installation se posait avant tout geste (2,5 s / 8,5 s) et
+  recouvrait la porte `ENTRER` du Seuil, puis le bouton du pacte ; le
+  pacte se lisait par une ligne à la fois (fenêtre de 60 px sur
+  téléphone, 56 px sur bureau, première ligne coupée en pleine
+  hauteur) ; l'entrée d'écriture était un cercle sans mot ; et le HUD
+  ouvrait sur « 0 ÉCHOS », y compris le temps du premier chargement.
+- **Le titre du HUD** n'ouvre jamais sur un zéro : ciel sans lisible →
+  l'invitation ; premier regard en route ou en échec → le mode seul ;
+  le compte sinon. Les signaux gardent la priorité. FR constant.
+- **La barre d'installation** : l'horaire décide QUAND, l'entrée décide
+  SI. Première visite → la barre attend le pacte accepté (ou l'arrivée
+  sur le ciel sans pacte en attente). Pacte qui attend → la barre se
+  range et retient, même déjà posée. Voyageur de retour → l'horaire
+  d'aujourd'hui, à l'identique. L'app parle à la coque par deux
+  `CustomEvent` (`lib/core/utils/shell_word.dart`, premier interop JS
+  de `lib/`, import conditionnel, zéro dépendance) : la coque ne peut
+  pas lire le pacte, chiffré par le plugin dans le stockage sécurisé.
+- **Le pacte** : quand il attend, ses termes prennent la place du vide
+  (souffles 5:2:3 → 1:1:1, termes 10). Fenêtre de 60 → 467 px sur
+  téléphone, 56 → 380 px sur bureau : le texte se lit en entier, sans
+  défilement.
+- **Le galet** : il dit son nom, « ÉCRIRE » (« WRITE » au premier
+  parcours), en Space Mono au-dessus de l'anneau, au style des portes
+  du HUD. Il lève deux actes d'écriture — formuler un écho, semer une
+  constellation : le mot dit vrai pour l'un comme pour l'autre.
+  L'anneau garde ses 46 px et sa place.
+- **Tampon** : `kSkyLawStamp` → V3.94. `kAubePactVersion` inchangé (les
+  termes n'ont pas bougé, seulement la pièce où ils se lisent).
+- **Hors périmètre** (noté, non fait) : la vitrine (bouton d'entrée
+  répété, captures de l'app, atelier en première ligne), les trois
+  amorces de trace, l'invitation du lundi, les mesures de cohorte, le
+  resemis du ciel. Piste laissée : après l'entrée, la barre se pose
+  toujours sur la bande du bas — elle recouvre le galet jusqu'à sa
+  fermeture, comme avant.
+- **Mots arbitrés par Hugo** (15/12, « je suis tes préférences ») :
+  l'invitation du HUD dit « LE CIEL ATTEND TON ÉCHO » — une présence,
+  jamais un ordre (déjà proposé : « À TOI D'ÉCRIRE » ; variante écartée
+  « LE VIDE ÉCOUTE ») ; le galet dit « ÉCRIRE » (écarté : son nom
+  d'origine, « OUVRIR LES PORTES »).
+
+2026-12-15 | kenos | l'accueil : le HUD n'ouvre jamais sur un zéro, la barre d'installation attend le pacte, le pacte se lit en entier, le galet dit son nom — V3.94 | PR vague/OOOO-accueil (GO direct d'Hugo le 15/12 : « ouvre le pas 2 ») | stop : la PR attend la fusion d'Hugo ; puis `make deploy-web` (V3.94) ; verdict d'Hugo sur capture PWA (HUD sur un ciel vide en LIAISON, pacte, galet, barre après l'entrée)

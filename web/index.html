@@ -111,7 +111,14 @@
        a tablet that once shrugged), the bar still shows the honest
        manual path (⋮ menu / Partager). Dismissed once, remembered in
        localStorage (key v2: the re-offer must reach devices silenced
-       by the old event-only logic). -->
+       by the old event-only logic). V3.94 — the bar WAITS FOR THE
+       ENTRY: on a first visit it no longer lands on a timer before any
+       gesture (it covered the Seuil's door, then the accord's own
+       button). The app tells the page two words
+       (lib/core/utils/shell_word.dart): "the accord waits" — the bar
+       steps aside and holds; "the traveller entered" — the bar may
+       speak. A traveller this page has already seen enter keeps the
+       schedule below, untouched. -->
   <div id="kenos-install" style="display:none; position:fixed; left:0; right:0; bottom:0; z-index:9999; padding:12px 18px calc(12px + env(safe-area-inset-bottom)); background:#030508f2; border-top:1px solid #ffffff1f; font-family:'Courier New',monospace;">
     <div style="display:flex; align-items:center; gap:12px;">
       <div style="flex:1; color:#f4f4f6cc; font-size:11px; letter-spacing:1px; line-height:1.5;">
@@ -132,9 +139,37 @@
       var go = document.getElementById('kenos-install-go');
       var deferred = null;
 
-      function show() { setTimeout(function () { bar.style.display = 'block'; }, 2500); }
-      function dismiss() { bar.style.display = 'none'; localStorage.setItem('kenos.install.dismissed.v2', '1'); }
+      // V3.94 — the schedule (iOS now, elsewhere below) still decides
+      // WHEN the bar is due; the entry decides WHETHER it may speak.
+      var entered = localStorage.getItem('kenos.install.entered.v1') === '1';
+      var accord = false;   // the accord waits on the door: the bar holds
+      var due = false;      // today's schedule said "time to show"
+      var dismissed = false;
+      var timer = null;
+      function reveal() {
+        if (timer !== null || dismissed || !due || !entered || accord) return;
+        timer = setTimeout(function () {
+          timer = null;
+          if (!dismissed && entered && !accord) bar.style.display = 'block';
+        }, 2500);
+      }
+      function show() { due = true; reveal(); }
+      function dismiss() { dismissed = true; bar.style.display = 'none'; localStorage.setItem('kenos.install.dismissed.v2', '1'); }
       document.getElementById('kenos-install-no').addEventListener('click', dismiss);
+      window.addEventListener('kenos-accord-waiting', function () {
+        accord = true;
+        if (timer !== null) { clearTimeout(timer); timer = null; }
+        bar.style.display = 'none';
+      });
+      window.addEventListener('kenos-entered', function () {
+        // Already in, no accord waiting: nothing changed, today's
+        // schedule stands (a dismissed bar never comes back).
+        if (entered && !accord) return;
+        entered = true;
+        accord = false;
+        reveal();
+        try { localStorage.setItem('kenos.install.entered.v1', '1'); } catch (e) {}
+      });
 
       var ua = navigator.userAgent.toLowerCase();
       var isIOS = /iphone|ipad|ipod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
