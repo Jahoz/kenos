@@ -69,10 +69,12 @@ class OnboardingScreen extends ConsumerWidget {
                   _Rule(
                     index: '01',
                     text: voice.pick(
-                      'Aucun profil, aucun nom, aucune trace. '
-                      'Ce que tu lances ici n\'a pas de retour.',
-                      'No profile, no name, no trail. What you release '
-                      'here never comes back.',
+                      'Aucun profil, aucun nom, aucune trace de toi. '
+                      'Ce que tu lances ici n\'a pas de réponse — '
+                      'tu sauras seulement qu\'on l\'a lu.',
+                      'No profile, no name, no trail of you. What you '
+                      'release here never gets a reply — you will only '
+                      'know it was read.',
                     ),
                   ),
                   _Rule(
