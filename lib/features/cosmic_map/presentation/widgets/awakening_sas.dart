@@ -151,7 +151,16 @@ class _AwakeningPanelState extends ConsumerState<_AwakeningPanel>
                 padding: const EdgeInsets.symmetric(horizontal: 34),
                 child: Column(
                   children: [
-                const Spacer(flex: 5),
+                // V3.94 — when the accord waits, its terms take the room
+                // the void was wasting. The airy sas (news only) keeps
+                // its three breaths (5:2:3 against the terms' one); the
+                // waiting accord thins them to one part each and gives
+                // the terms ten. On the old weights the scroll window
+                // measured 60 px on a held phone, 56 px on a desktop
+                // window: the pact read one line at a time, its first
+                // line cut mid-height (captured 2026-12-15) — an accord
+                // nobody could read before signing.
+                Spacer(flex: widget.pactPending ? 1 : 5),
                 // The warm ember: the origin node, breathing.
                 AnimatedBuilder(
                   animation: _breath,
@@ -182,7 +191,7 @@ class _AwakeningPanelState extends ConsumerState<_AwakeningPanel>
                     );
                   },
                 ),
-                const Spacer(flex: 2),
+                Spacer(flex: widget.pactPending ? 1 : 2),
                 Text(
                   'L\'AUBE',
                   style: TextStyle(
@@ -230,6 +239,7 @@ class _AwakeningPanelState extends ConsumerState<_AwakeningPanel>
                   // they scroll, they never truncate — an accord must be
                   // readable in full before it is signed.
                   Flexible(
+                    flex: 10,
                     child: SingleChildScrollView(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -288,7 +298,7 @@ class _AwakeningPanelState extends ConsumerState<_AwakeningPanel>
                     ),
                   ),
                 ],
-                const Spacer(flex: 3),
+                Spacer(flex: widget.pactPending ? 1 : 3),
                 if (widget.pactPending)
                   OutlinedButton(
                     onPressed: _enter,
