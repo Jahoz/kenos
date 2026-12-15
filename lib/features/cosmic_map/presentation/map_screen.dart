@@ -115,7 +115,7 @@ class _MapScreenState extends ConsumerState<MapScreen>
 
   /// What the machine says to a sky with nothing to read: a hand
   /// extended to the traveller, never a tally.
-  static const _emptySkyWord = 'À TOI D\'ÉCRIRE';
+  static const _emptySkyWord = 'LE CIEL ATTEND TON ÉCHO';
 
   String get _bootLabel =>
       ref.read(bootstrapProvider).supabaseConfigured ? 'LIAISON' : 'DÉMO';
@@ -2063,9 +2063,13 @@ class _MapScreenState extends ConsumerState<MapScreen>
                       child: folded
                           ? _GatePebble(
                               key: const ValueKey('gate-pebble'),
+                              // V3.94 — ÉCRIRE: both raised doors are
+                              // acts of writing (an echo, a
+                              // constellation), so one word says it
+                              // true. Hugo's arbitration, 2026-12-15.
                               label: ref.watch(voiceProvider).pick(
-                                'OUVRIR LES PORTES',
-                                'OPEN THE GATES',
+                                'ÉCRIRE',
+                                'WRITE',
                               ),
                               onOpen: () => setState(() {
                                 _gatesPinned = true;

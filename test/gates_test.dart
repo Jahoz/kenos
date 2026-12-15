@@ -96,7 +96,7 @@ void main() {
 
     // The machine label is on the sky now: the circle was wordless to
     // a traveller who had just arrived (external diagnostic, 2026-12-15).
-    expect(find.text('OUVRIR LES PORTES'), findsOneWidget);
+    expect(find.text('ÉCRIRE'), findsOneWidget);
 
     final pebble = find.byKey(const ValueKey('gate-pebble'));
     final ring = find
@@ -107,7 +107,7 @@ void main() {
     expect(tester.getRect(ring).bottom, tester.getRect(pebble).bottom);
     // …the caption is a breath above it, never below.
     expect(
-      tester.getRect(find.text('OUVRIR LES PORTES')).bottom,
+      tester.getRect(find.text('ÉCRIRE')).bottom,
       lessThan(tester.getRect(ring).top),
     );
   });

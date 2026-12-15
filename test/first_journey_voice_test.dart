@@ -86,8 +86,8 @@ void main() {
       // English first journey reads before the doors stand up.
       await _crossAube(tester, raiseGates: false);
       expect(find.byKey(const ValueKey('gate-pebble')), findsOneWidget);
-      expect(find.text('OPEN THE GATES'), findsOneWidget);
-      expect(find.text('OUVRIR LES PORTES'), findsNothing);
+      expect(find.text('WRITE'), findsOneWidget);
+      expect(find.text('ÉCRIRE'), findsNothing);
     });
 
     testWidgets('the two gates speak English on the map', (tester) async {

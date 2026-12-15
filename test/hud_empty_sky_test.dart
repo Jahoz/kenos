@@ -79,7 +79,7 @@ void main() {
     // The tally of the void is gone from the headline…
     expect(find.text('0 ÉCHOS — DÉMO'), findsNothing);
     // …the invitation stands in its place, in the machine's line…
-    expect(find.text('À TOI D\'ÉCRIRE — DÉMO'), findsOneWidget);
+    expect(find.text('LE CIEL ATTEND TON ÉCHO — DÉMO'), findsOneWidget);
     // …and the mode label is still legible.
     expect(find.textContaining('— DÉMO'), findsOneWidget);
   });
@@ -88,7 +88,7 @@ void main() {
     await bootOnSky(tester, seeded: true);
     await crossVeils(tester);
 
-    expect(find.text('À TOI D\'ÉCRIRE — DÉMO'), findsNothing);
+    expect(find.text('LE CIEL ATTEND TON ÉCHO — DÉMO'), findsNothing);
     expect(
       find.textContaining(RegExp(r'^[1-9]\d* ÉCHOS — DÉMO$')),
       findsOneWidget,
@@ -110,7 +110,7 @@ void main() {
     expect(find.text('DÉMO'), findsOneWidget,
         reason: 'the mode is legible from the first frame');
     expect(find.text('0 ÉCHOS — DÉMO'), findsNothing);
-    expect(find.text('À TOI D\'ÉCRIRE — DÉMO'), findsNothing,
+    expect(find.text('LE CIEL ATTEND TON ÉCHO — DÉMO'), findsNothing,
         reason: 'no invitation to a sky the eye has not seen yet');
     expect(find.textContaining('ÉCHOS'), findsNothing);
 
@@ -118,6 +118,6 @@ void main() {
     // the sky is known now, and empty — the invitation speaks.
     await tester.pump(const Duration(seconds: 25));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('À TOI D\'ÉCRIRE — DÉMO'), findsOneWidget);
+    expect(find.text('LE CIEL ATTEND TON ÉCHO — DÉMO'), findsOneWidget);
   });
 }
