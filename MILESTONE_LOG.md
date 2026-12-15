@@ -233,3 +233,76 @@ Format ligne:
   d'origine, « OUVRIR LES PORTES »).
 
 2026-12-15 | kenos | l'accueil : le HUD n'ouvre jamais sur un zéro, la barre d'installation attend le pacte, le pacte se lit en entier, le galet dit son nom — V3.94 | PR vague/OOOO-accueil (GO direct d'Hugo le 15/12 : « ouvre le pas 2 ») | stop : la PR attend la fusion d'Hugo ; puis `make deploy-web` (V3.94) ; verdict d'Hugo sur capture PWA (HUD sur un ciel vide en LIAISON, pacte, galet, barre après l'entrée)
+
+---
+
+## 2026-12-15 - kenos - L'atelier passe avant les territoires (pas 3, écrivains/poètes)
+
+- **Le geste** : une troisième section, « L'atelier » / « The workshop »,
+  entre la mécanique (02) et l'univers. Elle dit la constellation (une
+  ligne chacun, à l'aveugle, la précédente seule visible), le salon (un
+  anneau pour un groupe qu'on choisit, le lien montré une seule fois,
+  invisible sur la carte tant qu'il est ouvert, la plateforme ne sait
+  jamais qui est invité) et la vie de l'anneau (quatre à sept lignes,
+  une par main ; refermé, un artefact public, re-lisible une lune ;
+  jamais refermé, sept jours, et le lien meurt avec lui). Elle parle aux
+  animateurs — « tu animes un atelier ? sème un salon » —, porte la porte
+  du hero et ferme sur la ligne rouge : un écho intime ne voyage jamais
+  en cercle clos. Classes et jetons déjà présents, zéro règle CSS ajoutée.
+- **Vérité vérifiée à la source** : `target_lines between 4 and 7`
+  (`20260901110000_constellations.sql:24`), une ligne par main (clé
+  `constellation_id, contributor_id`, `KENOS_ALREADY_CONTRIBUTED`), purge
+  des ouverts à 7 jours (`20260919100000_braise_passage.sql:316`), des
+  refermés à 30. Précision de copie : seul le **salon** est invisible sur
+  la carte tant qu'il est ouvert (`20260905_constellation_salon.sql:401`)
+  — un anneau ouvert ordinaire y apparaît, métadonnées seules
+  (`20260901110000_constellations.sql:180`). La section attache donc
+  l'invisibilité au salon, pas à tout anneau.
+- **Les kickers suivent** : L'univers et tout ce qui suit passent de
+  03–09 à 04–10, FR et EN. `sky.js` repère le Seuil par le numéro de son
+  kicker pour sa poussée de Polaris : la clé suit, `05` → `06`. Prouvé
+  sous Playwright avec une copie instrumentée de `sky.js` (rien dans le
+  dépôt) : l'observateur du ciel part sur « 06 / Le seuil » et pousse
+  l'effet à cet instant, ni au chargement ni sur `05`. La carte
+  TERRITOIRE 04 reste ; elle renvoie à la section en une phrase.
+- **Vérifié** (vitrine servie en local sur :4307, Playwright) : FR et
+  EN, 390×844 et 1280×800 — zéro erreur console, 10/10 sections
+  révélées, pas de débordement horizontal, le ciel tourne et respire,
+  la porte de l'atelier est celle du hero (texte, classe, lien), le
+  renvoi mène à `#atelier`. Repères servis dans les deux pages : « La
+  main tendue », « gratuit, sans compte », « pas de fil », « tu sauras
+  seulement qu'on l'a lu » ; « The offered hand », « free, no account »,
+  « no thread », « you will only know it was read ». Captures sous
+  `build/captures/atelier/` (ignoré).
+- **Bug voisin, non touché — à arbitrer** : les effets que les sections
+  invoquent ne se jouent pas à leur vitesse. `tReal` avance en secondes
+  (`site/sky.js:737-740`) et `dur` est en millisecondes (`:715`, `:725`)
+  : la phase `(tReal - t0) / dur` (`:579`, `:615`) monte mille fois trop
+  lentement. Mesuré : 3,6 s après l'arrivée sur le Seuil, phase 0,001,
+  halo de Polaris 12,1 px au lieu de 34 — la « poussée de 4,2 s » dure
+  en vérité 70 minutes, et le profil radial autour de Polaris ne bouge
+  pas d'une unité. Même cause pour l'arc de braises du reliquaire
+  (`dur: 11000`), par lecture du code cette fois. Antérieur à ce
+  chantier ; la correction tient en un jeton, elle n'est pas faite ici.
+- **Phrases à arbitrer** (un défaut, Hugo arbitre en un mot) :
+  « Pas de défi, pas de classement, pas de gagnant. » (à garder, ou à
+  couper : le garde-fou est une règle de produit, la page doit-elle le
+  dire ?) ; « The workshop » (ou « The atelier » : « workshop » sent la
+  critique littéraire en anglais) ; « Écrire ensemble, à l'aveugle » /
+  « Write together, blind » (le titre) ; « KENOS se vit seul, et il
+  s'écrit à plusieurs » (l'attaque) ; « sans nom » / « with no name »
+  (l'artefact) ; « un lien que tu portes toi-même » (la mission disait
+  « une porte ») ; la place — juste avant l'univers (défaut), ou juste
+  après le hero.
+- **Hors périmètre** (noté, non fait) : bouton d'entrée répété dans
+  l'en-tête ou le pied de page, captures de l'app, compteur
+  d'activité, éditeur nommé, domaine propre, déplacement de « Un poème
+  par lundi », l'app Flutter, les trois amorces de trace, l'invitation
+  du lundi (pas 4), les mesures de cohorte (pas 5). Trouvé en chemin :
+  `docs/ROADMAP_V3.md:732` parle de « 07 / Entretenir le vide » — déjà
+  en retard avant ce chantier (09 sur la page, 10 aujourd'hui), doc
+  historique laissée telle quelle ; et la clé du Seuil reste collée à un
+  numéro de kicker — un `id` ou le nom du kicker tiendrait sans qu'on
+  ait à y penser.
+
+2026-12-15 | kenos | l'atelier passe avant les territoires : section « L'atelier » / « The workshop » en 03, kickers 04–10, Seuil de `sky.js` re-clé en 06, carte TERRITOIRE 04 renvoie (FR/EN) | PR vague/UUUU-atelier (GO direct d'Hugo le 15/12 : « Go » pour le pas 3) | stop : la PR attend la fusion d'Hugo ; puis `make deploy-site` ; arbitrage des phrases listées ; décision sur le bug des durées du ciel
