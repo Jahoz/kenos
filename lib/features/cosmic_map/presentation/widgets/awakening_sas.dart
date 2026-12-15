@@ -8,6 +8,7 @@ import '../../../../core/constants/app_fonts.dart';
 import '../../../../core/constants/app_meta.dart';
 import '../../../../core/haptics/kenos_haptics.dart';
 import '../../../../core/utils/motion_preferences.dart';
+import '../../../../core/utils/shell_word.dart';
 import '../../../../core/voice/kenos_voice.dart';
 import '../../../../core/widgets/scramble_text.dart';
 import '../../../echo/data/echo_providers.dart';
@@ -33,9 +34,16 @@ Future<void> maybeShowAwakening(BuildContext context, WidgetRef ref) async {
   final store = ref.read(localEchoStoreProvider);
   final news = stats.hasAwakeningToTell;
   final pactPending = !(await store.hasPact(kAubePactVersion));
+  // V3.94 — the web shell cannot read the pact (it lives encrypted in
+  // the secure store), so the app tells it. No accord waiting: the
+  // traveller stands on the sky — entered, whether they signed now or
+  // long ago. A waiting accord is announced only when the door truly
+  // opens, below.
+  if (!pactPending) tellShellTravellerEntered();
   if (!news && !pactPending) return;
   if (!context.mounted) return;
 
+  if (pactPending) tellShellAccordWaiting();
   await showGeneralDialog(
     context: context,
     // News may be dismissed at a touch; the accord may not — nothing
@@ -62,6 +70,7 @@ Future<void> maybeShowAwakening(BuildContext context, WidgetRef ref) async {
   // pending pact means it was pressed.
   if (pactPending) {
     unawaited(ref.read(localEchoStoreProvider).recordPact(kAubePactVersion));
+    tellShellTravellerEntered();
   }
 }
 
