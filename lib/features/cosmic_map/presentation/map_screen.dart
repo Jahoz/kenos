@@ -89,12 +89,33 @@ class _MapScreenState extends ConsumerState<MapScreen>
 
   /// The one line that matters: signals first (they pulse), then the
   /// readable ether, then the mode.
-  String _hudHeadline({required int readable, required int signals}) {
+  ///
+  /// V3.94 — the line never opens on a zero. A sky that holds no
+  /// readable light does not count its emptiness: "0 ÉCHOS" read as a
+  /// desert to a traveller who had just crossed the door (external
+  /// diagnostic, 2026-12-15). The line carries the invitation instead
+  /// and the mode stays legible. While the first gaze still travels
+  /// ([skyKnown] is false), the line says only what it knows — the
+  /// mode: neither a zero, nor an invitation to a sky it has not seen.
+  /// The quiet second line ([_readableSilent]) already names drift,
+  /// territory, sealed echoes and vestiges — nothing of it is repeated
+  /// here. French only: this line never wore the voice.
+  String _hudHeadline({
+    required int readable,
+    required bool skyKnown,
+    required int signals,
+  }) {
     if (signals > 0) {
       return signals == 1 ? '1 SIGNAL — KENOS' : '$signals SIGNAUX — KENOS';
     }
-    return '$readable ÉCHOS — $_bootLabel';
+    if (!skyKnown) return _bootLabel;
+    final sky = readable == 0 ? _emptySkyWord : '$readable ÉCHOS';
+    return '$sky — $_bootLabel';
   }
+
+  /// What the machine says to a sky with nothing to read: a hand
+  /// extended to the traveller, never a tally.
+  static const _emptySkyWord = 'À TOI D\'ÉCRIRE';
 
   String get _bootLabel =>
       ref.read(bootstrapProvider).supabaseConfigured ? 'LIAISON' : 'DÉMO';
@@ -1881,7 +1902,11 @@ class _MapScreenState extends ConsumerState<MapScreen>
                   children: [
                     // ONE line: the state that matters now.
                     Text(
-                      _hudHeadline(readable: readable, signals: signals),
+                      _hudHeadline(
+                        readable: readable,
+                        skyKnown: echoes.hasValue,
+                        signals: signals,
+                      ),
                       style: TextStyle(
                         fontFamily: AppFonts.mono,
                         fontSize: 9,

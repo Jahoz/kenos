@@ -118,13 +118,19 @@ void main() {
     await tester.tap(find.text('ENTRER'));
     await tester.pump(const Duration(milliseconds: 700)); // transition fondu
 
-    expect(find.textContaining('DÉMO'), findsOneWidget,
-      reason: 'le HUD compact dit le mode en un mot');
-    expect(find.textContaining('ÉCHOS'), findsOneWidget,
-      reason: 'le HUD compte les lisibles, pas les scellées');
-
-    // Let I/O safety nets (keychain timeouts) settle.
+    // V3.94 — the headline no longer opens on a "0 ÉCHOS" flash while
+    // the first gaze travels: let the sky land before reading it.
+    // Let I/O safety nets (keychain timeouts) settle too.
     await tester.pump(const Duration(milliseconds: 2600));
+
+    expect(find.textContaining('DÉMO'), findsOneWidget,
+        reason: 'le HUD compact dit le mode en un mot');
+    expect(
+      find.textContaining(RegExp(r'^[1-9]\d* ÉCHOS — DÉMO$')),
+      findsOneWidget,
+      reason: 'le HUD compte les lisibles, pas les scellées',
+    );
+
     await crossCorpseVeil(tester);
   });
 
