@@ -783,8 +783,8 @@ class _MirrorScreenState extends ConsumerState<MirrorScreen> {
 
   Widget _sealWhisper() => Text(
     _voice.pick(
-      'UNE SEULE LECTURE POSSIBLE — AUCUN RETOUR — AUCUNE TRACE',
-      'ONE SINGLE READING — NO RETURN — NO TRACE',
+      'UNE SEULE LECTURE — AUCUNE TRACE DE TOI — TU SAURAS QU\'ON T\'A LU',
+      'ONE SINGLE READING — NO TRACE OF YOU — YOU WILL KNOW IT WAS READ',
     ),
     textAlign: TextAlign.center,
     style: TextStyle(
