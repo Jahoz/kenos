@@ -714,11 +714,13 @@
   onceVisible(findByNum(EN ? 'TERRITORY 06' : 'TERRITOIRE 06'), function () {
     effects.push({ type: 'embers', t0: tReal, dur: 11000 });
   });
-  (function () { // the Seuil greets with a Polaris flare
+  (function () { // the Seuil greets with a Polaris flare — keyed on its kicker
+    // number (06: the workshop holds 03, the universe 04). Shift the kickers,
+    // shift this key.
     var kicks = document.querySelectorAll('.kicker');
     for (var i = 0; i < kicks.length; i++) {
       var txt = kicks[i].textContent || '';
-      if (txt.indexOf('05') === 0 || txt.indexOf(EN ? '05 /' : '05 /') === 0) {
+      if (txt.indexOf('06') === 0 || txt.indexOf(EN ? '06 /' : '06 /') === 0) {
         onceVisible(kicks[i].parentNode, function () {
           effects.push({ type: 'flare', t0: tReal, dur: 4200 });
         });
