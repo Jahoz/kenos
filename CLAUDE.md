@@ -106,6 +106,7 @@ Canaux de test (registry `../LOCAL_DEV_PORTS.json`) :
 ```bash
 flutter build web --release && (cd build/web && python3 -m http.server 4308)  # PWA :4308
 (cd site && python3 -m http.server 4307)                                      # Site :4307
+(cd poc/sky3d && pnpm start)                                                  # Preuve ciel 3D (POC three.js, non mergé) :4309 — poc/sky3d/README.md
 flutter emulators --launch Medium_Phone_API_36.1 && flutter run -d emulator-5554  # Android
 ```
 
