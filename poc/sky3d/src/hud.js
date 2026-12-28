@@ -1,0 +1,419 @@
+import { DURATIONS } from './tokens.js';
+
+const RING_RADIUS = 44;
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+const MACHINE_WHISPER_MS = 2600;
+const TERRITORY_WHISPER_MS = 7000;
+const SCRAMBLE_GLYPHS = '▪▫◦∙·:⋅—/\\|<>0123456789ABCDEFΔΣΩ';
+const SCRAMBLE_FRAME_MS = 40;
+
+// Every voice of the proof over the canvas — the machine whisper, the
+// hold ring, the Seuil, the Mirror, the reveal and its fate, the lecture
+// of what never burns, the reception — in the product's own tongues:
+// Space Mono for the machine, the serif for the human.
+export function createHud(root, options = { wantsReducedMotion: () => false }) {
+  const byId = (id) => root.querySelector(`#${id}`);
+  const driftLine = byId('drift-line');
+  const stanceLine = byId('stance-line');
+  const hint = byId('hint');
+  const labelsRoot = byId('labels');
+  const ring = byId('hold-ring');
+  const ringArc = byId('hold-arc');
+  const machineWhisper = byId('machine-whisper');
+  const territoryWhisper = byId('territory-whisper');
+  const seuil = byId('seuil');
+  const reveal = byId('reveal');
+  const revealMeta = byId('reveal-meta');
+  const revealText = byId('reveal-text');
+  const revealReading = byId('reveal-reading');
+  const revealCount = byId('reveal-count');
+  const revealFate = byId('reveal-fate');
+  const revealTrace = byId('reveal-trace');
+  const traceInput = byId('trace-input');
+  const lecture = byId('lecture');
+  const reception = byId('reception');
+  const mirror = byId('mirror');
+  const mirrorText = byId('mirror-text');
+  const mirrorCount = byId('mirror-count');
+  const mirrorSeal = byId('mirror-seal');
+  const mirrorTale = byId('mirror-tale');
+  const skymap = byId('skymap');
+  const skymapLegend = byId('skymap-legend');
+  const soundButton = root.querySelector('[data-gate="sound"]');
+  const stanceButtons = [...root.querySelectorAll('[data-stance]')];
+  const intentionButtons = [...root.querySelectorAll('#intentions [data-theme]')];
+  const labelNodes = [];
+  const timers = new Map();
+
+  ringArc.style.strokeDasharray = `${RING_LENGTH}`;
+
+  // The counter under the page: how much of the allotted length is written.
+  mirrorText.addEventListener('input', () => {
+    mirrorCount.textContent = `${mirrorText.value.length} / ${mirrorText.maxLength}`;
+  });
+
+  // The three intentions: one at most — tapping the chosen one again
+  // renounces it.
+  for (const button of intentionButtons) {
+    button.addEventListener('click', () => {
+      for (const other of intentionButtons) {
+        const chosen = other === button && !other.classList.contains('is-active');
+        other.classList.toggle('is-active', chosen);
+        other.setAttribute('aria-checked', String(chosen));
+      }
+    });
+  }
+
+  function clearIntentions() {
+    for (const button of intentionButtons) {
+      button.classList.remove('is-active');
+      button.setAttribute('aria-checked', 'false');
+    }
+  }
+
+  function flash(node, ms) {
+    node.classList.add('is-on');
+    clearTimeout(timers.get(node));
+    timers.set(node, setTimeout(() => node.classList.remove('is-on'), ms));
+  }
+
+  function show(node, visible) {
+    node.hidden = !visible;
+  }
+
+  // ScrambleText — map_screen's security theatre: a frontier travels the
+  // text; letters behind it are resolved, a band of machine glyphs rides
+  // it, what lies ahead is not there yet. In: the text surfaces. Out: it
+  // dissolves.
+  function scramble(node, text, mode) {
+    const frames = Math.round(DURATIONS.scrambleMs / SCRAMBLE_FRAME_MS);
+    const band = 0.08;
+    let frame = 0;
+    return new Promise((resolve) => {
+      function paint() {
+        frame += 1;
+        const t = frame / frames;
+        const frontier = mode === 'in' ? t : 1 - t;
+        let out = '';
+        for (let i = 0; i < text.length; i += 1) {
+          const letter = text[i];
+          if (letter === '\n' || letter === ' ') {
+            out += letter;
+            continue;
+          }
+          const position = i / text.length;
+          if (position < frontier - band) out += letter;
+          else if (position < frontier + band) out += SCRAMBLE_GLYPHS[(frame * 7 + i * 13) % SCRAMBLE_GLYPHS.length];
+        }
+        node.textContent = out;
+        if (frame < frames) {
+          setTimeout(paint, SCRAMBLE_FRAME_MS);
+        } else {
+          node.textContent = mode === 'in' ? text : '';
+          resolve();
+        }
+      }
+      if (options.wantsReducedMotion()) {
+        node.textContent = mode === 'in' ? text : '';
+        resolve();
+        return;
+      }
+      paint();
+    });
+  }
+
+  return {
+    // ── The sky's readout ────────────────────────────────────────────
+    setReadout({ drift, territory, zoom, stance }) {
+      driftLine.textContent = `DÉRIVE ${drift} · ${territory}`;
+      stanceLine.textContent = `ZOOM ×${zoom.toFixed(1)} · ${stance}`;
+    },
+
+    setActiveStance(stance) {
+      for (const button of stanceButtons) {
+        button.classList.toggle('is-active', button.dataset.stance === stance);
+      }
+    },
+
+    onStance(callback) {
+      for (const button of stanceButtons) {
+        button.addEventListener('click', () => callback(button.dataset.stance));
+      }
+    },
+
+    onRecenter(callback) {
+      byId('recenter').addEventListener('click', callback);
+    },
+
+    onGate(callback) {
+      for (const button of root.querySelectorAll('[data-gate]')) {
+        button.addEventListener('click', () => callback(button.dataset.gate));
+      }
+    },
+
+    setGateActive(gate, active) {
+      root.querySelector(`[data-gate="${gate}"]`).classList.toggle('is-active', active);
+    },
+
+    setSoundMuted(muted) {
+      soundButton.textContent = muted ? 'Muet' : 'Son';
+      soundButton.setAttribute('aria-pressed', String(muted));
+    },
+
+    labels(sights) {
+      sights.forEach((sight, index) => {
+        let node = labelNodes[index];
+        if (node === undefined) {
+          node = document.createElement('span');
+          node.className = 'body-label';
+          node.textContent = sight.name;
+          labelsRoot.appendChild(node);
+          labelNodes[index] = node;
+        }
+        // A name the frame or its furniture would cover is not whispered:
+        // the readout on top, the stances and the hint below, the edges —
+        // and on a phone the rail of gates.
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        const underGates = width <= 640 && sight.sx > width - 170 && sight.sy < 215;
+        node.classList.toggle(
+          'is-off',
+          !sight.onScreen ||
+            underGates ||
+            sight.sy < 64 ||
+            sight.sy > height - 92 ||
+            sight.sx < 6 ||
+            sight.sx + node.offsetWidth > width - 6,
+        );
+        if (sight.onScreen) {
+          node.style.transform = `translate(${sight.sx.toFixed(1)}px, ${sight.sy.toFixed(1)}px)`;
+        }
+      });
+    },
+
+    holdRing(visible, x, y, radiusPx, progress) {
+      ring.classList.toggle('is-on', visible);
+      if (!visible) return;
+      const size = Math.max(48, radiusPx * 2);
+      ring.style.width = `${size}px`;
+      ring.style.height = `${size}px`;
+      ring.style.transform = `translate(${(x - size / 2).toFixed(1)}px, ${(y - size / 2).toFixed(1)}px)`;
+      ringArc.style.strokeDashoffset = `${RING_LENGTH * (1 - progress)}`;
+    },
+
+    machineWhisper(text) {
+      machineWhisper.textContent = text;
+      flash(machineWhisper, MACHINE_WHISPER_MS);
+    },
+
+    territoryWhisper(title, line) {
+      territoryWhisper.querySelector('.title').textContent = title;
+      territoryWhisper.querySelector('.line').textContent = line;
+      flash(territoryWhisper, TERRITORY_WHISPER_MS);
+      root.classList.add('is-whispering');
+      clearTimeout(timers.get(labelsRoot));
+      timers.set(
+        labelsRoot,
+        setTimeout(() => root.classList.remove('is-whispering'), TERRITORY_WHISPER_MS),
+      );
+    },
+
+    dismissHint() {
+      hint.classList.add('is-off');
+    },
+
+    // ── The Seuil ────────────────────────────────────────────────────
+    onEnter(callback) {
+      byId('enter').addEventListener('click', callback);
+    },
+
+    closeSeuil() {
+      seuil.classList.add('is-crossed');
+    },
+
+    // ── The Mirror ───────────────────────────────────────────────────
+    onMirrorSubmit(callback) {
+      mirrorSeal.addEventListener('click', () => callback());
+    },
+
+    onMirrorRenounce(callback) {
+      byId('mirror-renounce').addEventListener('click', callback);
+    },
+
+    mirrorValue(maxChars) {
+      const text = mirrorText.value.trim().slice(0, maxChars);
+      const selected = root.querySelector('#intentions .is-active');
+      return { text, theme: selected === null ? null : selected.dataset.theme };
+    },
+
+    setMirrorBusy({ sealing, cooldownSeconds, error }) {
+      mirrorSeal.disabled = sealing || cooldownSeconds > 0;
+      mirrorSeal.textContent = sealing
+        ? 'Scellement…'
+        : cooldownSeconds > 0
+          ? `Le ciel souffle — ${cooldownSeconds} s`
+          : 'Sceller & lancer';
+      mirrorSeal.classList.toggle('is-busy', sealing);
+      if (error !== undefined) mirrorTale.textContent = error;
+    },
+
+    // The Mirror opens blank every time: a page, no intention yet.
+    openMirror() {
+      mirror.classList.add('is-open');
+      mirrorText.value = '';
+      mirrorTale.textContent = '';
+      clearIntentions();
+      mirrorText.dispatchEvent(new Event('input'));
+      mirrorText.focus();
+    },
+
+    closeMirror() {
+      mirror.classList.remove('is-open');
+      // The page gives the keys back to the sky.
+      if (document.activeElement === mirrorText) mirrorText.blur();
+    },
+
+    get mirrorOpen() {
+      return mirror.classList.contains('is-open');
+    },
+
+    // The sealing theatre: the thought leaves the page at once — only the
+    // theatre shows it, dissolving into machine glyphs.
+    mirrorScramble(text) {
+      mirrorText.value = '';
+      mirrorText.dispatchEvent(new Event('input'));
+      return scramble(mirrorTale, text, 'out');
+    },
+
+    // ── The reveal: reading, then fate, then the trace ───────────────
+    openReveal({ meta }) {
+      revealMeta.textContent = meta;
+      show(revealReading, true);
+      show(revealFate, false);
+      show(revealTrace, false);
+      reveal.classList.remove('is-instant');
+      reveal.classList.add('is-open');
+    },
+
+    revealText(text, instant) {
+      revealText.dataset.instant = instant ? 'yes' : 'no';
+      return scramble(revealText, text, 'in');
+    },
+
+    setCountdown(seconds) {
+      revealCount.textContent = `${seconds}`;
+    },
+
+    // The fate moment (V3.91): two hands — RELANCER, REPOSER — the sling
+    // (swipe up relaunches, down lets it rest) and the quiet exit.
+    showFate({ onDecide }) {
+      revealMeta.textContent = 'L’ÉCHO S’EST DISSOUS.';
+      revealText.className = 'is-italic';
+      revealText.textContent = 'son destin t\'appartient';
+      show(revealReading, false);
+      show(revealTrace, false);
+      show(revealFate, true);
+      byId('fate-relaunch').onclick = () => onDecide(true);
+      byId('fate-rest').onclick = () => onDecide(false);
+      byId('fate-leave').onclick = () => onDecide(null);
+      reveal.onpointerdown = (event) => {
+        reveal.dataset.swipeFrom = String(event.clientY);
+      };
+      reveal.onpointerup = (event) => {
+        const from = reveal.dataset.swipeFrom;
+        delete reveal.dataset.swipeFrom;
+        if (from === undefined) return;
+        const dy = Number(from) - event.clientY;
+        if (Math.abs(dy) > 60) onDecide(dy > 0);
+      };
+    },
+
+    hideFate() {
+      show(revealFate, false);
+      delete reveal.dataset.swipeFrom;
+      reveal.onpointerdown = null;
+      reveal.onpointerup = null;
+    },
+
+    showTrace({ onDecide }) {
+      revealMeta.textContent = '';
+      revealText.className = 'is-italic';
+      revealText.textContent = 'As-tu été touché ?';
+      show(revealFate, false);
+      show(revealTrace, true);
+      traceInput.value = '';
+      byId('trace-send').onclick = () => onDecide(traceInput.value.trim());
+      byId('trace-skip').onclick = () => onDecide(null);
+      traceInput.onkeydown = (event) => {
+        if (event.key === 'Enter') onDecide(traceInput.value.trim());
+      };
+    },
+
+    hideTrace() {
+      show(revealTrace, false);
+      if (document.activeElement === traceInput) traceInput.blur();
+    },
+
+    // The verdict of a gesture — the phoenix, a refusal, a trace — stays
+    // a moment, then the sheet leaves.
+    showVerdict({ text, tone }) {
+      revealMeta.textContent = '';
+      show(revealReading, false);
+      show(revealFate, false);
+      show(revealTrace, false);
+      revealText.className = tone === 'teal' ? 'is-italic is-teal' : 'is-italic';
+      revealText.dataset.instant = 'no';
+      return scramble(revealText, text, 'in');
+    },
+
+    closeReveal(instant) {
+      reveal.classList.toggle('is-instant', instant);
+      reveal.classList.remove('is-open');
+    },
+
+    // ── What never burns: a vestige, a poem ──────────────────────────
+    openLecture({ kind, text, source, note }) {
+      byId('lecture-kind').textContent = kind;
+      byId('lecture-text').textContent = text;
+      byId('lecture-source').textContent = source;
+      byId('lecture-note').textContent = note;
+      lecture.classList.add('is-open');
+    },
+
+    onLectureClose(callback) {
+      lecture.addEventListener('click', callback);
+    },
+
+    closeLecture() {
+      lecture.classList.remove('is-open');
+    },
+
+    // ── The signal: voir = brûler ────────────────────────────────────
+    // reception_sheet.dart: the title, the tale, the two measures.
+    openReception({ drift, distance, trace }) {
+      byId('reception-meta').textContent = `DÉRIVÉ PENDANT ${drift} · DISTANCE PARCOURUE ≈ ${distance} A.L.`;
+      byId('reception-trace').textContent = trace;
+      reception.classList.add('is-open');
+    },
+
+    onReceptionClose(callback) {
+      reception.addEventListener('click', callback);
+    },
+
+    closeReception() {
+      reception.classList.remove('is-open');
+    },
+
+    // ── The CARTE DU CIEL ────────────────────────────────────────────
+    setMapVisible(visible) {
+      skymap.hidden = !visible;
+      skymapLegend.hidden = !visible;
+    },
+
+    mapCanvas() {
+      return skymap;
+    },
+
+    scramble,
+  };
+}

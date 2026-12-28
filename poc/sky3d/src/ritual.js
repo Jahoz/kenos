@@ -1,0 +1,294 @@
+import * as THREE from 'three';
+import { DURATIONS } from './tokens.js';
+import { makeRebound } from './ether.js';
+import { driftLabel } from './laws.js';
+
+// The reading ritual — the product's own sheet (reveal_sheet.dart), phase
+// by phase: the Mindful Hold, the single reading, then — on the ashes —
+// the fate (V3.91): RELANCER (the phoenix), REPOSER (the trace offer) or
+// REPARTIR SANS RIEN. What never burns — a vestige, a poem — and the
+// signal of a reception open through the same hold.
+
+// A sealed heart is drawn as a ring ~1.9× its core radius (sky.js).
+const OWN_RING_GROW = 1.9;
+// The drone's pitch rises from 1.0 to 1.5 over the hold (audio_controller.dart).
+const PITCH_RISE = 0.5;
+// reveal_sheet.dart: how long a verdict stays before the sheet leaves.
+const REBOUNDED_MS = 1700;
+const REFUSED_MS = 1400;
+const SENT_MS = 1600;
+// local_echo_repository.dart: the phoenix is refused once the reading is
+// ten minutes old — the lineage has burnt.
+const REBOUND_WINDOW_MS = 10 * 60 * 1000;
+// V3.86 — the celestial event waits for the curtain: fed once the sheet
+// has left (styles.css: the sheet takes 550 ms to go).
+const CURTAIN_MS = 550;
+// KenosPulse, in milliseconds of vibration.
+const PULSE = { arm: 10, reveal: 30, burn: 60, launch: 40 };
+
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
+// The sound comes from where the light is: the screen's horizontal offset.
+function panForScreen(x) {
+  return clamp((x / window.innerWidth) * 2 - 1, -1, 1) * 0.7;
+}
+
+export function createRitual({ sky, hud, audio, rig, wantsReducedMotion, skyNowMs, onRebound, onViewSignal, vibrate }) {
+  // idle | holding | reading | fate | trace | sent | rebounded | refused
+  // | lecture | reception
+  let phase = 'idle';
+  let hold = null; // { target, startMs, frozenAt }
+  let reading = null; // { echo, world, skyX, skyY, endMs, readAtMs, color, pan }
+  // The event the closing sheet carries out: the burn's fall, or the
+  // phoenix's streak when the rebound took.
+  let pendingFall = null; // 'rest' | 'phoenix'
+  let verdictTimer = 0;
+  let curtainTimer = 0;
+  let slinging = false;
+  let farWhispered = false;
+
+  const touchScale = () => 0.9;
+
+  // Only what the eye reaches arms the hold.
+  function holdStart(x, y) {
+    if (phase !== 'idle') return false;
+    const target = sky.pick(x, y, touchScale());
+    if (target === null || !target.inRange) return false;
+    hold = { target, startMs: performance.now(), frozenAt: skyNowMs() };
+    phase = 'holding';
+    vibrate(PULSE.arm);
+    return true;
+  }
+
+  function openLecture(target) {
+    if (target.kind === 'vestige') {
+      const vestige = sky.ether.vestiges[target.index];
+      hud.openLecture({
+        kind: `VESTIGE — ${vestige.kind}`,
+        text: vestige.text,
+        source: vestige.source,
+        note: 'CECI NE BRÛLE PAS — IL REVIENDRA',
+      });
+    } else {
+      const poem = sky.ether.artifacts[target.index];
+      const lines = poem.lines.map((line, index) => `${index + 1}. ${line}`).join('\n');
+      hud.openLecture({
+        kind: 'ARTEFACT — UN POÈME REFERMÉ',
+        text: `${poem.title}\n\n${lines}\n\n— ${poem.poet} —`,
+        source: poem.note,
+        note: 'IL RESTE, REFERMÉ — RE-LISIBLE',
+      });
+    }
+    phase = 'lecture';
+  }
+
+  function completeHold(target) {
+    if (target.kind !== 'echo') {
+      openLecture(target);
+      return;
+    }
+    const { echo } = target;
+    if (echo.isMine) {
+      // One never relives one's own thought — only its signal, once.
+      if (target.signalled && onViewSignal(echo)) phase = 'reception';
+      return;
+    }
+    const sight = sky.sights[target.index];
+    const ageSeconds = Math.max(0, (skyNowMs() - echo.createdAt) / 1000);
+    const launchDistance = Math.hypot(echo.coordX - rig.x, echo.coordY - rig.y);
+    sky.consume(echo.id);
+    reading = {
+      echo,
+      world: { ...sight.world },
+      skyX: sight.world.x + 0.5,
+      skyY: sight.world.z + 0.5,
+      endMs: performance.now() + DURATIONS.burnWindowMs,
+      readAtMs: 0,
+      color: new THREE.Color(echo.theme.halo),
+      pan: panForScreen(sight.sx),
+    };
+    // V3.26 — the drift as the ether counts it, and where it was launched.
+    const meta = `${echo.theme.intention} · DÉRIVÉ PENDANT ${driftLabel(ageSeconds)}`;
+    hud.openReveal({
+      meta: launchDistance > 0.01 ? `${meta} · LANCÉ À ${launchDistance.toFixed(2)} A.L. DE TON ŒIL` : meta,
+    });
+    hud.revealText(echo.text, wantsReducedMotion());
+    audio.bell('reveal', reading.pan);
+    vibrate(PULSE.reveal);
+    phase = 'reading';
+  }
+
+  function endReading(wallMs) {
+    // The reading window closes on the ashes: the fate is decided there.
+    reading.readAtMs = performance.now();
+    sky.scar(reading.world);
+    if (!wantsReducedMotion()) sky.dissolve(reading.world, reading.color, wallMs);
+    // Low bell + mourning strike: the sound and feel of the burn.
+    audio.bell('burn', reading.pan);
+    vibrate(PULSE.burn);
+    // V3.12b — accretion: the burned thought falls into the black hole.
+    pendingFall = 'rest';
+    hud.showFate({ onDecide: decideFate });
+    phase = 'fate';
+  }
+
+  // The Sling-Shot (phoenix): re-seal the just-read echo and give it
+  // velocity. One rebound, once: the lineage burns with the decision.
+  function rebound() {
+    if (slinging) return;
+    slinging = true;
+    audio.bell('send', reading.pan);
+    vibrate(PULSE.launch);
+    const inWindow = performance.now() - reading.readAtMs < REBOUND_WINDOW_MS;
+    const ok = inWindow && onRebound(makeRebound(reading.echo, skyNowMs())) !== false;
+    if (ok) pendingFall = 'phoenix';
+    phase = ok ? 'rebounded' : 'refused';
+    showVerdict(
+      ok ? 'relancée vers l’éther pour un autre inconnu' : 'l’éther a refusé le rebond — repose un instant',
+      ok ? 'teal' : 'neutral',
+      ok ? REBOUNDED_MS : REFUSED_MS,
+    );
+  }
+
+  // REPOSER: the burn already rang its bell — resting is the silence
+  // that follows, and the trace offer.
+  function rest() {
+    hud.showTrace({ onDecide: leaveTrace });
+    phase = 'trace';
+  }
+
+  // true: relaunch · false: rest · null: REPARTIR SANS RIEN.
+  function decideFate(verdict) {
+    if (verdict === true) rebound();
+    else if (verdict === false) rest();
+    else closeReveal();
+  }
+
+  function leaveTrace(text) {
+    if (text === null) {
+      closeReveal();
+      return;
+    }
+    if (phase !== 'trace') return;
+    // In demo mode, traces left on the ether vanish into the void.
+    audio.bell('send');
+    vibrate(PULSE.launch);
+    phase = 'sent';
+    showVerdict('trace larguée dans le vide', 'neutral', SENT_MS);
+  }
+
+  function showVerdict(text, tone, holdMs) {
+    hud.showVerdict({ text, tone });
+    clearTimeout(verdictTimer);
+    verdictTimer = setTimeout(closeReveal, holdMs);
+  }
+
+  function closeReveal() {
+    clearTimeout(verdictTimer);
+    slinging = false;
+    hud.hideFate();
+    hud.hideTrace();
+    hud.closeReveal(wantsReducedMotion());
+    // The curtain lifts: the celestial event rides out with the verdict.
+    if (pendingFall !== null && !wantsReducedMotion()) {
+      const rising = pendingFall === 'phoenix';
+      const event = { origin: { x: reading.skyX, y: reading.skyY }, color: reading.color, rising };
+      clearTimeout(curtainTimer);
+      curtainTimer = setTimeout(() => sky.feedHole(event.origin, event.color, performance.now(), event.rising), CURTAIN_MS);
+    }
+    pendingFall = null;
+    reading = null;
+    phase = 'idle';
+    audio.setDronePitch(1);
+  }
+
+  function holdEnd() {
+    if (phase !== 'holding') return;
+    hold = null;
+    phase = 'idle';
+    hud.holdRing(false);
+    audio.setDronePitch(1);
+  }
+
+  function update(wallMs) {
+    if (phase === 'holding') {
+      const progress = clamp((wallMs - hold.startMs) / DURATIONS.mindfulHoldMs, 0, 1);
+      audio.setDronePitch(1 + PITCH_RISE * progress);
+      if (progress >= 1) {
+        const { target } = hold;
+        hold = null;
+        hud.holdRing(false);
+        audio.setDronePitch(1);
+        // The completed hold sets the phase it opens, if it opens one.
+        phase = 'idle';
+        completeHold(target);
+        return;
+      }
+      const sight =
+        hold.target.kind === 'echo'
+          ? sky.sights[hold.target.index]
+          : hold.target.kind === 'artifact'
+            ? hold.target.station
+            : sky.vestigeSights[hold.target.index];
+      const ringRadius = sight.radiusPx !== undefined ? Math.max(26, sight.radiusPx * OWN_RING_GROW) : 26;
+      hud.holdRing(true, sight.sx, sight.sy, ringRadius, progress);
+      return;
+    }
+    if (phase === 'reading') {
+      const remaining = reading.endMs - wallMs;
+      hud.setCountdown(Math.max(0, Math.ceil(remaining / 1000)));
+      if (remaining <= 0) endReading(wallMs);
+    }
+  }
+
+  return {
+    get phase() {
+      return phase;
+    },
+
+    get heldId() {
+      return phase === 'holding' && hold.target.kind === 'echo' ? hold.target.echo.id : null;
+    },
+
+    get frozenAt() {
+      return phase === 'holding' ? hold.frozenAt : null;
+    },
+
+    holdStart,
+
+    holdEnd,
+
+    holdCancel: holdEnd,
+
+    // A tap on a light beyond the field says so, once.
+    tap(x, y) {
+      if (phase !== 'idle' || farWhispered) return;
+      const target = sky.pick(x, y, touchScale());
+      if (target !== null && target.kind === 'echo' && !target.inRange) {
+        farWhispered = true;
+        hud.machineWhisper('TROP LOIN. RAPPROCHE-TOI.');
+      }
+    },
+
+    closeLecture() {
+      if (phase !== 'lecture') return;
+      hud.closeLecture();
+      phase = 'idle';
+    },
+
+    // The signal seen: voir = brûler — the reception closes for good.
+    closeReception() {
+      hud.closeReception();
+      if (phase === 'reception') phase = 'idle';
+    },
+
+    // Échap or the system's back: the sheet goes, carrying its event.
+    leave() {
+      if (phase === 'fate' || phase === 'trace') closeReveal();
+    },
+
+    update,
+  };
+}

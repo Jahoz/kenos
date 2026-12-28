@@ -1,0 +1,365 @@
+import * as THREE from 'three';
+import { createAudio } from './audio.js';
+import { createAuthor } from './author.js';
+import { buildDemoEther } from './ether.js';
+import { createHud } from './hud.js';
+import { createInput } from './input.js';
+import { createRitual } from './ritual.js';
+import { TravelRig, BASE_DISTANCE, MAX_ZOOM, MIN_ZOOM, degToRad } from './rig.js';
+import { Sky } from './sky.js';
+import { createSkyMap } from './skymap.js';
+import { createTilt } from './tilt.js';
+import { createWaves } from './waves.js';
+import { PALETTE, STANCE } from './tokens.js';
+import { TERRITORIES, TAU, StableRandom, clamp, displayScale, droneFactor, etherPresence, parallaxCalm } from './laws.js';
+
+// Proof-of-concept switches, for the judgment only:
+//   ?pitch=90      the sky stance (the 2D map) instead of the oblique one
+//   ?yaw=30        a turned stance
+//   ?zoom=4        an opening zoom
+//   ?flat=1        every orbit back in the plane (the strict 2D law)
+//   ?motion=reduce forces « reduce animations »
+const params = new URLSearchParams(window.location.search);
+const options = {
+  flatCourts: params.get('flat') === '1',
+  forcedReducedMotion: params.get('motion') === 'reduce',
+  pitchDeg: params.has('pitch') ? Number(params.get('pitch')) : STANCE.obliquePitchDeg,
+  yawDeg: params.has('yaw') ? Number(params.get('yaw')) : 0,
+  zoom: params.has('zoom') ? Number(params.get('zoom')) : 1,
+};
+
+// A shooting star every 25 to 60 s — decoration, absent under « reduce
+// animations ».
+const METEOR_MIN_MS = 25000;
+const METEOR_SPAN_MS = 35000;
+const METEOR_FIRST_MS = 9000;
+const HINT_DISMISS_MS = 14000;
+
+const canvas = document.getElementById('sky');
+const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+const wantsReducedMotion = () => options.forcedReducedMotion || motionQuery.matches;
+const hud = createHud(document.body, { wantsReducedMotion });
+
+// The 2D sky is canvas-painted with no linear workflow: the proof keeps
+// that law — every colour blends as authored.
+THREE.ColorManagement.enabled = false;
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+renderer.setClearColor(PALETTE.voidBlack, 1);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 40);
+const rig = new TravelRig();
+const tilt = createTilt();
+// Reduce-motion freezes the sky's clock at load: a star chart, not a clockwork.
+const frozenEpochMs = Date.now();
+const ether = buildDemoEther(frozenEpochMs);
+const sky = new Sky({ ether, flatCourts: options.flatCourts });
+scene.add(sky.group);
+
+const audio = createAudio();
+// Haptics is a comfort, not a law.
+function vibrate(ms) {
+  try {
+    navigator.vibrate?.(ms);
+  } catch {
+    // Nothing felt.
+  }
+}
+
+const view = {
+  camera,
+  rig,
+  width: 1,
+  height: 1,
+  heightPx: 1,
+  tanHalfFov: 0.25,
+  dScale: 1,
+  reducedMotion: false,
+  heldId: null,
+  frozenAt: null,
+  presence: 1,
+};
+let entered = false;
+let mapVisible = false;
+let lastTerritory = null;
+let lastWallMs = performance.now();
+let lastStanceShown = null;
+
+rig.pitch = degToRad(clamp(options.pitchDeg, 30, 90));
+rig.yaw = degToRad(options.yawDeg);
+rig.zoom = clamp(options.zoom, MIN_ZOOM, MAX_ZOOM);
+
+function resize() {
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  renderer.setPixelRatio(dpr);
+  renderer.setSize(width, height, false);
+  camera.aspect = width / height;
+  rig.attach(width, height);
+  sky.setResolution(width * dpr, height * dpr);
+  view.width = width;
+  view.height = height;
+  view.heightPx = height * dpr;
+  view.dScale = displayScale(Math.min(width, height));
+}
+
+// The stance: the 2D sky's framing law (the SHORT side carries 1/zoom
+// world units at the eye) plus a pitch, a yaw and a distance. The tilt
+// parallax sways the camera while the eye stays: near lights slide, the
+// far sky holds — real parallax needs no per-star trick.
+function placeCamera(sway) {
+  const pitch = rig.pitch;
+  const yaw = rig.yaw;
+  const distance = BASE_DISTANCE / rig.zoom;
+  const eyeX = rig.x - 0.5;
+  const eyeZ = rig.y - 0.5;
+  camera.fov = (2 * Math.atan(0.5 / (Math.min(1, camera.aspect) * BASE_DISTANCE)) * 180) / Math.PI;
+  camera.updateProjectionMatrix();
+  view.tanHalfFov = Math.tan(degToRad(camera.fov) / 2);
+
+  const calm = parallaxCalm(rig.zoom);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const pxPerWorldAtEye = (view.heightPx / 2) / (view.tanHalfFov * distance);
+  const swayWorld = (26 * view.dScale * calm * dpr) / pxPerWorldAtEye;
+  const swayX = sway.x * swayWorld;
+  const swayY = sway.y * swayWorld;
+
+  camera.position.set(
+    eyeX + distance * Math.cos(pitch) * Math.sin(yaw) + Math.cos(yaw) * swayX,
+    distance * Math.sin(pitch) + swayY * 0.5,
+    eyeZ + distance * Math.cos(pitch) * Math.cos(yaw) - Math.sin(yaw) * swayX,
+  );
+  camera.up.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+  camera.lookAt(eyeX, 0, eyeZ);
+  camera.updateMatrixWorld(true);
+}
+
+function skyNowMs() {
+  return view.reducedMotion ? frozenEpochMs : Date.now();
+}
+
+function currentStance() {
+  return rig.pitch >= degToRad(89.5) ? 'sky' : 'oblique';
+}
+
+function setStance(name) {
+  const pitchDeg = name === 'sky' ? STANCE.skyPitchDeg : STANCE.obliquePitchDeg;
+  rig.setStance(pitchDeg, 0, !wantsReducedMotion());
+}
+
+// The author's side and the reading ritual: two hands on the same sky.
+const author = createAuthor({ sky, hud, audio, skyNowMs });
+const ritual = createRitual({
+  sky,
+  hud,
+  audio,
+  rig,
+  wantsReducedMotion,
+  skyNowMs,
+  onRebound: (rebound) => author.addRebound(rebound),
+  onViewSignal: (echo) => author.viewSignal(echo),
+  vibrate,
+});
+const waves = createWaves({ sky, audio, rig, wantsReducedMotion });
+const skymap = createSkyMap({ canvas: hud.mapCanvas(), sky, rig, wantsReducedMotion });
+
+// ── The Seuil ──────────────────────────────────────────────────────────
+// Three rules, one door: the first gesture also wakes the sound.
+function enter() {
+  if (entered) return;
+  entered = true;
+  audio.ensureStarted();
+  // The door's own note: the seal's E5.
+  audio.bell('seal');
+  hud.closeSeuil();
+  setTimeout(() => hud.dismissHint(), HINT_DISMISS_MS);
+}
+hud.onEnter(enter);
+
+// ── The gates ──────────────────────────────────────────────────────────
+function setMapVisible(visible) {
+  mapVisible = visible;
+  hud.setMapVisible(visible);
+  hud.setGateActive('map', visible);
+}
+
+function toggleGate(gate) {
+  if (gate === 'mirror') {
+    if (author.mirrorOpen) author.close();
+    else author.open();
+  } else if (gate === 'map') {
+    setMapVisible(!mapVisible);
+  } else if (gate === 'sound') {
+    hud.setSoundMuted(audio.toggleMute());
+  }
+}
+hud.onGate(toggleGate);
+hud.onMirrorSubmit(() => author.submit());
+hud.onMirrorRenounce(() => author.close());
+hud.onStance((name) => setStance(name));
+hud.onRecenter(() => rig.recenter());
+hud.onLectureClose(() => ritual.closeLecture());
+hud.onReceptionClose(() => ritual.closeReception());
+
+// Échap closes what is open — the page, the lecture, the signal, the map,
+// or the sheet of a fate not yet decided (it leaves, carrying its event).
+window.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  if (author.mirrorOpen) author.close();
+  else if (ritual.phase === 'lecture') ritual.closeLecture();
+  else if (ritual.phase === 'reception') ritual.closeReception();
+  else if (mapVisible) setMapVisible(false);
+  else ritual.leave();
+});
+
+// ── Gestures ───────────────────────────────────────────────────────────
+// While a sheet speaks, the sky listens but does not travel.
+const skyIsFree = () => ritual.phase === 'idle' && !author.mirrorOpen;
+
+const actions = {
+  holdStart(x, y) {
+    return ritual.holdStart(x, y);
+  },
+  holdEnd() {
+    ritual.holdEnd();
+  },
+  holdCancel() {
+    ritual.holdCancel();
+  },
+  tap(x, y) {
+    ritual.tap(x, y);
+  },
+  panBy(dx, dy) {
+    if (!skyIsFree()) return;
+    rig.panBy(dx, dy);
+    hud.dismissHint();
+  },
+  // DriftGlide — except under « reduce animations »: the voyage then rides
+  // successive taps, never inertia (V3.7's guard). Nor while a sheet
+  // speaks: a blocked pan leaves no momentum.
+  release(velocity) {
+    const glide = wantsReducedMotion() || !skyIsFree() ? { x: 0, y: 0 } : velocity;
+    rig.velocity.x = glide.x;
+    rig.velocity.y = glide.y;
+  },
+  zoomBy(factor, focal) {
+    if (skyIsFree()) rig.zoomBy(factor, focal);
+  },
+  orbitBy(dX, dY) {
+    if (skyIsFree()) rig.orbitBy(dX, dY);
+  },
+  toggleStance() {
+    setStance(currentStance() === 'sky' ? 'oblique' : 'sky');
+  },
+  recenter() {
+    rig.recenter();
+  },
+};
+createInput(canvas, camera, actions);
+
+// V3.35 — the territory of birth is never saluted; crossing back, yes.
+function watchTerritory() {
+  const key = rig.territory;
+  if (lastTerritory === null) {
+    lastTerritory = key;
+    return;
+  }
+  if (key === lastTerritory) return;
+  lastTerritory = key;
+  hud.territoryWhisper(TERRITORIES[key].title, TERRITORIES[key].line);
+}
+
+// Shooting stars cross the visible sky at their own pace.
+const meteorDice = new StableRandom(3);
+let nextMeteorMs = -1;
+function updateMeteors(wallMs) {
+  if (view.reducedMotion) return;
+  if (nextMeteorMs < 0) nextMeteorMs = wallMs + METEOR_FIRST_MS;
+  if (wallMs < nextMeteorMs) return;
+  nextMeteorMs = wallMs + METEOR_MIN_MS + meteorDice.next() * METEOR_SPAN_MS;
+  const x = rig.x + (meteorDice.next() * 2 - 1) * rig.halfW * 0.7;
+  const y = rig.y + (meteorDice.next() * 2 - 1) * rig.halfH * 0.7;
+  sky.emitMeteor(x, y, meteorDice.next() * TAU, Math.max(rig.halfW, rig.halfH) * 0.9, wallMs);
+}
+
+// Frame counter, read by the judgment (window.__sky3d.stats) — nothing
+// leaves the page.
+const stats = { fps: 0, frames: 0, windowStartMs: performance.now() };
+function countFrame(wallMs) {
+  stats.frames += 1;
+  const elapsed = wallMs - stats.windowStartMs;
+  if (elapsed >= 1000) {
+    stats.fps = (stats.frames * 1000) / elapsed;
+    stats.frames = 0;
+    stats.windowStartMs = wallMs;
+  }
+}
+window.__sky3d = {
+  stats,
+  rig,
+  sky,
+  hud,
+  audio,
+  ritual,
+  author,
+  enter,
+  setMapVisible,
+  get mapVisible() {
+    return mapVisible;
+  },
+  get entered() {
+    return entered;
+  },
+  get drawCalls() {
+    return renderer.info.render.calls;
+  },
+};
+
+function frame(wallMs) {
+  const dtMs = Math.min(64, wallMs - lastWallMs);
+  lastWallMs = wallMs;
+  view.reducedMotion = wantsReducedMotion();
+  rig.glide(dtMs);
+  rig.easeStance(dtMs);
+  rig.easeTravel(dtMs);
+  placeCamera(tilt.update(wallMs, view.reducedMotion));
+  view.heldId = ritual.heldId;
+  view.frozenAt = ritual.frozenAt;
+  view.presence = etherPresence({ x: rig.x, y: rig.y });
+
+  sky.update(skyNowMs(), wallMs, view);
+  ritual.update(wallMs);
+  author.update();
+  if (entered) {
+    waves.update(wallMs);
+    updateMeteors(wallMs);
+  }
+  // The drone thins as the eye leaves the heart (audio_controller.dart).
+  audio.setDroneDepth(droneFactor(Math.hypot(rig.x - 0.5, rig.y - 0.5)));
+  watchTerritory();
+  if (mapVisible) skymap.draw(skyNowMs());
+
+  const stance = currentStance();
+  hud.setReadout({
+    drift: rig.driftLabel,
+    territory: TERRITORIES[rig.territory].hud,
+    zoom: rig.zoom,
+    stance: stance === 'sky' ? 'VUE DU CIEL' : 'VUE OBLIQUE',
+  });
+  if (stance !== lastStanceShown) {
+    lastStanceShown = stance;
+    hud.setActiveStance(stance);
+  }
+  hud.setGateActive('mirror', author.mirrorOpen);
+  hud.labels(sky.bodySights);
+
+  renderer.render(scene, camera);
+  countFrame(wallMs);
+  requestAnimationFrame(frame);
+}
+
+window.addEventListener('resize', resize);
+resize();
+requestAnimationFrame(frame);

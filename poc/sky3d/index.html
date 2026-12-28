@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<!--
+  KENOS — sky3d (proof of concept, build-free).
+  The deterministic heavens of the Flutter sky in true 3D, with the
+  product's whole loop: the Seuil, the sound, the Mirror, the reading
+  and its fate, the signal, what never burns, the CARTE DU CIEL. Same
+  laws, same identity, a real depth to travel through. README.md carries
+  the objective, the scope and the four questions this proof answers.
+-->
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>KENOS // CIEL 3D — POC</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <canvas id="sky" aria-label="Le ciel KENOS en trois dimensions"></canvas>
+  <div id="labels" aria-hidden="true"></div>
+
+  <svg id="hold-ring" viewBox="0 0 100 100" aria-hidden="true">
+    <circle class="track" cx="50" cy="50" r="44"></circle>
+    <circle id="hold-arc" cx="50" cy="50" r="44"></circle>
+  </svg>
+
+  <header id="hud">
+    <div id="readout">
+      <div id="drift-line">DÉRIVE 0.00 A.L. · LE GOUFFRE</div>
+      <div id="stance-line">ZOOM ×1.0 · VUE OBLIQUE</div>
+    </div>
+    <nav id="stances" aria-label="Point de vue">
+      <button type="button" data-stance="oblique">Vue oblique</button>
+      <button type="button" data-stance="sky">Vue du ciel</button>
+      <button type="button" id="recenter">Recalibrer</button>
+    </nav>
+  </header>
+
+  <nav id="gates" aria-label="Portes">
+    <button type="button" data-gate="mirror">Miroir</button>
+    <button type="button" data-gate="map">Carte du ciel</button>
+    <button type="button" data-gate="sound" aria-pressed="false">Son</button>
+  </nav>
+
+  <canvas id="skymap" width="440" height="440" hidden></canvas>
+  <p id="skymap-legend" hidden>LES ÉCHOS ORBITENT L'INTENTION QU'ON LEUR CONFIE · LES VESTIGES REPOSENT — LA CULTURE NE TOURNE PAS · LES COMÈTES TRAVERSENT TOUT : DES PENSÉES PORTÉES</p>
+
+  <p id="machine-whisper" role="status"></p>
+  <div id="territory-whisper" aria-hidden="true">
+    <div class="title"></div>
+    <div class="line"></div>
+  </div>
+
+  <!-- The reading, then its fate, then the trace. -->
+  <section id="reveal" class="sheet" role="dialog" aria-live="polite">
+    <div id="reveal-meta"></div>
+    <p id="reveal-text"></p>
+    <div id="reveal-reading">
+      <div class="foot">
+        <span id="reveal-note">LECTURE UNIQUE — CE QUE TU LIS SE DISSOUT</span>
+        <span id="reveal-count">10</span>
+      </div>
+    </div>
+    <div id="reveal-fate" hidden>
+      <div class="sling">
+        <button type="button" id="fate-relaunch" class="door">↗ Relancer — un autre la lira</button>
+        <button type="button" id="fate-rest" class="quiet">↓ Reposer — le laisser en paix</button>
+      </div>
+      <p class="mono-hint">GLISSE VERS LE HAUT POUR RELANCER — VERS LE BAS POUR REPOSER</p>
+      <button type="button" id="fate-leave" class="quiet small">Repartir sans rien</button>
+    </div>
+    <div id="reveal-trace" hidden>
+      <p class="mono-hint">LAISSE UNE TRACE — UNE LIGNE, SANS RÉPONSE POSSIBLE.<br>CELUI QUI A LANCÉ CET ÉCHO NE SAURA JAMAIS QUI TU ES.</p>
+      <input id="trace-input" maxlength="140" placeholder="une ligne, puis le vide" autocomplete="off">
+      <button type="button" id="trace-send" class="door">Envoyer la trace</button>
+      <button type="button" id="trace-skip" class="quiet small">Repartir sans rien</button>
+    </div>
+  </section>
+
+  <!-- What never burns: a vestige, a poem. -->
+  <section id="lecture" class="sheet" role="dialog">
+    <div id="lecture-kind"></div>
+    <p id="lecture-text"></p>
+    <div class="foot">
+      <span id="lecture-source"></span>
+      <span id="lecture-note"></span>
+    </div>
+  </section>
+
+  <!-- The signal: voir = brûler — reception_sheet.dart's own voice. -->
+  <section id="reception" class="sheet" role="dialog">
+    <div class="kicker">TON ÉCHO A ÉTÉ LU</div>
+    <p id="reception-tale" class="serif-sub">Un inconnu l’a intercepté quelque part dans le vide.<br>L’écho n’existe plus — ce signal est tout ce qui revient.</p>
+    <div id="reception-meta"></div>
+    <p class="mono-hint">TRACE — LECTURE UNIQUE</p>
+    <p id="reception-trace"></p>
+    <button type="button" id="reception-burn" class="door">Brûler le signal</button>
+    <div class="foot"><span>LE SIGNAL N’EXISTE QU’UNE FOIS — LE BRÛLER, C’EST LE LAISSER PARTIR POUR DE BON.</span></div>
+  </section>
+
+  <!-- The Mirror: la formulation du vide. -->
+  <section id="mirror" class="sheet" role="dialog" aria-label="Le Miroir">
+    <header class="sheet-head">
+      <span class="kicker">MIROIR</span>
+      <span class="serif-sub">La formulation du vide</span>
+      <button type="button" id="mirror-renounce" class="door ghost small">Renoncer</button>
+    </header>
+    <textarea id="mirror-text" maxlength="280" rows="4" placeholder="Écris ce que tu ne dis nulle part.&#10;Personne ne saura. Même pas toi, après."></textarea>
+    <div class="mirror-row">
+      <div id="intentions" role="radiogroup" aria-label="Intention">
+        <button type="button" role="radio" aria-checked="false" data-theme="TEAL"><b>APAISER</b><span>Ce qui cherche un peu d'air.</span></button>
+        <button type="button" role="radio" aria-checked="false" data-theme="INDIGO"><b>CONFIER</b><span>Ce qui pèse et demande à être déposé.</span></button>
+        <button type="button" role="radio" aria-checked="false" data-theme="LUMEN"><b>ÉCLAIRER</b><span>Ce qui veut simplement exister un instant.</span></button>
+      </div>
+      <span id="mirror-count">0 / 280</span>
+    </div>
+    <p class="mono-hint">UNE SEULE LECTURE — AUCUNE TRACE DE TOI — TU SAURAS QU'ON T'A LU</p>
+    <button type="button" id="mirror-seal" class="door">Sceller &amp; lancer</button>
+    <p id="mirror-tale" class="serif-sub" aria-live="polite"></p>
+  </section>
+
+  <p id="hint">
+    <span>GLISSE POUR DÉRIVER · <span class="desktop-only">MOLETTE OU </span>PINCE POUR APPROCHER · </span><span class="desktop-only">DEUX DOIGTS OU MAJ + GLISSER</span><span class="touch-only">DEUX DOIGTS</span><span> POUR INCLINER · TIENS UNE ÉTOILE TROIS SECONDES</span>
+  </p>
+
+  <!-- The Seuil: three rules, one door. -->
+  <section id="seuil" role="dialog" aria-label="Le Seuil">
+    <div class="seuil-inner">
+      <p class="seuil-name">KENOS</p>
+      <p class="seuil-motto">se vider de soi-même</p>
+      <ol class="seuil-rules">
+        <li><span class="index">01</span><span>Aucun profil, aucun nom, aucune trace de toi. Ce que tu lances ici n'a pas de réponse — tu sauras seulement qu'on l'a lu.</span></li>
+        <li><span class="index">02</span><span>Chaque écho ne peut être lu qu'une seule fois, par une seule personne — jamais toi.</span></li>
+        <li><span class="index">03</span><span>Rien à gagner. Pas de likes, pas de commentaires. On donne pour se libérer.</span></li>
+      </ol>
+      <p class="seuil-teach">POUR LIRE UN ÉCHO : MAINTIEN SON ÉTOILE TROIS SECONDES, À PORTÉE DE TON ŒIL.</p>
+      <button type="button" id="enter" class="door">Touche le vide pour entrer</button>
+    </div>
+  </section>
+
+  <script type="importmap">
+    { "imports": { "three": "./node_modules/three/build/three.module.js" } }
+  </script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,855 @@
+/* KENOS — Cosmic Zen / Dark Introspection. Tokens mirrored in src/tokens.js;
+   the registry entry `kenos` is the law. No design is imported. */
+
+:root {
+  --void: #030508;
+  --void-deep: #07090f;
+  --light: #f4f4f6;
+  --cyan: #22d3ee;
+  --teal: #14b8a6;
+  --mono: "Space Mono", ui-monospace, "SF Mono", Menlo, "Courier New", monospace;
+  --serif: "Playfair Display", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--void);
+  overflow: hidden;
+  color: var(--light);
+  font-family: var(--mono);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#sky {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+/* Named bodies: an orientation cue the 2D sky only whispers on hover. */
+#labels {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity 900ms ease;
+}
+
+/* A territory speaks: the names step back for seven seconds. */
+body.is-whispering #labels {
+  opacity: 0.12;
+}
+
+.body-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 14px 0 0 10px;
+  font-size: 9px;
+  letter-spacing: 3px;
+  white-space: nowrap;
+  color: rgba(244, 244, 246, 0.42);
+  transition: opacity 550ms ease;
+}
+
+.body-label.is-off {
+  opacity: 0;
+}
+
+#hud {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 10px 16px 0 20px;
+  pointer-events: none;
+}
+
+#readout div {
+  font-size: 9px;
+  letter-spacing: 3px;
+  line-height: 1.9;
+  color: rgba(244, 244, 246, 0.5);
+}
+
+#drift-line {
+  color: rgba(34, 211, 238, 0.8);
+}
+
+#stances,
+#gates {
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+#stances button,
+#gates button {
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 9px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgba(244, 244, 246, 0.5);
+  background: rgba(7, 9, 15, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 999px;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: color 550ms ease, border-color 550ms ease;
+}
+
+#stances button:hover,
+#stances button.is-active,
+#gates button:hover,
+#gates button.is-active {
+  color: rgba(34, 211, 238, 0.9);
+  border-color: rgba(20, 184, 166, 0.35);
+}
+
+#stances button:focus-visible,
+#gates button:focus-visible,
+.door:focus-visible {
+  outline: 1px solid rgba(34, 211, 238, 0.8);
+  outline-offset: 2px;
+}
+
+/* The gates: the Mirror, the map, the sound — a rail at the eye's right. */
+#gates {
+  position: fixed;
+  right: 16px;
+  bottom: 60px;
+  z-index: 3;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+#hint {
+  position: fixed;
+  right: 0;
+  bottom: 18px;
+  left: 0;
+  z-index: 3;
+  margin: 0;
+  padding: 0 16px;
+  font-size: 9px;
+  letter-spacing: 3px;
+  line-height: 1.9;
+  text-align: center;
+  color: rgba(244, 244, 246, 0.32);
+  pointer-events: none;
+  transition: opacity 900ms ease;
+}
+
+#hint.is-off {
+  opacity: 0;
+}
+
+/* One hint per input: the wheel and the shift-drag belong to a mouse. */
+@media (pointer: coarse) {
+  .desktop-only {
+    display: none;
+  }
+}
+
+@media (pointer: fine) {
+  .touch-only {
+    display: none;
+  }
+}
+
+/* The CARTE DU CIEL: the system at a glance, the eye and its field. */
+#skymap {
+  position: fixed;
+  bottom: 96px;
+  left: 20px;
+  z-index: 3;
+  width: 220px;
+  height: 220px;
+  background: rgba(7, 9, 15, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 50%;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+#skymap-legend {
+  position: fixed;
+  bottom: 24px;
+  left: 20px;
+  z-index: 3;
+  width: 340px;
+  margin: 0;
+  font-size: 8px;
+  letter-spacing: 2px;
+  line-height: 1.9;
+  color: rgba(244, 244, 246, 0.4);
+  pointer-events: none;
+}
+
+/* The Mindful Hold's charge ring. */
+#hold-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms linear;
+}
+
+#hold-ring.is-on {
+  opacity: 1;
+}
+
+#hold-ring circle {
+  fill: none;
+  stroke-width: 1.5;
+}
+
+#hold-ring .track {
+  stroke: rgba(255, 255, 255, 0.08);
+}
+
+#hold-arc {
+  stroke: var(--cyan);
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 50% 50%;
+}
+
+#machine-whisper {
+  position: fixed;
+  right: 0;
+  top: 22%;
+  left: 0;
+  z-index: 3;
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: 4px;
+  text-align: center;
+  color: rgba(34, 211, 238, 0.75);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 550ms ease;
+}
+
+#machine-whisper.is-on {
+  opacity: 1;
+}
+
+#territory-whisper {
+  position: fixed;
+  top: 34%;
+  left: 50%;
+  z-index: 3;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  transition: opacity 900ms ease;
+}
+
+#territory-whisper.is-on {
+  opacity: 1;
+}
+
+#territory-whisper .title {
+  font-size: 10px;
+  letter-spacing: 5px;
+  color: rgba(244, 244, 246, 0.7);
+}
+
+#territory-whisper .line {
+  margin-top: 10px;
+  font-family: var(--serif);
+  font-size: 17px;
+  font-style: italic;
+  color: rgba(244, 244, 246, 0.6);
+}
+
+/* ── Sheets: glassmorphism, the product's own surfaces ─────────────── */
+.sheet {
+  position: fixed;
+  bottom: 6vh;
+  left: 50%;
+  z-index: 5;
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 32px));
+  padding: 26px 30px 22px;
+  background: rgba(7, 9, 15, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 18px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(-50%, 16px);
+  transition: opacity 550ms ease, transform 550ms ease, visibility 0s linear 550ms;
+}
+
+.sheet.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+  transition: opacity 550ms ease, transform 550ms ease, visibility 0s;
+}
+
+.sheet.is-instant {
+  transition: none;
+}
+
+.sheet .foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sheet .foot span {
+  font-size: 9px;
+  letter-spacing: 3px;
+  line-height: 1.8;
+  color: rgba(244, 244, 246, 0.35);
+}
+
+.mono-hint {
+  margin: 10px 0 0;
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  line-height: 1.9;
+  color: rgba(244, 244, 246, 0.45);
+  text-wrap: balance;
+}
+
+.serif-sub {
+  font-family: var(--serif);
+  font-size: 15px;
+  font-style: italic;
+  color: rgba(244, 244, 246, 0.55);
+}
+
+.kicker {
+  font-size: 10px;
+  letter-spacing: 5px;
+  color: rgba(244, 244, 246, 0.7);
+}
+
+.door {
+  padding: 12px 22px;
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: rgba(20, 184, 166, 0.95);
+  background: rgba(20, 184, 166, 0.08);
+  border: 1px solid rgba(20, 184, 166, 0.4);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 550ms ease, opacity 550ms ease;
+}
+
+.door:hover {
+  background: rgba(20, 184, 166, 0.16);
+}
+
+.door:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.door.ghost {
+  color: rgba(244, 244, 246, 0.55);
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.door.small {
+  padding: 6px 12px;
+  font-size: 9px;
+}
+
+.doors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.doors .door {
+  flex: 1 1 auto;
+}
+
+/* The quiet hands: a text, barely a button — REPOSER, REPARTIR SANS RIEN. */
+.quiet {
+  display: block;
+  margin: 12px auto 0;
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  color: rgba(244, 244, 246, 0.6);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transition: color 550ms ease;
+}
+
+.quiet:hover {
+  color: rgba(244, 244, 246, 0.92);
+}
+
+.quiet:focus-visible {
+  outline: 1px solid rgba(20, 184, 166, 0.6);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.quiet.small {
+  font-size: 8px;
+}
+
+/* The fate's rail (reveal_sheet.dart, _SlingRail): the phoenix outlined,
+   the rest as a line of text under it. */
+.sling {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.sling .door {
+  min-width: min(320px, 100%);
+}
+
+#reveal-trace .door {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+}
+
+#reveal-text.is-teal {
+  color: rgba(20, 184, 166, 0.92);
+}
+
+/* The reveal: reading, fate, trace. */
+#reveal-meta {
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  line-height: 1.8;
+  color: rgba(244, 244, 246, 0.5);
+}
+
+#reveal-text {
+  margin: 16px 0 14px;
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: normal;
+  line-height: 1.5;
+  color: var(--light);
+}
+
+#reveal-text.is-italic {
+  font-size: 18px;
+  font-style: italic;
+  color: rgba(244, 244, 246, 0.75);
+}
+
+#reveal-count {
+  font-size: 13px;
+  color: rgba(34, 211, 238, 0.85);
+}
+
+#reveal-fate {
+  margin-top: 6px;
+}
+
+#trace-input,
+#mirror-text {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 12px;
+  padding: 12px 14px;
+  color: var(--light);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+  transition: border-color 550ms ease;
+}
+
+#trace-input {
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+}
+
+#trace-input::placeholder,
+#mirror-text::placeholder {
+  color: rgba(244, 244, 246, 0.3);
+}
+
+#trace-input:focus,
+#mirror-text:focus {
+  border-color: rgba(20, 184, 166, 0.35);
+}
+
+/* What never burns. */
+#lecture {
+  cursor: pointer;
+}
+
+#lecture-kind {
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: rgba(99, 102, 241, 0.85);
+}
+
+#lecture-text {
+  margin: 16px 0 14px;
+  font-family: var(--serif);
+  font-size: 19px;
+  line-height: 1.6;
+  white-space: pre-line;
+  color: var(--light);
+}
+
+#lecture-source {
+  color: rgba(244, 244, 246, 0.5) !important;
+}
+
+/* The signal. */
+#reception {
+  cursor: pointer;
+}
+
+#reception-tale {
+  margin: 14px 0 14px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+#reception-meta {
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  line-height: 1.8;
+  color: rgba(245, 158, 11, 0.8);
+}
+
+#reception .mono-hint {
+  margin-top: 18px;
+}
+
+#reception-trace {
+  margin: 8px 0 4px;
+  font-family: var(--serif);
+  font-size: 20px;
+  font-style: italic;
+  color: var(--light);
+}
+
+#reception-burn {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+}
+
+/* The Mirror. */
+#mirror {
+  top: 50%;
+  bottom: auto;
+  transform: translate(-50%, calc(-50% + 16px));
+}
+
+#mirror.is-open {
+  transform: translate(-50%, -50%);
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.sheet-head .door {
+  margin-left: auto;
+}
+
+#mirror-text {
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.55;
+  resize: none;
+}
+
+.mirror-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+#intentions {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 8px;
+}
+
+#intentions button {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 10px 9px;
+  text-align: left;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color 550ms ease, background 550ms ease;
+}
+
+#intentions button b {
+  font: inherit;
+  font-weight: normal;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: rgba(244, 244, 246, 0.7);
+}
+
+#intentions button span {
+  font-family: var(--serif);
+  font-size: 12px;
+  font-style: italic;
+  line-height: 1.35;
+  color: rgba(244, 244, 246, 0.4);
+}
+
+#intentions button.is-active {
+  background: rgba(20, 184, 166, 0.07);
+  border-color: rgba(20, 184, 166, 0.4);
+}
+
+#intentions button.is-active b {
+  color: rgba(34, 211, 238, 0.9);
+}
+
+#mirror-count {
+  font-size: 9px;
+  letter-spacing: 2px;
+  white-space: nowrap;
+  color: rgba(244, 244, 246, 0.35);
+}
+
+#mirror-seal {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+}
+
+#mirror-tale {
+  min-height: 1.4em;
+  margin: 12px 0 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 3px;
+  color: rgba(34, 211, 238, 0.75);
+}
+
+/* ── The Seuil: three rules, one door ──────────────────────────────── */
+#seuil {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(20, 184, 166, 0.06), transparent 55%),
+    rgba(3, 5, 8, 0.94);
+  transition: opacity 550ms ease, visibility 0s linear 550ms;
+}
+
+#seuil.is-crossed {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.seuil-inner {
+  box-sizing: border-box;
+  width: min(560px, 100%);
+  text-align: center;
+}
+
+.seuil-name {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 46px;
+  letter-spacing: 14px;
+  text-indent: 14px;
+  color: var(--light);
+}
+
+.seuil-motto {
+  margin: 6px 0 0;
+  font-family: var(--serif);
+  font-size: 15px;
+  font-style: italic;
+  color: rgba(244, 244, 246, 0.55);
+}
+
+.seuil-rules {
+  margin: 38px 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.seuil-rules li {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  margin-top: 16px;
+  font-family: var(--serif);
+  font-size: 15px;
+  line-height: 1.6;
+  color: rgba(244, 244, 246, 0.8);
+}
+
+.seuil-rules .index {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: rgba(20, 184, 166, 0.7);
+}
+
+.seuil-teach {
+  margin: 0 0 26px;
+  font-size: 9px;
+  letter-spacing: 2px;
+  line-height: 1.8;
+  color: rgba(20, 184, 166, 0.75);
+  text-wrap: balance;
+}
+
+#enter {
+  padding: 14px 28px;
+  color: rgba(34, 211, 238, 0.9);
+  background: rgba(20, 184, 166, 0.06);
+  border-color: rgba(20, 184, 166, 0.45);
+  animation: door-breath 4.5s ease-in-out infinite;
+}
+
+@keyframes door-breath {
+  50% {
+    background: rgba(20, 184, 166, 0.13);
+  }
+}
+
+/* A held phone: the readout keeps its line, the stances and the gates sit
+   under the thumb — the thumb's law holds on phones (V3.43). */
+@media (max-width: 640px) {
+  #hud {
+    flex-direction: column;
+    padding: 10px 16px 0 20px;
+  }
+
+  #readout div {
+    white-space: nowrap;
+  }
+
+  #stances {
+    position: fixed;
+    right: 0;
+    bottom: 100px;
+    left: 0;
+    justify-content: center;
+  }
+
+  #gates {
+    top: 92px;
+    right: 16px;
+    bottom: auto;
+  }
+
+  #skymap {
+    top: 92px;
+    bottom: auto;
+    left: 16px;
+    width: 172px;
+    height: 172px;
+  }
+
+  #skymap-legend {
+    display: none;
+  }
+
+  .sheet {
+    bottom: 152px;
+  }
+
+  #mirror .sheet-head .serif-sub {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  #mirror {
+    top: auto;
+    bottom: 152px;
+    transform: translate(-50%, 16px);
+  }
+
+  #mirror.is-open {
+    transform: translate(-50%, 0);
+  }
+
+  #intentions button span {
+    display: none;
+  }
+}
+
+/* The platform flag: decorative transitions die, the reading window stays. */
+@media (prefers-reduced-motion: reduce) {
+  .body-label,
+  #hint,
+  #machine-whisper,
+  #territory-whisper,
+  #reveal,
+  #stances button,
+  #gates button,
+  .sheet,
+  #seuil,
+  .door,
+  #intentions button {
+    transition: none;
+  }
+
+  #enter {
+    animation: none;
+  }
+}

@@ -1,0 +1,712 @@
+import * as THREE from 'three';
+import { BillboardCloud } from './billboards.js';
+import { PALETTE, THEMES, BODIES, WANDERERS, WORLD_RADIUS, DURATIONS } from './tokens.js';
+import {
+  TAU,
+  RECEPTION_RADIUS,
+  RECEPTION_FADE,
+  StableRandom,
+  ageFraction,
+  clamp,
+  cometPositionAt,
+  deepFieldDust,
+  driftZ,
+  echoPosition,
+  hash31,
+  planetPosition,
+  receptionIntensity,
+  wandererPosition,
+} from './laws.js';
+
+export const SHAPE = Object.freeze({
+  glow: 0,
+  ring: 1,
+  disc: 2,
+  diamond: 3,
+  crescent: 4,
+  flare: 5,
+  horizon: 6,
+  soft: 7,
+});
+
+// ── The laws the proof ADDS to go 3D (everything else is ported) ──────
+// Court inclination: each bound echo's ellipse is tilted around its body
+// by a hashed angle (±15°), so a court reads as a swarm, never a circle.
+// `?flat=1` puts every orbit back in the plane: the strict 2D law.
+const COURT_INCLINATION = (15 * Math.PI) / 180;
+// Launch depth becomes real elevation: z rides ±0.04 above the plane.
+const DEPTH_LIFT = 0.08;
+// A star's light is a quad ~2.4× its core radius (the halo lives there).
+const CORE_TO_QUAD = 2.4;
+// A comet's tail: the path it travelled over the last ~12 s.
+const TAIL_STEPS = 14;
+const TAIL_STEP_MS = 900;
+const BURST_COUNT = 90;
+const BACKDROP_COUNT = 420;
+const SCAR_CAP = 80; // CLAUDE.md: cicatrices, cap 80
+// V3.11b — the figure emerges at the golden angle, station after station.
+const GOLDEN_ANGLE = (137.5 * Math.PI) / 180;
+const STATION_RADIUS_BASE = 0.016;
+const STATION_RADIUS_STEP = 0.012;
+// The Symphonie's nebula: six seconds of presence (V3.1).
+const WAVE_LIFE_MS = 6000;
+const WAVE_RING_POOL = 8;
+const METEOR_LIFE_MS = 1300;
+const SIGNAL_PULSE_RAD_PER_MS = 0.004;
+
+const COLOR = {
+  black: new THREE.Color(0x000000),
+  light: new THREE.Color(PALETTE.pureLight),
+  teal: new THREE.Color(PALETTE.teal),
+  cyan: new THREE.Color(PALETTE.cyan),
+  indigo: new THREE.Color(PALETTE.indigo),
+  purple: new THREE.Color(PALETTE.purple),
+  ember: new THREE.Color(PALETTE.ember),
+  rose: new THREE.Color(PALETTE.rose),
+  roseText: new THREE.Color(PALETTE.roseText),
+  scar: new THREE.Color(0x8f98ab),
+  dust: new THREE.Color(0xc9cfdd),
+  wanderer: new THREE.Color(0x9aa3b8),
+};
+const CORE = Object.fromEntries(Object.values(THEMES).map((t) => [t.wire, new THREE.Color(t.core)]));
+const HALO = Object.fromEntries(Object.values(THEMES).map((t) => [t.wire, new THREE.Color(t.halo)]));
+
+const _point = new THREE.Vector3();
+const _eye = new THREE.Vector3();
+const _screen = new THREE.Vector3();
+const _color = new THREE.Color();
+
+// Burst directions, drawn once from the stable LCG: the same dust on
+// every device. Each direction carries its own reach.
+function buildBurstDirections() {
+  const rng = new StableRandom(99);
+  return Array.from({ length: BURST_COUNT }, () => {
+    const theta = rng.next() * TAU;
+    const phi = Math.acos(2 * rng.next() - 1);
+    return {
+      x: Math.sin(phi) * Math.cos(theta),
+      y: Math.cos(phi),
+      z: Math.sin(phi) * Math.sin(theta),
+      reach: 0.35 + rng.next() * 0.65,
+    };
+  });
+}
+
+const BURST_DIRECTIONS = buildBurstDirections();
+
+function toScreen(x, y, z, camera, width, height, out) {
+  _screen.set(x, y, z).project(camera);
+  out.sx = (_screen.x + 1) * 0.5 * width;
+  out.sy = (1 - _screen.y) * 0.5 * height;
+  out.onScreen = _screen.z < 1 && _screen.x > -1.2 && _screen.x < 1.2 && _screen.y > -1.2 && _screen.y < 1.2;
+}
+
+function circlePoints(radius, segments = 192) {
+  const points = [];
+  for (let i = 0; i <= segments; i += 1) {
+    const a = (i / segments) * TAU;
+    points.push(new THREE.Vector3(Math.cos(a) * radius, 0, Math.sin(a) * radius));
+  }
+  return points;
+}
+
+function lineFrom(points, color, opacity) {
+  const geometry = new THREE.BufferGeometry().setFromPoints(points);
+  const material = new THREE.LineBasicMaterial({
+    color,
+    transparent: true,
+    opacity,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const line = new THREE.Line(geometry, material);
+  line.frustumCulled = false;
+  line.renderOrder = 1;
+  return line;
+}
+
+const circleLine = (radius, color, opacity, segments) => lineFrom(circlePoints(radius, segments), color, opacity);
+
+// The lanes, the hole's exclusion and the two courts — ground reference
+// against disorientation: in an oblique stance a circle becomes an ellipse.
+function buildGuides() {
+  const root = new THREE.Group();
+  root.name = 'guides';
+  root.add(
+    circleLine(0.42, PALETTE.teal, 0.06),
+    circleLine(0.72, PALETTE.indigo, 0.06),
+    circleLine(0.22, PALETTE.roseText, 0.08),
+  );
+  const courts = [circleLine(0.15, PALETTE.cyan, 0.08), circleLine(0.15, PALETTE.indigo, 0.08)];
+  root.add(...courts);
+  return { root, courts };
+}
+
+// The reception field: the eye's reach drawn on the plane.
+function buildReceptionField() {
+  const geometry = new THREE.CircleGeometry(RECEPTION_RADIUS + RECEPTION_FADE, 96);
+  const material = new THREE.ShaderMaterial({
+    uniforms: {
+      uColor: { value: new THREE.Color(PALETTE.teal) },
+      uField: { value: RECEPTION_RADIUS / (RECEPTION_RADIUS + RECEPTION_FADE) },
+    },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: /* glsl */ `
+      precision highp float;
+      uniform vec3 uColor;
+      uniform float uField;
+      varying vec2 vUv;
+      void main() {
+        float r = length(vUv - 0.5) * 2.0;
+        float inside = 1.0 - smoothstep(uField, 1.0, r);
+        float rim = smoothstep(0.016, 0.0, abs(r - uField));
+        gl_FragColor = vec4(uColor, inside * 0.045 + rim * 0.2);
+      }`,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.y = 0.003;
+  mesh.renderOrder = 1;
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
+// system_painter.dart: the accretion ring — the destruction colour's only
+// celestial object. It lies IN the plane: the hole swallows its far half.
+function buildAccretionRing() {
+  const outer = WORLD_RADIUS.hole * 0.96;
+  const geometry = new THREE.RingGeometry(WORLD_RADIUS.hole * 0.88, outer, 128, 1);
+  const material = new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(PALETTE.roseText) } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: /* glsl */ `
+      precision highp float;
+      uniform vec3 uColor;
+      varying vec2 vUv;
+      void main() {
+        float angle = atan(vUv.y - 0.5, vUv.x - 0.5);
+        float sweep = 0.5 + 0.5 * sin(angle * 2.0 + 1.3);
+        gl_FragColor = vec4(uColor, 0.10 + 0.22 * sweep);
+      }`,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.renderOrder = 1;
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
+// The fixed far sky: a screen-anchored backdrop in the 2D sky, a very
+// distant layer here — barely any parallax, exactly its role.
+function buildBackdrop() {
+  const cloud = new BillboardCloud({ capacity: BACKDROP_COUNT, additive: true, name: 'backdrop' });
+  const rng = new StableRandom(4242);
+  cloud.begin();
+  for (let n = 0; n < BACKDROP_COUNT; n += 1) {
+    cloud.push(rng.next() * 18 - 9, -6, rng.next() * 18 - 9, 0.5 + rng.next() * 0.8, COLOR.light, 0.08 + rng.next() * 0.2, SHAPE.glow);
+  }
+  cloud.end();
+  cloud.mesh.renderOrder = 0;
+  return cloud;
+}
+
+// The Symphonie's nebula rings: a pool of in-plane circles, one per wave.
+function buildWaveRings() {
+  const rings = [];
+  for (let n = 0; n < WAVE_RING_POOL; n += 1) {
+    const ring = circleLine(1, PALETTE.cyan, 0, 96);
+    ring.visible = false;
+    ring.position.y = 0.004;
+    rings.push(ring);
+  }
+  return rings;
+}
+
+function newSight() {
+  return { alive: false, onScreen: false, sx: 0, sy: 0, radiusPx: 0, reception: 0, world: { x: 0, y: 0, z: 0 } };
+}
+
+export class Sky {
+  constructor({ ether, flatCourts = false }) {
+    this.ether = ether;
+    this.flatCourts = flatCourts;
+    this.consumed = new Set();
+    // Own echoes whose reception waits to be seen: the star pulses ember.
+    this.signalled = new Set();
+    this.scars = [];
+    this.bursts = [];
+    this.falls = [];
+    this.waves = [];
+    this.meteors = [];
+
+    this.group = new THREE.Group();
+    this.group.name = 'sky3d';
+    this.glow = new BillboardCloud({ capacity: 3200, additive: true, name: 'glow' });
+    this.solid = new BillboardCloud({ capacity: 16, additive: false, name: 'solid' });
+    this.backdrop = buildBackdrop();
+    this.guides = buildGuides();
+    this.field = buildReceptionField();
+    this.ring = buildAccretionRing();
+    this.waveRings = buildWaveRings();
+    this.group.add(
+      this.solid.mesh,
+      this.glow.mesh,
+      this.backdrop.mesh,
+      this.guides.root,
+      this.field,
+      this.ring,
+      ...this.waveRings,
+    );
+    this.clouds = [this.glow, this.solid, this.backdrop];
+
+    this.dust = [...deepFieldDust(0), ...deepFieldDust(1)];
+    this.sights = ether.echoes.map(() => newSight());
+    this.vestigeSights = ether.vestiges.map(() => ({ onScreen: false, sx: 0, sy: 0 }));
+
+    // Artifacts REST: each line of the poem is a station on the golden
+    // spiral around its seed; closed, the figure is complete.
+    this.stations = [];
+    this.artifactLines = ether.artifacts.map((artifact, artifactIndex) => {
+      const points = [artifact.at];
+      artifact.lines.forEach((_, station) => {
+        const angle = station * GOLDEN_ANGLE + artifactIndex;
+        const radius = STATION_RADIUS_BASE + STATION_RADIUS_STEP * station;
+        const x = artifact.at.x + radius * Math.cos(angle);
+        const y = artifact.at.y + radius * Math.sin(angle);
+        points.push({ x, y });
+        this.stations.push({ artifactIndex, station, x, y, onScreen: false, sx: 0, sy: 0 });
+      });
+      return lineFrom(
+        points.map((p) => new THREE.Vector3(p.x - 0.5, 0.005, p.y - 0.5)),
+        PALETTE.indigo,
+        0.16,
+      );
+    });
+    this.group.add(...this.artifactLines);
+
+    this.bodySights = [...BODIES.map((body) => ({ name: body.name })), ...WANDERERS.map((name) => ({ name }))].map(
+      (sight) => ({ ...sight, onScreen: false, sx: 0, sy: 0 }),
+    );
+  }
+
+  setResolution(width, height) {
+    for (const cloud of this.clouds) cloud.setResolution(width, height);
+  }
+
+  // ── What the loop asks of the sky ───────────────────────────────────
+
+  addEcho(echo) {
+    this.ether.echoes.push(echo);
+    this.sights.push(newSight());
+  }
+
+  signal(id) {
+    this.signalled.add(id);
+  }
+
+  unsignal(id) {
+    this.signalled.delete(id);
+  }
+
+  consume(id) {
+    this.consumed.add(id);
+  }
+
+  // GPU particle dissolution: each cell of the echo becomes dust.
+  dissolve(world, color, wallMs) {
+    this.bursts.push({ x: world.x, y: world.y, z: world.z, color, startMs: wallMs });
+    if (this.bursts.length > 4) this.bursts.shift();
+  }
+
+  // accretion.dart: what dies here does not scatter, it FALLS — and the
+  // phoenix's streak RISES from where the thought was read.
+  feedHole(origin, color, wallMs, rising = false) {
+    this.falls.push({ x: origin.x, y: origin.y, color, startMs: wallMs, rising });
+  }
+
+  scar(world) {
+    this.scars.push({ x: world.x, y: world.y, z: world.z });
+    if (this.scars.length > SCAR_CAP) this.scars.shift();
+  }
+
+  // The Symphonie: a nebula breathes at a sky position for six seconds.
+  emitWave(skyX, skyY, color, wallMs) {
+    this.waves.push({ x: skyX, y: skyY, color, startMs: wallMs });
+  }
+
+  // A shooting star: a streak crossing the visible sky.
+  emitMeteor(skyX, skyY, angle, distance, wallMs) {
+    this.meteors.push({ x: skyX, y: skyY, angle, distance, startMs: wallMs });
+  }
+
+  // The nearest holdable light under a screen point: echoes first, then
+  // a poem's stations, then the vestiges. map_screen.dart: the touch
+  // target barely grows — 1.35 keeps the comfort, loses the plague.
+  pick(screenX, screenY, touchScale) {
+    let best = null;
+    this.sights.forEach((sight, index) => {
+      if (!sight.alive || !sight.onScreen) return;
+      const reach = Math.max(22, sight.radiusPx * 1.35 + 13) * touchScale;
+      const distance = Math.hypot(sight.sx - screenX, sight.sy - screenY);
+      if (distance <= reach && (best === null || distance < best.distance)) {
+        best = {
+          kind: 'echo',
+          index,
+          echo: this.ether.echoes[index],
+          distance,
+          inRange: sight.reception > 0,
+          signalled: this.signalled.has(this.ether.echoes[index].id),
+        };
+      }
+    });
+    if (best !== null) return best;
+    this.stations.forEach((station) => {
+      if (!station.onScreen) return;
+      const distance = Math.hypot(station.sx - screenX, station.sy - screenY);
+      if (distance <= 30 * touchScale && (best === null || distance < best.distance)) {
+        best = { kind: 'artifact', index: station.artifactIndex, station, distance, inRange: true };
+      }
+    });
+    if (best !== null) return best;
+    this.vestigeSights.forEach((sight, index) => {
+      if (!sight.onScreen) return;
+      const distance = Math.hypot(sight.sx - screenX, sight.sy - screenY);
+      if (distance <= 28 * touchScale && (best === null || distance < best.distance)) {
+        best = { kind: 'vestige', index, distance, inRange: true };
+      }
+    });
+    return best;
+  }
+
+  // ── The frame ────────────────────────────────────────────────────────
+
+  update(nowMs, wallMs, view) {
+    const { camera, rig } = view;
+    this.glow.begin();
+    this.solid.begin();
+    _eye.set(rig.x - 0.5, 0, rig.y - 0.5);
+    const dEye = camera.position.distanceTo(_eye);
+    const ctx = {
+      camera,
+      rig,
+      eye: { x: rig.x, y: rig.y },
+      dEye,
+      width: view.width,
+      height: view.height,
+      dScale: view.dScale,
+      reducedMotion: view.reducedMotion,
+      heldId: view.heldId,
+      frozenAt: view.frozenAt,
+      presence: view.presence,
+      pxPerWorld: (x, y, z) =>
+        (view.heightPx * 0.5) / (view.tanHalfFov * camera.position.distanceTo(_point.set(x, y, z))),
+      // system_painter.dart: bodies RECEDE with distance from the eye.
+      far: (skyX, skyY) => clamp(1 - Math.hypot(skyX - rig.x, skyY - rig.y) * 0.5, 0.3, 1),
+    };
+    this.paintBodies(nowMs, ctx);
+    this.paintGuides(nowMs);
+    this.field.position.set(_eye.x, 0.003, _eye.z);
+    this.paintDust(ctx);
+    this.paintEchoes(nowMs, ctx);
+    this.paintResting(nowMs, ctx);
+    this.paintScars(ctx);
+    this.paintWaves(wallMs, ctx);
+    this.paintMeteors(wallMs, ctx);
+    this.paintTransients(wallMs, ctx);
+    this.glow.end();
+    this.solid.end();
+  }
+
+  // system_painter.dart: hierarchy is world law — hole > worlds > wanderers.
+  paintBodies(nowMs, ctx) {
+    const { pxPerWorld, far } = ctx;
+    const holeRadius = WORLD_RADIUS.hole * pxPerWorld(0, 0, 0) * far(0.5, 0.5);
+    this.solid.push(0, 0, 0, holeRadius, COLOR.black, 1, SHAPE.horizon);
+    this.glow.push(0, 0, 0, holeRadius * 1.35, COLOR.rose, 0.07, SHAPE.soft);
+
+    BODIES.forEach((body, index) => {
+      const p = planetPosition(index, nowMs);
+      const x = p.x - 0.5;
+      const z = p.y - 0.5;
+      const r = WORLD_RADIUS.planet * pxPerWorld(x, 0, z) * far(p.x, p.y);
+      const core = CORE[body.theme.wire];
+      const halo = HALO[body.theme.wire];
+      if (body.shape === 'crescent') {
+        this.solid.push(x, 0, z, r, core, 1, SHAPE.crescent);
+        this.glow.push(x, 0, z, r * 2.6, halo, 0.12, SHAPE.soft);
+      } else if (body.shape === 'rings') {
+        this.solid.push(x, 0, z, r, core, 0.9, SHAPE.disc);
+        this.glow.push(x, 0, z, r * 1.5, halo, 0.4, SHAPE.ring);
+        this.glow.push(x, 0, z, r * 2, halo, 0.22, SHAPE.ring);
+        this.glow.push(x, 0, z, r * 2.8, halo, 0.1, SHAPE.soft);
+      } else {
+        // The fixed beacon: pointed, never blinding.
+        this.glow.push(x, 0, z, r * 2.8, core, 0.85, SHAPE.flare);
+        this.glow.push(x, 0, z, r * 3.4, halo, 0.06, SHAPE.soft);
+      }
+      toScreen(x, 0, z, ctx.camera, ctx.width, ctx.height, this.bodySights[index]);
+    });
+
+    WANDERERS.forEach((_, index) => {
+      const p = wandererPosition(index, nowMs);
+      const x = p.x - 0.5;
+      const z = p.y - 0.5;
+      const r = WORLD_RADIUS.wanderer * pxPerWorld(x, 0, z) * far(p.x, p.y);
+      this.solid.push(x, 0, z, r, COLOR.wanderer, 0.85, SHAPE.disc);
+      this.glow.push(x, 0, z, r * 2.4, COLOR.light, 0.08, SHAPE.soft);
+      toScreen(x, 0, z, ctx.camera, ctx.width, ctx.height, this.bodySights[BODIES.length + index]);
+    });
+  }
+
+  paintGuides(nowMs) {
+    [0, 1].forEach((index) => {
+      const p = planetPosition(index, nowMs);
+      this.guides.courts[index].position.set(p.x - 0.5, 0.002, p.y - 0.5);
+    });
+  }
+
+  // deep_field.dart: scenery, never matter — dust below the plane, its
+  // depth real now; the lit ether's presence dresses it.
+  paintDust(ctx) {
+    const presence = ctx.presence;
+    for (const mote of this.dust) {
+      const x = mote.x - 0.5;
+      const z = mote.y - 0.5;
+      const perspective = ctx.dEye / ctx.camera.position.distanceTo(_point.set(x, mote.elevation, z));
+      const radius = Math.max(0.7, mote.radius * ctx.dScale * perspective);
+      this.glow.push(x, mote.elevation, z, radius * 1.6, COLOR.dust, mote.alpha * 2.2 * presence, SHAPE.soft);
+    }
+  }
+
+  // The added law: a court's ellipse leaves the plane — the body's own
+  // swarm — while launch depth rides as real elevation.
+  elevationOf(echo, p, body) {
+    const lift = (echo.coordZ - 0.5) * DEPTH_LIFT;
+    if (this.flatCourts || echo.momentum > 0) return lift;
+    const seed = Math.imul(hash31(echo.id), 2654435761) >>> 0;
+    const incline = COURT_INCLINATION * (((seed & 1023) / 1023) * 2 - 1);
+    const node = (TAU * ((seed >>> 10) % 360)) / 360;
+    const along = (p.x - body.x) * Math.cos(node) + (p.y - body.y) * Math.sin(node);
+    return lift + Math.tan(incline) * along;
+  }
+
+  paintEchoes(nowMs, ctx) {
+    const { rig, camera, dScale } = ctx;
+    const zoomGrow = Math.pow(rig.zoom, 0.35);
+    this.ether.echoes.forEach((echo, index) => {
+      const sight = this.sights[index];
+      if (this.consumed.has(echo.id)) {
+        sight.alive = false;
+        return;
+      }
+      // A caught star holds still: its clock is frozen for the hold.
+      const at = ctx.heldId === echo.id && ctx.frozenAt !== null ? ctx.frozenAt : nowMs;
+      const p = echoPosition(echo, at);
+      const x = p.x - 0.5;
+      const z = p.y - 0.5;
+      // One's own sealed echoes sink into the depth over ~11 hours.
+      const depth = echo.isMine ? driftZ(echo.createdAt, at) : echo.coordZ;
+      const y = this.elevationOf({ ...echo, coordZ: depth }, p, p.body);
+      const dist = camera.position.distanceTo(_point.set(x, y, z));
+      const perspective = clamp(ctx.dEye / dist, 0.5, 2);
+      const corePx = (4.5 + 7 * depth) * dScale * zoomGrow * perspective;
+      const halo = HALO[echo.theme.wire];
+
+      if (echo.momentum > 0) {
+        for (let step = TAIL_STEPS; step >= 1; step -= 1) {
+          const q = cometPositionAt(echo, at - step * TAIL_STEP_MS);
+          const fade = 1 - step / (TAIL_STEPS + 1);
+          this.glow.push(q.x - 0.5, 0, q.y - 0.5, corePx * (0.5 + 0.5 * fade) * CORE_TO_QUAD, halo, 0.3 * fade, SHAPE.soft);
+        }
+      }
+
+      if (echo.isMine) {
+        // Sealed hearts: hollow teal rings — given = hollow. Anchors, not
+        // bottles: the reception field does not dim them.
+        const waiting = this.signalled.has(echo.id);
+        const pulse = waiting && !ctx.reducedMotion ? 0.5 + 0.5 * Math.sin(nowMs * SIGNAL_PULSE_RAD_PER_MS) : 1;
+        _color.copy(COLOR.teal);
+        if (waiting) _color.lerp(COLOR.ember, 0.35 + 0.55 * pulse);
+        if (waiting) this.glow.push(x, y, z, corePx * 4.4, COLOR.ember, 0.1 + 0.12 * pulse, SHAPE.soft);
+        this.glow.push(x, y, z, corePx * 1.9 * (waiting ? 1 + 0.12 * pulse : 1), _color, 0.9, SHAPE.ring);
+        sight.reception = 1;
+      } else {
+        const reception = receptionIntensity(ctx.eye, p);
+        const seed = (Math.imul(hash31(echo.id), 2654435761) >>> 0) % 628;
+        let twinkle = 1;
+        if (!ctx.reducedMotion) {
+          twinkle = 1 - 0.35 * (1 - reception) * (0.5 + 0.5 * Math.sin(nowMs * 0.0021 + seed / 100));
+        }
+        // The aging law: older thoughts ride higher and DIM.
+        const dim = 1 - 0.45 * ageFraction(echo, nowMs);
+        const alpha = (0.3 + 0.7 * reception) * dim * twinkle;
+        this.glow.push(x, y, z, corePx * CORE_TO_QUAD, halo, Math.max(alpha, echo.momentum > 0 ? 0.6 : 0), SHAPE.glow);
+        sight.reception = reception;
+      }
+
+      sight.alive = true;
+      sight.radiusPx = corePx;
+      sight.world.x = x;
+      sight.world.y = y;
+      sight.world.z = z;
+      toScreen(x, y, z, camera, ctx.width, ctx.height, sight);
+    });
+  }
+
+  // What rests: vestiges as dull engraved diamonds, poems as stations of
+  // indigo light on the golden spiral. The culture does not turn.
+  paintResting(nowMs, ctx) {
+    const { camera, dScale } = ctx;
+    const perspectiveAt = (x, z) => clamp(ctx.dEye / camera.position.distanceTo(_point.set(x, 0, z)), 0.5, 2);
+
+    this.ether.vestiges.forEach((vestige, index) => {
+      const x = vestige.at.x - 0.5;
+      const z = vestige.at.y - 0.5;
+      const sight = this.vestigeSights[index];
+      toScreen(x, 0, z, camera, ctx.width, ctx.height, sight);
+      if (!sight.onScreen) return;
+      this.glow.push(x, 0, z, 7 * dScale * perspectiveAt(x, z), COLOR.light, 0.42, SHAPE.diamond);
+    });
+
+    this.ether.artifacts.forEach((artifact) => {
+      const x = artifact.at.x - 0.5;
+      const z = artifact.at.y - 0.5;
+      const glowSight = { onScreen: false, sx: 0, sy: 0 };
+      toScreen(x, 0, z, camera, ctx.width, ctx.height, glowSight);
+      if (glowSight.onScreen) {
+        this.glow.push(x, 0, z, 16 * dScale * perspectiveAt(x, z), COLOR.indigo, 0.12, SHAPE.soft);
+      }
+    });
+    for (const station of this.stations) {
+      const x = station.x - 0.5;
+      const z = station.y - 0.5;
+      toScreen(x, 0, z, camera, ctx.width, ctx.height, station);
+      if (!station.onScreen) continue;
+      this.glow.push(x, 0, z, 3.4 * dScale * CORE_TO_QUAD * perspectiveAt(x, z), COLOR.indigo, 0.9, SHAPE.glow);
+    }
+  }
+
+  // A consumed light leaves a cold hollow point — local, contentless.
+  paintScars(ctx) {
+    for (const scar of this.scars) {
+      this.glow.push(scar.x, scar.y, scar.z, 7 * ctx.dScale, COLOR.scar, 0.35, SHAPE.ring);
+    }
+  }
+
+  paintWaves(wallMs, ctx) {
+    this.waves = this.waves.filter((wave) => wallMs - wave.startMs < WAVE_LIFE_MS);
+    this.waveRings.forEach((ringMesh) => {
+      ringMesh.visible = false;
+    });
+    this.waves.forEach((wave, index) => {
+      if (index >= WAVE_RING_POOL) return;
+      const t = clamp((wallMs - wave.startMs) / WAVE_LIFE_MS, 0, 1);
+      const ease = 1 - Math.pow(1 - t, 2);
+      const ringMesh = this.waveRings[index];
+      ringMesh.visible = true;
+      ringMesh.position.set(wave.x - 0.5, 0.004, wave.y - 0.5);
+      ringMesh.scale.setScalar(0.012 + 0.05 * ease);
+      ringMesh.material.color.copy(wave.color);
+      ringMesh.material.opacity = 0.35 * (1 - t);
+      const dist = ctx.camera.position.distanceTo(_point.set(wave.x - 0.5, 0, wave.y - 0.5));
+      this.glow.push(
+        wave.x - 0.5,
+        0,
+        wave.y - 0.5,
+        22 * ctx.dScale * clamp(ctx.dEye / dist, 0.5, 2),
+        wave.color,
+        0.22 * (1 - t),
+        SHAPE.soft,
+      );
+    });
+  }
+
+  paintMeteors(wallMs, ctx) {
+    this.meteors = this.meteors.filter((meteor) => wallMs - meteor.startMs < METEOR_LIFE_MS);
+    for (const meteor of this.meteors) {
+      const t = clamp((wallMs - meteor.startMs) / METEOR_LIFE_MS, 0, 1);
+      const travel = t * meteor.distance;
+      const dx = Math.cos(meteor.angle);
+      const dz = Math.sin(meteor.angle);
+      const headX = meteor.x - 0.5 + dx * travel;
+      const headZ = meteor.y - 0.5 + dz * travel;
+      const dist = ctx.camera.position.distanceTo(_point.set(headX, 0.05, headZ));
+      const size = 2.2 * ctx.dScale * CORE_TO_QUAD * clamp(ctx.dEye / dist, 0.5, 2);
+      const fade = Math.sin(t * Math.PI);
+      for (let step = 0; step < 7; step += 1) {
+        const back = step * 0.022;
+        this.glow.push(
+          headX - dx * back,
+          0.05 + step * 0.001,
+          headZ - dz * back,
+          size * (1 - step / 9),
+          COLOR.light,
+          fade * 0.75 * (1 - step / 7),
+          step === 0 ? SHAPE.glow : SHAPE.soft,
+        );
+      }
+    }
+  }
+
+  paintTransients(wallMs, ctx) {
+    this.bursts = this.bursts.filter((burst) => wallMs - burst.startMs < DURATIONS.dissolveMs);
+    for (const burst of this.bursts) {
+      const t = (wallMs - burst.startMs) / DURATIONS.dissolveMs;
+      for (const dir of BURST_DIRECTIONS) {
+        const travel = dir.reach * t * 0.05;
+        _color.copy(burst.color).lerp(COLOR.light, 0.3 * (1 - t));
+        this.glow.push(
+          burst.x + dir.x * travel,
+          burst.y + dir.y * travel,
+          burst.z + dir.z * travel,
+          (1.4 + 2.6 * (1 - t)) * ctx.dScale * CORE_TO_QUAD * 0.35,
+          _color,
+          (1 - t) * 0.8,
+          SHAPE.soft,
+        );
+      }
+    }
+    this.falls = this.falls.filter((fall) => wallMs - fall.startMs < DURATIONS.accretionFallMs);
+    for (const fall of this.falls) {
+      const t = clamp((wallMs - fall.startMs) / DURATIONS.accretionFallMs, 0, 1);
+      const dx = fall.x - 0.5;
+      const dy = fall.y - 0.5;
+      const r0 = Math.hypot(dx, dy);
+      const theta0 = r0 < 1e-9 ? -Math.PI / 2 : Math.atan2(dy, dx);
+      let radius;
+      let angle;
+      let lift;
+      if (fall.rising) {
+        // The phoenix's streak: it rises from where the thought was read
+        // and fades into the ether for its next reader.
+        const ease = 1 - Math.pow(1 - t, 2);
+        radius = r0 * (1 + 0.35 * ease);
+        angle = theta0 - 0.6 * ease;
+        lift = 0.03 + 0.09 * ease;
+        _color.copy(fall.color).lerp(COLOR.light, ease * 0.6);
+      } else {
+        // Gravity wins at the end: a spiral closing into the rose horizon.
+        const ease = Math.pow(t, 1.7);
+        radius = r0 * (1 - ease);
+        angle = theta0 + TAU * 1.6 * ease * (2.2 - 1.2 * ease);
+        lift = (1 - ease) * 0.03;
+        _color.copy(fall.color).lerp(COLOR.roseText, ease);
+      }
+      this.glow.push(
+        Math.cos(angle) * radius,
+        lift,
+        Math.sin(angle) * radius,
+        14 * ctx.dScale * CORE_TO_QUAD * 0.35,
+        _color,
+        fall.rising ? 0.9 * (1 - t) : 0.9 * (1 - Math.pow(t, 1.7) * 0.4),
+        SHAPE.soft,
+      );
+    }
+  }
+}
