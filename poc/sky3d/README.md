@@ -190,8 +190,11 @@ corrigés du début.
   cloches, aucune erreur.
 - **60 fps** sur les deux visées ; **13 appels de dessin** au repos
   (10 + les trois poèmes), un de plus par nébuleuse visible.
-- `flutter analyze` : 0 issue ; les tests d'accessibilité du dépôt
-  passent.
+- `flutter analyze` : 0 issue ; la suite entière du dépôt passe (540
+  tests) avec la sonde de parité dedans ; `make anchor-check` résout.
+- Audit mimosa profond du dossier (statique, hors durée d'exécution) :
+  0 finding, 0 avis de vulnérabilité sur la dépendance (`three`
+  0.188.0) ; sceau `sha256:95dcd408…`.
 
 Non conduit par le harnais : le ressenti de l'haptique, l'oreille. Le
 tactile a été conduit par émulation (événements de toucher du
