@@ -1,4 +1,5 @@
 import { DURATIONS } from './tokens.js';
+import { resonanceMessage } from './stats.js';
 
 const RING_RADIUS = 44;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
@@ -6,6 +7,22 @@ const MACHINE_WHISPER_MS = 2600;
 const TERRITORY_WHISPER_MS = 7000;
 const SCRAMBLE_GLYPHS = '▪▫◦∙·:⋅—/\\|<>0123456789ABCDEFΔΣΩ';
 const SCRAMBLE_FRAME_MS = 40;
+// origin_node.dart: nine motes at most, the warmth of the ember.
+const MAX_MOTES = 9;
+// impact_screen.dart: the four counters, in order, each in its colour.
+const IMPACT_CARDS = Object.freeze([
+  { field: 'totalEchosSent', label: 'Échos créés', color: '#14b8a6' },
+  { field: 'totalReceptionsReceived', label: 'Réceptions reçues', color: '#6366f1' },
+  { field: 'totalTracesLeft', label: 'Traces laissées', color: '#22d3ee' },
+  { field: 'readCount', label: 'Échos lus', color: '#8b5cf6' },
+]);
+
+const clamp01 = (value, min, max) => Math.max(min, Math.min(max, value));
+// A hex colour at an alpha — the cards' borders and labels.
+function rgba(hex, alpha) {
+  const value = parseInt(hex.slice(1), 16);
+  return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`;
+}
 
 // Every voice of the proof over the canvas — the machine whisper, the
 // hold ring, the Seuil, the Mirror, the reveal and its fate, the lecture
@@ -44,9 +61,23 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
   const symphonyStatusLine = byId('symphony-status');
   const symphonyBearingLine = byId('symphony-bearing');
   const symphonyDeskLine = byId('symphony-desk');
+  const origin = byId('origin');
+  const originMotes = origin.querySelector('.motes');
+  const originBead = origin.querySelector('.bead');
+  const impact = byId('impact');
+  const impactMessage = byId('impact-message');
+  const impactLedger = byId('impact-ledger');
+  const impactConfirm = byId('impact-confirm');
+  const aube = byId('aube');
+  const aubeLines = byId('aube-lines');
+  const aubeSignal = byId('aube-signal');
+  const aubePact = byId('aube-pact');
+  const aubeEnter = byId('aube-enter');
+  const aubeTouch = byId('aube-touch');
   const stanceButtons = [...root.querySelectorAll('[data-stance]')];
   const intentionButtons = [...root.querySelectorAll('#intentions [data-theme]')];
   const labelNodes = [];
+  const moteNodes = [];
   const timers = new Map();
 
   ringArc.style.strokeDasharray = `${RING_LENGTH}`;
@@ -89,8 +120,9 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
   // text; letters behind it are resolved, a band of machine glyphs rides
   // it, what lies ahead is not there yet. In: the text surfaces. Out: it
   // dissolves.
-  function scramble(node, text, mode) {
-    const frames = Math.round(DURATIONS.scrambleMs / SCRAMBLE_FRAME_MS);
+  // `ms` is the whole travel — the Aube staggers its lines.
+  function scramble(node, text, mode, ms = /** @type {number} */ (DURATIONS.scrambleMs)) {
+    const frames = Math.max(1, Math.round(ms / SCRAMBLE_FRAME_MS));
     const band = 0.08;
     let frame = 0;
     return new Promise((resolve) => {
@@ -209,10 +241,10 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
         }
         // A name the frame or its furniture would cover is not whispered:
         // the readout on top, the stances and the hint below, the edges —
-        // and on a phone the rail of gates.
+        // and on a phone the rail of gates (five, from 92 px down).
         const width = window.innerWidth;
         const height = window.innerHeight;
-        const underGates = width <= 640 && sight.sx > width - 170 && sight.sy < 215;
+        const underGates = width <= 640 && sight.sx > width - 170 && sight.sy < 300;
         node.classList.toggle(
           'is-off',
           !sight.onScreen ||
@@ -266,6 +298,143 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
 
     closeSeuil() {
       seuil.classList.add('is-crossed');
+    },
+
+    // The Seuil shows once (kenos.onboarded): a traveller who crossed it
+    // lands on the sky, without a flash of the door.
+    skipSeuil() {
+      seuil.classList.add('is-instant', 'is-crossed');
+    },
+
+    // ── The origin node ──────────────────────────────────────────────
+    // origin_node.dart: the ember's warmth grows with the stardust, nine
+    // motes at most ride around it — impact made visible, capped so the
+    // sky stays a void, never a trophy shelf.
+    renderOrigin(stardust) {
+      const shown = Math.min(stardust, MAX_MOTES);
+      origin.style.setProperty('--warmth', clamp01(0.35 + 0.05 * stardust, 0.35, 0.85).toFixed(3));
+      origin.setAttribute(
+        'aria-label',
+        `Ton nœud d'origine — ${stardust} poussière${stardust > 1 ? 's' : ''} d'étoile`,
+      );
+      while (moteNodes.length < shown) {
+        const index = moteNodes.length;
+        const mote = document.createElement('span');
+        mote.className = 'mote';
+        mote.style.setProperty('--seed', `${((index * 137.508) % 360).toFixed(1)}deg`);
+        mote.style.setProperty('--radius', `${(16 + ((8 * ((index % 3) + 1)) / 3) * 2).toFixed(2)}px`);
+        mote.style.setProperty('--period', `${9 + index}s`);
+        originMotes.appendChild(mote);
+        moteNodes.push(mote);
+      }
+      moteNodes.forEach((mote, index) => {
+        mote.hidden = index >= shown;
+      });
+    },
+
+    // A trace waits at home: the ember says where.
+    setSignalWaiting(count) {
+      originBead.hidden = count <= 0;
+    },
+
+    onOriginTap(callback) {
+      origin.addEventListener('click', callback);
+    },
+
+    // ── The impact ───────────────────────────────────────────────────
+    // impact_screen.dart: the quiet observation, its four counters, and
+    // the one way out of a body.
+    toggleImpact(stats) {
+      if (this.impactOpen) this.closeImpact();
+      else this.openImpact(stats);
+    },
+
+    openImpact(stats) {
+      this.renderImpact(stats);
+      show(impactConfirm, false);
+      impact.classList.add('is-open');
+      root.classList.add('is-impact');
+    },
+
+    closeImpact() {
+      impact.classList.remove('is-open');
+      root.classList.remove('is-impact');
+    },
+
+    get impactOpen() {
+      return impact.classList.contains('is-open');
+    },
+
+    renderImpact(stats) {
+      impactMessage.textContent = resonanceMessage(stats);
+      impactLedger.replaceChildren(
+        ...IMPACT_CARDS.map((card) => {
+          const item = document.createElement('li');
+          item.style.borderColor = rgba(card.color, 0.3);
+          const label = document.createElement('span');
+          label.className = 'impact-label';
+          label.style.color = rgba(card.color, 0.6);
+          label.textContent = card.label;
+          const value = document.createElement('b');
+          value.className = 'impact-value';
+          value.style.color = card.color;
+          value.textContent = String(stats[card.field]);
+          item.append(label, value);
+          return item;
+        }),
+      );
+    },
+
+    onImpactClose(callback) {
+      byId('impact-close').addEventListener('click', callback);
+    },
+
+    // The one destructive gesture asks first; ROSE — the law reserves it
+    // for destruction, and this is the one place a traveller meets it on
+    // their own body.
+    onImpactExtinguish(callback) {
+      const stay = () => show(impactConfirm, false);
+      byId('impact-extinguish').addEventListener('click', () => show(impactConfirm, true));
+      byId('impact-stay').addEventListener('click', stay);
+      byId('impact-extinguish-yes').addEventListener('click', () => {
+        stay();
+        callback();
+      });
+    },
+
+    // ── L'Aube ───────────────────────────────────────────────────────
+    // What happened during the absence, told once at the threshold; and,
+    // for a traveller who never signed it, the pact — a barrier that
+    // only the button crosses. Resolves when the traveller enters.
+    showAube({ lines, signal, pactPending }) {
+      return new Promise((resolve) => {
+        let open = true;
+        const close = () => {
+          if (!open) return;
+          open = false;
+          aube.hidden = true;
+          aube.onpointerdown = null;
+          aubeEnter.onclick = null;
+          resolve();
+        };
+        aubeLines.replaceChildren();
+        aubeSignal.textContent = signal;
+        show(aubeSignal, signal !== '');
+        show(aubePact, pactPending);
+        show(aubeEnter, pactPending);
+        show(aubeTouch, !pactPending);
+        aubeEnter.onclick = close;
+        // News may be dismissed at a touch; the accord may not.
+        aube.onpointerdown = pactPending ? null : close;
+        aube.hidden = false;
+        // The lines emerge one after the other, like decryption.
+        lines.forEach((line, index) => {
+          const node = document.createElement('p');
+          node.className = 'aube-line';
+          aubeLines.appendChild(node);
+          setTimeout(() => scramble(node, line, 'in', 900 + index * 350), 120 + index * 350);
+        });
+      });
     },
 
     // ── The Mirror ───────────────────────────────────────────────────

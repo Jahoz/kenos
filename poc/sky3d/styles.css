@@ -7,6 +7,10 @@
   --light: #f4f4f6;
   --cyan: #22d3ee;
   --teal: #14b8a6;
+  --indigo: #6366f1;
+  --purple: #8b5cf6;
+  --ember: #f59e0b;
+  --rose: #f43f5e;
   --mono: "Space Mono", ui-monospace, "SF Mono", Menlo, "Courier New", monospace;
   --serif: "Playfair Display", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
 }
@@ -870,6 +874,333 @@ body.is-symphony #hint {
   }
 }
 
+#seuil.is-instant {
+  transition: none;
+}
+
+/* ── The origin node (origin_node.dart) ──────────────────────────────
+   One's warm ember anchor, bottom-left. The ember's warmth grows with
+   the stardust; up to nine motes ride around it, each on its own slow
+   angle — impact made visible, never a trophy shelf. */
+#origin {
+  --ember: #f59e0b;
+  --warmth: 0.35;
+  position: fixed;
+  left: 20px;
+  bottom: 44px;
+  z-index: 3;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+#origin:focus-visible {
+  outline: 1px solid rgba(245, 158, 11, 0.8);
+  outline-offset: 4px;
+}
+
+#origin .ember {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #f4f4f6 0, var(--ember) 45%, rgba(217, 119, 6, 0) 100%);
+}
+
+#origin .ember::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.55), rgba(245, 158, 11, 0) 70%);
+  opacity: calc(var(--warmth) * 0.7);
+  animation: ember-breath 4s ease-in-out infinite alternate;
+}
+
+@keyframes ember-breath {
+  from {
+    opacity: calc(var(--warmth) * 0.55);
+    transform: scale(0.82);
+  }
+
+  to {
+    opacity: calc(var(--warmth) * 0.95);
+    transform: scale(1.18);
+  }
+}
+
+#origin .motes {
+  position: absolute;
+  inset: 0;
+}
+
+#origin .mote {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px 0 0 -1.5px;
+  border-radius: 50%;
+  background: rgba(245, 158, 11, 0.75);
+  box-shadow: 0 0 4px rgba(245, 158, 11, 0.4);
+  transform: rotate(calc(var(--seed) - 90deg)) translateX(var(--radius));
+  animation: mote-orbit var(--period) linear infinite;
+}
+
+@keyframes mote-orbit {
+  from {
+    transform: rotate(calc(var(--seed) - 90deg)) translateX(var(--radius));
+  }
+
+  to {
+    transform: rotate(calc(var(--seed) + 270deg)) translateX(var(--radius));
+  }
+}
+
+/* A trace waits at home: a small ember bead, top-right. */
+#origin .bead {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ember);
+  border: 1.5px solid var(--void);
+  box-shadow: 0 0 6px rgba(245, 158, 11, 0.5);
+}
+
+/* ── The impact (impact_screen.dart) ───────────────────────────────── */
+#impact {
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+body.is-impact #hint {
+  opacity: 0;
+}
+
+.impact-kicker {
+  margin: 0;
+  font-size: 9px;
+  letter-spacing: 2px;
+  line-height: 1.8;
+  text-align: center;
+  color: rgba(244, 244, 246, 0.5);
+}
+
+.impact-kicker.is-rose {
+  letter-spacing: 4px;
+  color: rgba(244, 63, 94, 0.7);
+}
+
+#impact-observation,
+#impact-confirm {
+  margin-top: 14px;
+  padding: 30px 20px;
+  text-align: center;
+  border: 1px solid rgba(34, 211, 238, 0.3);
+  border-radius: 12px;
+}
+
+#impact-confirm {
+  margin-top: 16px;
+  border-color: rgba(244, 63, 94, 0.3);
+}
+
+.impact-phrase {
+  margin: 10px 0 0;
+  font-family: var(--serif);
+  font-size: 20px;
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--teal);
+  text-wrap: balance;
+}
+
+#impact-confirm .impact-phrase {
+  color: rgba(244, 244, 246, 0.92);
+}
+
+.impact-motto {
+  margin: 8px 0 0;
+  font-family: var(--serif);
+  font-size: 13px;
+  font-style: italic;
+  line-height: 1.6;
+  color: rgba(244, 244, 246, 0.6);
+}
+
+#impact-ledger {
+  margin: 40px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+#impact-ledger li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid;
+  border-radius: 8px;
+}
+
+.impact-label {
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.impact-value {
+  font-family: var(--serif);
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.impact-local {
+  margin: 40px 0 0;
+  font-family: var(--serif);
+  font-size: 14px;
+  font-style: italic;
+  line-height: 1.8;
+  text-align: center;
+  color: rgba(244, 244, 246, 0.5);
+}
+
+#impact-extinguish {
+  color: rgba(245, 158, 11, 0.55);
+}
+
+/* ROSE — the law reserves it for destruction: the one place a traveller
+   meets it on their own body. */
+.door.is-rose {
+  color: var(--rose);
+  background: transparent;
+  border-color: rgba(244, 63, 94, 0.4);
+}
+
+.door.is-rose:hover {
+  background: rgba(244, 63, 94, 0.08);
+}
+
+/* ── L'Aube (awakening_sas.dart) ───────────────────────────────────── */
+#aube {
+  position: fixed;
+  inset: 0;
+  z-index: 11;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at 50% 38%, rgba(245, 158, 11, 0.07), transparent 55%),
+    rgba(3, 5, 8, 0.96);
+}
+
+.aube-inner {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(560px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  text-align: center;
+}
+
+.aube-ember {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 50%;
+  background: radial-gradient(circle, #f4f4f6 0, #f59e0b 45%, rgba(217, 119, 6, 0) 100%);
+  box-shadow: 0 0 30px rgba(245, 158, 11, 0.35);
+  animation: aube-breath 4s ease-in-out infinite alternate;
+}
+
+@keyframes aube-breath {
+  to {
+    box-shadow: 0 0 46px rgba(245, 158, 11, 0.5);
+    transform: scale(1.35);
+  }
+}
+
+.aube-name {
+  margin: 34px 0 0;
+  font-size: 10px;
+  letter-spacing: 6px;
+  color: rgba(245, 158, 11, 0.75);
+}
+
+#aube-lines {
+  margin-top: 30px;
+}
+
+.aube-line {
+  margin: 0 0 18px;
+  min-height: 1.75em;
+  font-family: var(--serif);
+  font-size: 19px;
+  font-style: italic;
+  line-height: 1.75;
+  color: rgba(244, 244, 246, 0.92);
+}
+
+.aube-signal {
+  margin: 6px 0 0;
+  font-size: 9px;
+  letter-spacing: 3px;
+  line-height: 1.8;
+  color: rgba(20, 184, 166, 0.85);
+}
+
+#aube-pact {
+  margin-top: 30px;
+}
+
+.aube-pact-name {
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: 4px;
+  color: rgba(20, 184, 166, 0.9);
+}
+
+/* A pact must be READABLE: the terms speak at the confidences' own
+   size, near-full light. */
+.aube-terms p {
+  margin: 18px 0 0;
+  font-family: var(--serif);
+  font-size: 16.5px;
+  font-style: italic;
+  line-height: 1.75;
+  color: rgba(244, 244, 246, 0.92);
+}
+
+#aube-enter {
+  margin-top: 30px;
+}
+
+.aube-touch {
+  margin: 26px 0 0;
+  font-size: 9px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: rgba(244, 244, 246, 0.35);
+}
+
 /* A held phone: the readout keeps its line, the stances and the gates sit
    under the thumb — the thumb's law holds on phones (V3.43). */
 @media (max-width: 640px) {
@@ -896,10 +1227,20 @@ body.is-symphony #hint {
     bottom: auto;
   }
 
-  /* The desk takes the foot of a phone: the stances step aside. */
+  /* The desk takes the foot of a phone: the stances step aside, the
+     origin node climbs above the desk. */
   body.is-symphony #stances {
     opacity: 0;
     pointer-events: none;
+  }
+
+  #origin {
+    left: 12px;
+    bottom: 118px;
+  }
+
+  body.is-symphony #origin {
+    bottom: 176px;
   }
 
   #symphony {
@@ -920,6 +1261,11 @@ body.is-symphony #hint {
 
   .sheet {
     bottom: 152px;
+  }
+
+  /* The impact scrolls inside the room the stances leave it. */
+  #impact {
+    max-height: calc(100vh - 172px);
   }
 
   #mirror .sheet-head .serif-sub {
@@ -960,5 +1306,18 @@ body.is-symphony #hint {
 
   #enter {
     animation: none;
+  }
+
+  /* The embers hold their breath, the motes their place (origin_node.dart:
+   reduced holds at mid-breath, each mote at its seed). */
+  #origin .ember::after,
+  #origin .mote,
+  .aube-ember {
+    animation: none;
+  }
+
+  #origin .ember::after {
+    opacity: calc(var(--warmth) * 0.7);
+    transform: scale(1);
   }
 }

@@ -24,7 +24,7 @@ const LIGHT_YEARS_PER_HOUR = 0.37;
 // Scenery only: the demo's dice are the same on every reload.
 const dice = new StableRandom(7);
 
-export function createAuthor({ sky, hud, audio, skyNowMs }) {
+export function createAuthor({ sky, hud, audio, skyNowMs, onLaunched, onReception }) {
   let sealing = false;
   let lastLaunchAtMs = -Infinity;
   let shownCooldown = -1;
@@ -37,6 +37,8 @@ export function createAuthor({ sky, hud, audio, skyNowMs }) {
       receptions.set(echoId, { driftSeconds, reply });
       // The star sealed on this device pulses ember: a signal waits.
       sky.signal(echoId);
+      // Counted when it lands, never when it is seen (reception_controller).
+      if (onReception !== undefined) onReception();
     }, RECEPTION_MIN_MS + Math.floor(dice.next() * RECEPTION_SPAN_MS));
   }
 
@@ -53,6 +55,11 @@ export function createAuthor({ sky, hud, audio, skyNowMs }) {
 
     get mirrorOpen() {
       return hud.mirrorOpen;
+    },
+
+    // The signals that wait on one's own stars.
+    get waitingSignals() {
+      return receptions.size;
     },
 
     // SCELLER & LANCER: the sealing theatre, then the thought leaves.
@@ -76,6 +83,8 @@ export function createAuthor({ sky, hud, audio, skyNowMs }) {
       hud.closeMirror();
       sealing = false;
       hud.machineWhisper('SCELLÉE — MÊME TU NE LA RELIRAS PLUS');
+      // The launch reached the ether: the ledger counts it.
+      if (onLaunched !== undefined) onLaunched();
     },
 
     // The phoenix: the demo ether seals it as one's own star — and, as

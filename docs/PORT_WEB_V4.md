@@ -518,3 +518,18 @@ suit D4 (rien ne bouge au serveur pendant le port).
    citer. **H**
 7. **Le registre du serveur a une durée de vie** (S18). **H**
 8. **Les ondes comptent** (S4). **H**
+
+### 10.5 La preuve dans le POC (29/12)
+
+La couche côté voyageur est posée dans `poc/sky3d` et vérifiée dans le
+navigateur (`poc/sky3d/README.md`, « La couche statistiques ») :
+`src/stats.js` (le registre, les voix), la porte IMPACT, le nœud
+d'origine et ses poussières, l'Aube et le pacte, le Seuil franchi une
+fois. S2 et S3 y sont appliquées — S3 reste un mot d'Hugo. Deux écarts
+assumés avec le produit : l'extinction du corps est offerte sans braise
+(dans le produit, on n'éteint qu'un corps qui a transmis), et l'éther de
+démo oublie ses étoiles au rechargement — la ligne « UN SIGNAL ATTEND »
+ne se montre donc que sur une étoile qui pulse encore. Ce que le POC ne
+porte pas et qui reste à la phase 1 : le format Flutter lu par D5 (le
+POC écrit et relit le sien), la cicatrice et la mémoire d'artefacts
+comme données, la ligne deux du HUD, la télémétrie, la fusion Braise.

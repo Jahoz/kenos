@@ -30,7 +30,13 @@ Dedans :
 - **l'éther de démo** — 120 échos sur leurs ellipses (loi de l'âge), les
   comètes et leur queue, 12 vestiges, 3 poèmes refermés, la poussière ;
 - **le Seuil** — les trois règles, la porte « Touche le vide pour
-  entrer » ; le premier geste réveille le son ;
+  entrer » ; le premier geste réveille le son ; franchi une fois
+  (`kenos.onboarded`) : au retour, le ciel s'ouvre sans la porte et le
+  premier geste réveille le son ;
+- **l'Aube et le pacte** — au seuil, ce qui s'est passé pendant l'absence
+  (deux lignes, une fois, jamais de notification ensuite), et pour qui ne
+  l'a jamais signé, le pacte de l'éther en cinq paragraphes, que seul
+  son bouton franchit (`kenos.aube_pact`) ;
 - **le son** — drone, quatre cloches, la Symphonie, synthétisés en Web
   Audio (voir plus bas) ;
 - **la Symphonie Collective** — porte ONDES : le ciel est l'instrument ;
@@ -38,6 +44,13 @@ Dedans :
   l'onde d'un autre la rejoint ; une chorale de quatre fantômes tient
   lieu d'éther tant qu'il n'y a pas de réseau ; un pupitre lit la
   conversation ;
+- **la couche statistiques** — un registre local de neuf champs, ceux du
+  produit (`kenos.user_stats`), écrit à chaque acte (écho lancé, lu,
+  trace, réception reçue) ; le nœud d'origine en bas à gauche porte la
+  poussière d'étoiles (neuf poussières au plus) et la pastille d'un signal
+  qui attend ; la porte IMPACT (ou un tap sur le nœud) ouvre le registre
+  : quatre compteurs, la phrase de résonance, « Aucun rang. Rien à
+  collectionner. », et l'extinction du corps ;
 - **le Miroir** — écrire, choisir une intention, sceller (brouillage),
   lancer ; cadence de 20 s ; l'écho propre naît en anneau creux teal
   près de l'astre de son intention et s'enfonce dans la profondeur ;
@@ -62,9 +75,10 @@ Dedans :
   (« TROP LOIN. RAPPROCHE-TOI. », territoires), « réduire les
   animations », Échap.
 
-Pas dedans : backend, Ether Seal, salons et constellations, Braise,
-extraits, gardes (anonymat, soin, signalement), Observatoire. La
-réception de démo est simulée (`src/author.js`), les traces ne partent
+Pas dedans : backend, Ether Seal, salons et constellations, Braise
+(forge, claim — l'extinction du corps, elle, est là), extraits, gardes
+(anonymat, soin, signalement), Observatoire et son registre du gardien.
+La réception de démo est simulée (`src/author.js`), les traces ne partent
 nulle part ; comme dans le dépôt de démo du produit, un phénix ne
 reçoit pas de signal.
 
@@ -75,6 +89,11 @@ cd poc/sky3d
 pnpm install     # three 0.188.0, épinglé dans le manifest et le lockfile
 pnpm start       # http://127.0.0.1:4309 — python3 -m http.server, local uniquement
 ```
+
+Après un changement de module, recharger à vide (Cmd + Maj + R) : le
+serveur n'envoie pas d'en-tête de cache, et le navigateur garde les
+modules en cache heuristique — une page à moitié à jour se lit comme un
+bug.
 
 Sur le téléphone du même réseau :
 `python3 -m http.server 4309 --bind 0.0.0.0`. Hors contexte sécurisé le
@@ -180,6 +199,57 @@ plus ancienne est volée — jamais celle qui est tenue. Le budget passe
 de 6 à 10 voix (tenue, phrase, chorale).
 Deux doigts voyagent toujours ; Échap ferme ; SON coupe tout ; si la
 Symphonie tombe en panne, elle se tait et le ciel continue.
+
+## La couche statistiques (29/12/2026)
+
+Demandée par Hugo le 29/12 (« retrouver notre couche statistiques »),
+inventoriée dans le code du produit puis posée ici, côté voyageur.
+`src/stats.js` est le registre ; le plan du portage en porte l'inventaire
+complet, les dérives et ce que le port amène en mieux
+(`docs/PORT_WEB_V4.md`, §10).
+
+**Le registre.** Une clé, `kenos.user_stats`, les neuf champs du produit
+sous leurs noms (`totalEchosSent`, `totalReceptionsReceived`,
+`totalTracesLeft`, `readCount`, `stardust`, `seenReceptions`,
+`constellationsTouched`, `lastVisitAt`, `lastEchoSentAt`) — et un
+dixième, `seenConstellations`, pour que l'Aube ne dise que du non-vu.
+Écrit à chaque acte : un écho lancé, une réception reçue (à l'arrivée,
+jamais à la lecture — et une poussière), une trace laissée, un écho lu
+(et une poussière). Tout reste sur l'appareil ; une page corrompue
+repart à zéro plutôt que de mentir ; un stockage plein ou refusé ne
+stoppe rien — on compte en mémoire, sans garder.
+
+**L'Aube.** `user_stats_store.dart` et `awakening_sas.dart` : les lignes
+de l'absence, en brouillage l'une après l'autre, « UN SIGNAL ATTEND —
+TOUCHE TON ÉTOILE QUI PULSE » quand c'est vrai, et le pacte de l'éther
+pour qui ne l'a pas signé — barrière que seul « J'ACCEPTE — JE RENTRE »
+franchit. Deux dérives du produit ne sont pas copiées (§10.3) : l'Aube ne
+se rouvre plus sans nouvelle (S2 : la poussière ou une ligne donnée, un
+jour, ne suffisent plus — seules comptent les réceptions et les lignes
+depuis la visite, et un premier envoi jamais raconté) ; elle ne promet
+plus un nombre qu'elle ne connaît pas (S3 : « Tes échos dérivent encore,
+quelque part, intacts. »). Limite de la démo : l'éther oublie ses étoiles
+au rechargement, et la ligne du signal avec — elle ne dit « un signal
+attend » que là où une étoile pulse encore.
+
+**Le nœud d'origine.** `origin_node.dart` : la braise en bas à gauche,
+dont la chaleur monte avec la poussière (0,35 + 0,05 par poussière,
+0,85 au plus), jusqu'à neuf poussières en orbite — l'angle d'or pour
+graine, 9 à 17 s par tour —, la pastille d'un signal qui attend, en haut
+à droite. Un tap ouvre l'impact. En réduction, la braise tient son
+souffle et chaque poussière sa place.
+
+**L'impact.** `impact_screen.dart` : « CE QUI A RÉSONNÉ » et sa phrase
+(les cinq du produit), « Aucun rang. Rien à collectionner. », les quatre
+compteurs dans leurs couleurs (Échos créés, Réceptions reçues, Traces
+laissées, Échos lus), « Ces traces ne quittent pas cet appareil. » La
+porte IMPACT, un tap sur le nœud, Échap pour fermer.
+
+**L'extinction** — un ajout du POC, pas une parité : dans le produit, on
+n'éteint un corps qu'après avoir transmis sa braise ; ici, « Éteindre
+ce corps » demande confirmation (ROSE, la loi le réserve à la
+destruction) puis efface tout — registre, pacte, passage du Seuil — et
+rend le voyageur à la porte.
 
 ## Lois
 
@@ -391,6 +461,49 @@ réel (le HRTF est celui du navigateur), un vrai téléphone, Safari/iOS
 (un `PannerNode` HRTF y coûte plus cher), et le réseau — les autres
 mains sont des fantômes jusqu'à la vague backend.
 
+### La couche statistiques — vérifiée le 29/12, même navigateur
+
+- **Le parcours entier, sur un profil vierge** : le Seuil se montre, la
+  braise compte zéro poussière ; la porte franchie, l'Aube porte le
+  pacte (`kenos.onboarded` écrit), un toucher sur le fond ne la ferme
+  pas, « J'ACCEPTE — JE RENTRE » l'efface (`kenos.aube_pact` = `pact-1`)
+  sans écrire de visite — il n'y avait pas de nouvelle.
+- **Les quatre points d'écriture** : un écho lancé → `totalEchosSent` 1
+  et `lastEchoSentAt` ; une étoile tenue 3 s → `readCount` 1,
+  `stardust` 1, une poussière sur le nœud (chaleur 0,400) ; une trace
+  envoyée → `totalTracesLeft` 1 ; le signal qui arrive 12 à 30 s plus
+  tard → `totalReceptionsReceived` 1, `stardust` 2 (chaleur 0,450), la
+  pastille allumée.
+- **L'impact** : les quatre compteurs à 1 dans leurs couleurs, la phrase
+  « Un écho a trouvé une présence, puis le silence. » ; ouvert par la
+  porte, par le nœud, fermé par Échap.
+- **Le retour** : au rechargement, pas de Seuil (aucun flash) et l'Aube
+  dit « Pendant ton absence, un de tes échos a touché un inconnu. / Le
+  silence a porté tes mots plus loin que tu ne sais. » ; un toucher
+  écrit la visite (`seenReceptions` 1, `lastVisitAt`) ; au rechargement
+  suivant, l'Aube se tait — le premier geste réveille le son.
+- **L'extinction** : « Rester encore » ne touche à rien ; « Éteindre ce
+  corps » vide le stockage (plus aucune clé), le Seuil revient, le
+  registre est à zéro.
+- **Les voix, hors navigateur** : une page corrompue, négative ou
+  fractionnaire repart à zéro ; les cinq phrases de résonance dans
+  l'ordre du produit ; la poussière seule ne rouvre plus l'Aube ; la
+  ligne du premier envoi ne porte plus de nombre.
+- **Mobile** (390×844 à 2×) : le pacte tient sans défilement, l'impact
+  défile dans la place que lui laissent les postures, le nœud grimpe
+  au-dessus du pupitre quand la Symphonie est ouverte — aucun
+  chevauchement.
+- **« réduire les animations »** : les lignes de l'Aube viennent d'un
+  bloc, la braise et les poussières ne bougent plus (`animation: none`).
+- Les autres portes répondent (ONDES, CARTE, IMPACT, SON) ; 60 fps,
+  36 appels de dessin, aucune erreur console.
+- `node --check` sur les vingt-trois modules ; `tsc --checkJs` sans
+  identifiant indéfini.
+
+Ce que ce test a trouvé, corrigé : un écouteur « premier geste » posé
+sur la fenêtre fermait le Seuil au premier toucher, avant que son bouton
+n'entende le clic — il n'est plus posé que lorsqu'il n'y a pas de porte.
+
 ## Les quatre questions — protocole de jugement
 
 Ouvrir la preuve en posture oblique, puis `make dev` à côté.
@@ -475,7 +588,9 @@ basse (30°) aplatit les lointains et mérite un garde-fou si on continue.
 - Les couleurs se mélangent comme sur un canvas 2D (aucun espace
   linéaire) : la loi du ciel Flutter, gardée.
 - `window.__sky3d` expose le compteur de frames, l'œil, le ciel, le son,
-  le rituel et la Symphonie pour le jugement — rien ne quitte la page.
+  le rituel, la Symphonie et le registre (`ledger`) pour le jugement —
+  rien ne quitte la page ; le registre seul reste sur l'appareil
+  (`localStorage`, les clés du produit), et « Éteindre ce corps » l'efface.
 - La chorale de fantômes tient dans `CHOIR` (`src/symphony.js`) : une
   simulation de l'éther, pas une feature. Au port, elle cède la place au
   canal temps réel — ce que le backend doit apporter est noté dans

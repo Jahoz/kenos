@@ -35,7 +35,19 @@ function panForScreen(x) {
   return clamp((x / window.innerWidth) * 2 - 1, -1, 1) * 0.7;
 }
 
-export function createRitual({ sky, hud, audio, rig, wantsReducedMotion, skyNowMs, onRebound, onViewSignal, vibrate }) {
+export function createRitual({
+  sky,
+  hud,
+  audio,
+  rig,
+  wantsReducedMotion,
+  skyNowMs,
+  onRebound,
+  onViewSignal,
+  onRead,
+  onTrace,
+  vibrate,
+}) {
   // idle | holding | reading | fate | trace | sent | rebounded | refused
   // | lecture | reception
   let phase = 'idle';
@@ -99,6 +111,8 @@ export function createRitual({ sky, hud, audio, rig, wantsReducedMotion, skyNowM
     const ageSeconds = Math.max(0, (skyNowMs() - echo.createdAt) / 1000);
     const launchDistance = Math.hypot(echo.coordX - rig.x, echo.coordY - rig.y);
     sky.consume(echo.id);
+    // The interception: one echo read (map_controller → recordEchoRead).
+    if (onRead !== undefined) onRead();
     reading = {
       echo,
       world: { ...sight.world },
@@ -172,9 +186,11 @@ export function createRitual({ sky, hud, audio, rig, wantsReducedMotion, skyNowM
       return;
     }
     if (phase !== 'trace') return;
-    // In demo mode, traces left on the ether vanish into the void.
+    // In demo mode, traces left on the ether vanish into the void —
+    // and still reached someone.
     audio.bell('send');
     vibrate(PULSE.launch);
+    if (onTrace !== undefined) onTrace();
     phase = 'sent';
     showVerdict('trace larguée dans le vide', 'neutral', SENT_MS);
   }

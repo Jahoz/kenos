@@ -40,9 +40,18 @@
   <nav id="gates" aria-label="Portes">
     <button type="button" data-gate="mirror">Miroir</button>
     <button type="button" data-gate="map">Carte du ciel</button>
+    <button type="button" data-gate="impact" aria-pressed="false">Impact</button>
     <button type="button" data-gate="waves" aria-pressed="false">Ondes</button>
     <button type="button" data-gate="sound" aria-pressed="false">Son</button>
   </nav>
+
+  <!-- The origin node: one's warm ember anchor, the stardust of what
+       resonated riding around it. A tap opens the quiet impact. -->
+  <button type="button" id="origin" aria-label="Ton nœud d'origine">
+    <span class="ember" aria-hidden="true"></span>
+    <span class="motes" aria-hidden="true"></span>
+    <span class="bead" aria-hidden="true" hidden></span>
+  </button>
 
   <canvas id="skymap" width="440" height="440" hidden></canvas>
   <p id="skymap-legend" hidden>LES ÉCHOS ORBITENT L'INTENTION QU'ON LEUR CONFIE · LES VESTIGES REPOSENT — LA CULTURE NE TOURNE PAS · LES COMÈTES TRAVERSENT TOUT : DES PENSÉES PORTÉES</p>
@@ -121,6 +130,32 @@
     <p id="mirror-tale" class="serif-sub" aria-live="polite"></p>
   </section>
 
+  <!-- The impact: anonymous, local observations of what has resonated
+       (impact_screen.dart). -->
+  <section id="impact" class="sheet" role="dialog" aria-label="Ton impact">
+    <header class="sheet-head">
+      <span class="kicker">TON IMPACT</span>
+      <button type="button" id="impact-close" class="door ghost small">Fermer</button>
+    </header>
+    <div id="impact-observation">
+      <p class="impact-kicker">CE QUI A RÉSONNÉ</p>
+      <p id="impact-message" class="impact-phrase"></p>
+      <p class="impact-motto">Aucun rang. Rien à collectionner.</p>
+    </div>
+    <ul id="impact-ledger"></ul>
+    <p class="impact-local">Ces traces ne quittent pas cet appareil.</p>
+    <button type="button" id="impact-extinguish" class="quiet small">Éteindre ce corps</button>
+    <div id="impact-confirm" hidden>
+      <p class="impact-kicker is-rose">ÉTEINDRE CE CORPS</p>
+      <p class="impact-phrase">Ce que cet appareil garde s'efface — le registre, le pacte, le passage du Seuil.</p>
+      <p class="impact-motto">Le ciel, lui, n'oublie rien : ce que tu as lancé dérive encore.</p>
+      <div class="sling">
+        <button type="button" id="impact-extinguish-yes" class="door is-rose">Éteindre ce corps</button>
+        <button type="button" id="impact-stay" class="quiet">Rester encore</button>
+      </div>
+    </div>
+  </section>
+
   <!-- The Symphonie Collective: the sky as an instrument. -->
   <aside id="symphony" aria-label="La Symphonie" hidden>
     <div class="symphony-head">
@@ -148,6 +183,30 @@
       </ol>
       <p class="seuil-teach">POUR LIRE UN ÉCHO : MAINTIEN SON ÉTOILE TROIS SECONDES, À PORTÉE DE TON ŒIL.</p>
       <button type="button" id="enter" class="door">Touche le vide pour entrer</button>
+    </div>
+  </section>
+
+  <!-- L'Aube: what happened during the absence, told once at the
+       threshold — and, for a traveller who never signed it, the pact
+       (awakening_sas.dart). -->
+  <section id="aube" role="dialog" aria-label="L'Aube" hidden>
+    <div class="aube-inner">
+      <span class="aube-ember" aria-hidden="true"></span>
+      <p class="aube-name">L'AUBE</p>
+      <div id="aube-lines"></div>
+      <p id="aube-signal" class="aube-signal" hidden></p>
+      <div id="aube-pact" hidden>
+        <p class="aube-pact-name">LE PACTE DE L'ÉTHER</p>
+        <div class="aube-terms">
+          <p>Ici, personne n'a de nom. Ce que tu scelles part illisible — même pour nous.</p>
+          <p>Une pensée, un seul inconnu, une seule lecture. Puis le vide.</p>
+          <p>La seule ligne en clair est gardée : l'illicite brûle, la douleur reste libre.</p>
+          <p>Si un soir ça pèse, des lignes écoutent : 3114, 3919, 0 800 05 123 4, 119 — et le 15 en urgence.</p>
+          <p>Sois doux avec les inconnus. L'anonymat est le contrat.</p>
+        </div>
+      </div>
+      <button type="button" id="aube-enter" class="door" hidden>J'accepte — je rentre</button>
+      <p id="aube-touch" class="aube-touch" hidden>Touche le vide pour entrer</p>
     </div>
   </section>
 

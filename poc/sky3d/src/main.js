@@ -6,6 +6,7 @@ import { createHud } from './hud.js';
 import { createInput } from './input.js';
 import { createPost } from './post.js';
 import { createRitual } from './ritual.js';
+import { awakeningLines, createLedger, hasAwakeningToTell, receptionsSinceLastVisit, signalsLine } from './stats.js';
 import { createSymphony } from './symphony.js';
 import { TravelRig, BASE_DISTANCE, MAX_ZOOM, MIN_ZOOM, degToRad } from './rig.js';
 import { Sky } from './sky.js';
@@ -42,6 +43,8 @@ const canvas = document.getElementById('sky');
 const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 const wantsReducedMotion = () => options.forcedReducedMotion || motionQuery.matches;
 const hud = createHud(document.body, { wantsReducedMotion });
+// The traveller's ledger: what has resonated, kept on the device.
+const ledger = createLedger(window.localStorage);
 
 // The 2D sky is canvas-painted with no linear workflow: the proof keeps
 // that law — every colour blends as authored.
@@ -158,8 +161,16 @@ function setStance(name) {
   rig.setStance(pitchDeg, 0, !wantsReducedMotion());
 }
 
-// The author's side and the reading ritual: two hands on the same sky.
-const author = createAuthor({ sky, hud, audio, skyNowMs });
+// The author's side and the reading ritual: two hands on the same sky —
+// and every act of theirs a line in the ledger.
+const author = createAuthor({
+  sky,
+  hud,
+  audio,
+  skyNowMs,
+  onLaunched: () => ledger.recordEchoSent(),
+  onReception: () => ledger.recordReceptionReceived(),
+});
 const ritual = createRitual({
   sky,
   hud,
@@ -169,13 +180,15 @@ const ritual = createRitual({
   skyNowMs,
   onRebound: (rebound) => author.addRebound(rebound),
   onViewSignal: (echo) => author.viewSignal(echo),
+  onRead: () => ledger.recordEchoRead(),
+  onTrace: () => ledger.recordTraceLeft(),
   vibrate,
 });
 const skymap = createSkyMap({ canvas: hud.mapCanvas(), sky, rig, wantsReducedMotion });
 // The Symphonie Collective: the sky as an instrument, heard in space.
 const symphony = createSymphony({ sky, audio, hud, rig, camera });
 
-// ── The Seuil ──────────────────────────────────────────────────────────
+// ── The Seuil, crossed once ──────────────────────────────────────────
 // Three rules, one door: the first gesture also wakes the sound.
 function enter() {
   if (entered) return;
@@ -186,7 +199,32 @@ function enter() {
   hud.closeSeuil();
   setTimeout(() => hud.dismissHint(), HINT_DISMISS_MS);
 }
-hud.onEnter(enter);
+
+// L'Aube (awakening_sas.dart): what happened during the absence, told
+// once at the threshold — never a notification afterwards; and, for a
+// traveller who never signed it, the pact, which only its button crosses.
+function showAube() {
+  const stats = ledger.stats;
+  const pactPending = !ledger.hasPact();
+  const news = hasAwakeningToTell(stats);
+  if (!pactPending && !news) return Promise.resolve();
+  // The demo ether keeps its waiting signals in memory: the line says
+  // "a signal waits" only where a star still pulses.
+  const waiting = news ? Math.min(receptionsSinceLastVisit(stats), author.waitingSignals) : 0;
+  return hud.showAube({ lines: news ? awakeningLines(stats) : [], signal: signalsLine(waiting), pactPending }).then(() => {
+    // The visit is recorded only when the sas has spoken: what was
+    // unseen becomes seen, next time it stays silent about it.
+    if (news) ledger.recordVisit();
+    if (pactPending) ledger.recordPact();
+  });
+}
+
+function crossTheSeuil() {
+  enter();
+  ledger.recordOnboarded();
+  showAube();
+}
+hud.onEnter(crossTheSeuil);
 
 // ── The gates ──────────────────────────────────────────────────────────
 function setMapVisible(visible) {
@@ -203,6 +241,8 @@ function toggleGate(gate) {
     setMapVisible(!mapVisible);
   } else if (gate === 'sound') {
     hud.setSoundMuted(audio.toggleMute());
+  } else if (gate === 'impact') {
+    hud.toggleImpact(ledger.stats);
   } else if (gate === 'waves' && !symphonyFailed) {
     symphony.toggle();
   }
@@ -210,6 +250,22 @@ function toggleGate(gate) {
 hud.onGate(toggleGate);
 hud.onMirrorSubmit(() => author.submit());
 hud.onMirrorRenounce(() => author.close());
+
+// The ledger, drawn where it lives: the origin node, always; the impact
+// while it is open. Its one destructive gesture asks first, then returns
+// the traveller to the Seuil — an extinguished body may be born a stranger.
+function drawLedger(stats) {
+  hud.renderOrigin(stats.stardust);
+  if (hud.impactOpen) hud.renderImpact(stats);
+}
+ledger.subscribe(drawLedger);
+hud.onOriginTap(() => hud.openImpact(ledger.stats));
+hud.onImpactClose(() => hud.closeImpact());
+hud.onImpactExtinguish(() => {
+  ledger.eraseAll();
+  hud.closeImpact();
+  window.location.reload();
+});
 hud.onStance((name) => setStance(name));
 hud.onRecenter(() => rig.recenter());
 hud.onLectureClose(() => ritual.closeLecture());
@@ -223,6 +279,7 @@ window.addEventListener('keydown', (event) => {
   else if (ritual.phase === 'lecture') ritual.closeLecture();
   else if (ritual.phase === 'reception') ritual.closeReception();
   else if (mapVisible) setMapVisible(false);
+  else if (hud.impactOpen) hud.closeImpact();
   else if (symphony.open) symphony.setOpen(false);
   else ritual.leave();
 });
@@ -348,6 +405,7 @@ window.__sky3d = {
   sky,
   hud,
   audio,
+  ledger,
   ritual,
   author,
   symphony,
@@ -411,7 +469,10 @@ function frame(wallMs) {
     hud.setActiveStance(stance);
   }
   hud.setGateActive('mirror', author.mirrorOpen);
+  hud.setGateActive('impact', hud.impactOpen);
   hud.setGateActive('waves', !symphonyFailed && symphony.open);
+  // A trace waits at home: the origin's ember says where.
+  hud.setSignalWaiting(author.waitingSignals);
   hud.labels(sky.bodySights);
 
   renderer.info.reset();
@@ -423,4 +484,18 @@ function frame(wallMs) {
 
 window.addEventListener('resize', resize);
 resize();
+
+// The Seuil shows once (kenos.onboarded). A traveller who has crossed it
+// lands on the sky: there is no door, so the first gesture — anywhere —
+// wakes the sound, and L'Aube waits at the threshold if it has anything
+// to tell. While the door stands, it alone enters: a listener on the
+// first touch would close the door before its button heard the click.
+const returning = ledger.hasOnboarded();
+if (returning) {
+  hud.skipSeuil();
+  window.addEventListener('pointerdown', () => enter(), { capture: true, once: true });
+  window.addEventListener('keydown', () => enter(), { once: true });
+  showAube();
+}
+
 requestAnimationFrame(frame);
