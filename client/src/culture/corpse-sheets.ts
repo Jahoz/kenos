@@ -6,6 +6,7 @@
 // only — a song is notes, anonymous by construction).
 
 import { PENTATONIC, type AudioEngine } from '../audio/audio';
+import type { KenosPulse } from '../app/haptics';
 import { PII_WARNING, CARE_MOMENT, HELP_LINES, carriesIdentity, careThemes } from '../guards/care';
 import {
   GENRES,
@@ -86,7 +87,9 @@ export interface CorpseSheetsOptions {
   readonly guards: Guards;
   readonly hud: Hud;
   readonly rig: TravelRig;
-  readonly vibrate: (ms: number) => void;
+  // The hand's haptic vocabulary (haptics.ts) — the page carries the
+  // device's hand and the rule of calm.
+  readonly pulse: (name: KenosPulse) => void;
   readonly wantsReducedMotion: () => boolean;
   readonly onGiven?: ((ring: CorpseRing, result: ContributeResult) => void) | undefined;
 }
@@ -169,7 +172,7 @@ const hueOf = (x: number): number => clamp(Math.floor(x * 4), 0, 3);
 
 export function createCorpseSheets(
   root: HTMLElement,
-  { store, storage, audio, guards, hud, rig, vibrate, wantsReducedMotion, onGiven }: CorpseSheetsOptions,
+  { store, storage, audio, guards, hud, rig, pulse, wantsReducedMotion, onGiven }: CorpseSheetsOptions,
 ): CorpseSheets {
   const sow = byId('sow');
   const sowPoem = byId<HTMLButtonElement>('sow-poem');
@@ -334,11 +337,12 @@ export function createCorpseSheets(
     sowSong.disabled = true;
     sowPoem.textContent = 'Semer…';
     sowSong.textContent = 'Semer…';
-    vibrate(30);
+    // The seed is sealed, then it leaves (corpse_screen.dart, _drop).
+    pulse('seal');
     try {
       const seeded = store.seed({ x: rig.x, y: rig.y, kind });
       audio.bell('send');
-      vibrate(40);
+      pulse('launch');
       // The contribution sheet opens just after the seed (map_screen.dart).
       openContribute(seeded);
     } catch (error) {
@@ -555,7 +559,8 @@ export function createCorpseSheets(
     try {
       const result = store.contribute(given.id, payload);
       close();
-      vibrate(30);
+      // A line given is a seal (constellation_sheets.dart).
+      pulse('seal');
       hud.machineWhisper(givenWord(song, result.closed));
       if (onGiven !== undefined) onGiven(given, result);
     } catch (error) {
@@ -789,9 +794,9 @@ export function createCorpseSheets(
   };
 
   // A tap on a ring: closed, it is read — an artifact, by anyone, again
-  // and again; open, it takes a line (map_screen.dart, _onConstellationTap).
+  // and again; open, it takes a line (map_screen.dart, _onConstellationTap
+  // — whose single pulse, themePick, the ritual's tap already gave).
   function touch(target: CorpseRing): void {
-    vibrate(20);
     if (target.state === 'CLOSED') {
       openReading(target);
       return;

@@ -5,6 +5,7 @@ import { PLAQUE_LINES } from '../sky/plaque';
 import { DURATIONS, THEMES, type ThemeWire } from '../sky/tokens';
 import { resonanceMessage, type UserStats } from '../stats/stats';
 import type { Echo } from '../ether/echo';
+import type { KenosPulse } from './haptics';
 import type { SilentSegment } from './breath';
 
 const RING_RADIUS = 44;
@@ -39,6 +40,9 @@ function rgba(hex: string, alpha: number): string {
 // The HUD's tuning: whether the traveller asked for less motion.
 export interface HudOptions {
   readonly wantsReducedMotion: () => boolean;
+  // The hand's haptic vocabulary (haptics.ts) — the page carries the
+  // device's hand and the rule of calm.
+  readonly pulse?: ((name: KenosPulse) => void) | undefined;
 }
 
 // An echo as the READER holds it: the single read handed its text over.
@@ -330,7 +334,11 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     }
   }
   for (const button of intentionButtons) {
-    button.addEventListener('click', () => chooseIntention(button.dataset.theme as ThemeWire));
+    button.addEventListener('click', () => {
+      // A pick is a tap on a door (mirror_screen.dart: themePick).
+      options.pulse?.('themePick');
+      chooseIntention(button.dataset.theme as ThemeWire);
+    });
   }
 
   function flash(node: HTMLElement, ms: number): void {

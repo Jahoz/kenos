@@ -146,10 +146,10 @@ async function boot(): Promise<void> {
   const canvas = byId<HTMLCanvasElement>('sky');
   const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   const wantsReducedMotion = (): boolean => options.forcedReducedMotion || motionQuery.matches;
-  const hud = createHud(document.body, { wantsReducedMotion });
   // Haptics is a comfort, not a law: the vocabulary is the product's, the
   // rule of calm is the platform's.
   const pulse = (name: KenosPulse): void => haptic(name, wantsReducedMotion());
+  const hud = createHud(document.body, { wantsReducedMotion, pulse });
 
   // The traveller's ledger and stars: the device's keys, in the Flutter
   // app's own format — a traveller crossing keeps everything (D5).
@@ -216,14 +216,6 @@ async function boot(): Promise<void> {
   post.bloom.enabled = options.bloom;
 
   const audio = createAudio();
-  // The raw millisecond hand — the rings' sheets speak it for now.
-  function vibrate(ms: number): void {
-    try {
-      navigator.vibrate?.(ms);
-    } catch {
-      // Nothing felt.
-    }
-  }
 
   type MutableView = { -readonly [K in keyof SkyView]: SkyView[K] };
   const view: MutableView = {
@@ -532,7 +524,7 @@ async function boot(): Promise<void> {
     guards,
     hud,
     rig,
-    vibrate,
+    pulse,
     wantsReducedMotion,
     // A line accepted: one constellation touched — and a closure of these
     // hands is told at once.
