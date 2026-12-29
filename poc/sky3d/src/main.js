@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createAudio } from './audio.js';
 import { createAuthor } from './author.js';
+import { breathLine, headline, silentSegments } from './breath.js';
 import { CARE_MOMENT, HELP_LINES } from './care.js';
 import { createCorpseStore } from './corpse.js';
 import { CORPSE_WORDS, createCorpseSheets } from './corpse-sheets.js';
@@ -22,7 +23,7 @@ import { Sky } from './sky.js';
 import { createSkyMap } from './skymap.js';
 import { createTilt } from './tilt.js';
 import { PALETTE, STANCE } from './tokens.js';
-import { TERRITORIES, TAU, StableRandom, clamp, displayScale, droneFactor, etherPresence, parallaxCalm } from './laws.js';
+import { TERRITORIES, TAU, StableRandom, clamp, displayScale, droneFactor, echoPosition, etherPresence, parallaxCalm, planetPosition } from './laws.js';
 
 // Proof-of-concept switches, for the judgment only:
 //   ?pitch=90      the sky stance (the 2D map) instead of the oblique one
@@ -51,6 +52,16 @@ const HINT_DISMISS_MS = 14000;
 // never stills them — the orbit tick goes from 12 to 48 ms, the beat
 // slows fivefold. A frozen ether reads as a broken sky.
 const REDUCED_STRIDE = 0.2;
+// The fold of the doors of writing (map_screen.dart, V3.70): under the
+// survey zoom plus this breath they kneel into the pebble; the pebble's
+// tap pins them, and a pinch of more than the release (V3.71) un-pins.
+const GATE_FOLD_ZOOM = 0.12;
+const GATE_PIN_RELEASE = 0.02;
+// The HUD's lines do not need every frame: a quarter second is quicker
+// than the eye travels.
+const HUD_CADENCE_MS = 250;
+// The ritual's phases that open a sheet at the foot of the sky.
+const SHEET_PHASES = new Set(['reading', 'fate', 'trace', 'sent', 'reception', 'lecture']);
 
 const canvas = document.getElementById('sky');
 const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -137,6 +148,10 @@ let mapVisible = false;
 let lastTerritory = null;
 let lastWallMs = performance.now();
 let lastStanceShown = null;
+let lastHudMs = 0;
+let lastFolded = null;
+let gatePinned = false;
+let gatePinnedZoom = 1;
 let symphonyFailed = false;
 
 rig.pitch = degToRad(clamp(options.pitchDeg, 30, 90));
@@ -268,6 +283,10 @@ const ritual = createRitual({
   // SIGNALER: the demo ether keeps one report per hand and per echo
   // (LocalEchoRepository, `_reported`).
   onReport: (echo) => reports.file(echo.id),
+  // A vestige read leaves the count of the HUD (artifact_memory.dart).
+  onVestigeRead: (id) => {
+    if (corpses.memory !== null) corpses.memory.markRead(id);
+  },
   guards,
   vibrate,
 });
@@ -447,6 +466,10 @@ hud.onImpactExtinguish(() => {
 });
 hud.onStance((name) => setStance(name));
 hud.onRecenter(() => rig.recenter());
+hud.onPebble(() => {
+  gatePinned = true;
+  gatePinnedZoom = rig.zoom;
+});
 hud.onLectureClose(() => ritual.closeLecture());
 
 // Échap closes what is open — the page, a ring's sheet, the lecture, the
@@ -663,13 +686,57 @@ function frame(wallMs) {
   if (mapVisible) skymap.draw(skyNowMs());
 
   const stance = currentStance();
-  hud.setReadout({
-    drift: rig.driftLabel,
-    territory: TERRITORIES[rig.territory].hud,
-    zoom: rig.zoom,
-    stance: stance === 'sky' ? 'VUE DU CIEL' : 'VUE OBLIQUE',
-    constellations: corpses.shown().length,
-  });
+  // The HUD's two lines (map_screen.dart): what waits, then the quiet
+  // inventory — sealed stars, rings, vestiges not yet read — and the
+  // breath toward the nearest light.
+  if (wallMs - lastHudMs >= HUD_CADENCE_MS) {
+    lastHudMs = wallMs;
+    let mine = 0;
+    for (const echo of ether.echoes) {
+      if (echo.isMine) mine += 1;
+    }
+    const signals = author.waitingSignals;
+    hud.setHeadline(headline({ signals, skyKnown: true, readable: ether.echoes.length - mine }), signals > 0);
+    hud.setSilent(
+      silentSegments({
+        drift: rig.driftLabel,
+        territory: TERRITORIES[rig.territory].hud,
+        sealed: mine,
+        constellations: corpses.shown().length,
+        vestiges: ether.vestiges.filter((vestige) => corpses.memory === null || !corpses.memory.isRead(vestige.id)).length,
+        breath: breathLine({
+          echoes: ether.echoes,
+          rings: corpses.shown(),
+          memory: corpses.memory,
+          eye: { x: rig.x, y: rig.y },
+          nowMs: skyNowMs(),
+          echoPosition,
+          planetPosition,
+        }),
+      }),
+    );
+  }
+  // The fold rides the eye: the pin never survives a pinch.
+  if (gatePinned && Math.abs(rig.zoom - gatePinnedZoom) > GATE_PIN_RELEASE) gatePinned = false;
+  const folded = rig.zoom <= rig.zoomFloor + GATE_FOLD_ZOOM && !gatePinned;
+  if (folded !== lastFolded) {
+    lastFolded = folded;
+    hud.setFolded(folded);
+  }
+  // Whatever takes the foot of the sky — a sheet of the ritual, the
+  // Mirror, a ring, the impact, the map, the desk, a question — makes
+  // the doors of writing step back.
+  hud.setFoldAway(
+    SHEET_PHASES.has(ritual.phase) ||
+      author.mirrorOpen ||
+      corpse.open ||
+      hud.impactOpen ||
+      mapVisible ||
+      symphony.open ||
+      guards.open,
+  );
+  // The page's reduced stance, for what only CSS can hold.
+  document.body.classList.toggle('is-reduced', view.reducedMotion);
   if (stance !== lastStanceShown) {
     lastStanceShown = stance;
     hud.setActiveStance(stance);

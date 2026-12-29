@@ -31,26 +31,41 @@
     <circle id="hold-arc" cx="50" cy="50" r="44"></circle>
   </svg>
 
+  <!-- The top HUD (map_screen.dart): the one state that matters, the
+       quiet inventory, then a row of quiet doors. -->
   <header id="hud">
-    <div id="readout">
-      <div id="drift-line">DÉRIVE 0.00 A.L. · LE GOUFFRE</div>
-      <div id="stance-line">ZOOM ×1.0 · VUE OBLIQUE</div>
-    </div>
-    <nav id="stances" aria-label="Point de vue">
-      <button type="button" data-stance="oblique">Vue oblique</button>
-      <button type="button" data-stance="sky">Vue du ciel</button>
+    <div id="headline">120 ÉCHOS — DÉMO</div>
+    <div id="silence" aria-live="off"></div>
+    <nav id="hud-doors" aria-label="Portes">
+      <button type="button" data-gate="sound" aria-pressed="false">Son ─ on</button>
+      <button type="button" data-gate="waves" aria-pressed="false">Ondes</button>
+      <button type="button" data-gate="impact" aria-pressed="false">Impact</button>
+      <button type="button" data-gate="map" aria-pressed="false">Carte</button>
       <button type="button" id="recenter">Recalibrer</button>
     </nav>
   </header>
 
-  <nav id="gates" aria-label="Portes">
-    <button type="button" data-gate="mirror">Miroir</button>
-    <button type="button" data-gate="sow">Constellation</button>
-    <button type="button" data-gate="map">Carte du ciel</button>
-    <button type="button" data-gate="impact" aria-pressed="false">Impact</button>
-    <button type="button" data-gate="waves" aria-pressed="false">Ondes</button>
-    <button type="button" data-gate="sound" aria-pressed="false">Son</button>
+  <!-- The two stances are the 3D sky's own (not the product's): a quiet
+       pair at the eye's right. -->
+  <nav id="stances" aria-label="Point de vue">
+    <button type="button" data-stance="oblique">Vue oblique</button>
+    <button type="button" data-stance="sky">Vue du ciel</button>
   </nav>
+
+  <!-- The two doors of writing (map_screen.dart, V3.41 and V3.70): under
+       the survey fold they kneel into one pebble that says its name —
+       ÉCRIRE (V3.94); past the fold, or once pinned, they stand — SEMER
+       UNE CONSTELLATION over the teal-lit FORMULER UN ÉCHO. -->
+  <div id="fold">
+    <button type="button" id="pebble" aria-label="Écrire">
+      <span class="pebble-name" aria-hidden="true">Écrire</span>
+      <span class="pebble-ring" aria-hidden="true"><span class="pebble-dot"></span></span>
+    </button>
+    <div id="write-doors">
+      <button type="button" data-gate="sow" class="write-door">Semer une constellation</button>
+      <button type="button" data-gate="mirror" class="write-door is-first">Formuler un écho</button>
+    </div>
+  </div>
 
   <!-- The origin node: one's warm ember anchor, the stardust of what
        resonated riding around it. A tap opens the quiet impact. -->

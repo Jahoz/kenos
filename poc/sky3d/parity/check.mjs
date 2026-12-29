@@ -5,6 +5,7 @@
 // Exit 1 on drift.
 
 import { noteForY, parsePhrase, starAt } from '../src/corpse.js';
+import { clockDirection } from '../src/breath.js';
 import { THEMES } from '../src/tokens.js';
 import {
   BLACK_HOLE,
@@ -82,6 +83,20 @@ function replay(reference) {
     calm: [parallaxCalm(0.9), parallaxCalm(4), parallaxCalm(8)],
     drift: driftZ(at - 5 * 3600 * 1000, at),
     drone: [droneFactor(0.1), droneFactor(0.45), droneFactor(0.9)],
+    clock: [
+      [0, -1],
+      [1, 0],
+      [0, 1],
+      [-1, 0],
+      [0.3, -1],
+      [1, -0.6],
+      [-2, 0.5],
+      [0.1, 0.05],
+      [-3, -7],
+      [0.02, 1],
+      [-0.4, -1],
+      [5, -0.2],
+    ].map(([dx, dy]) => clockDirection(dx, dy)),
     spatial: [panFor(0.6, 0.5), panFor(1.0, 0.5), gainFor(0.1), gainFor(0.5)],
     dust: deepFieldDust(0).slice(0, 3).map((mote) => [mote.x, mote.y, mote.radius, mote.alpha]),
     figure: reference.echoes.flatMap((probe) =>

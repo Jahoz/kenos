@@ -109,6 +109,24 @@ void main() {
       'dust': [
         for (final mote in deepFieldDust(0).take(3)) [mote.at.dx, mote.at.dy, mote.radius, mote.alpha],
       ],
+      // The breath's compass (V3.30): the hour on a clock face.
+      'clock': [
+        for (final d in const [
+          Offset(0, -1),
+          Offset(1, 0),
+          Offset(0, 1),
+          Offset(-1, 0),
+          Offset(0.3, -1),
+          Offset(1, -0.6),
+          Offset(-2, 0.5),
+          Offset(0.1, 0.05),
+          Offset(-3, -7),
+          Offset(0.02, 1),
+          Offset(-0.4, -1),
+          Offset(5, -0.2),
+        ])
+          ParallaxMath.clockDirection(d),
+      ],
       // The Exquisite Corpse: the figure the id signs, and the phrase.
       'figure': [
         for (final (id, _, _, _) in probes)

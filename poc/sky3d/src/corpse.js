@@ -273,6 +273,9 @@ export function createArtifactMemory(storage, now = Date.now) {
       return Object.prototype.hasOwnProperty.call(readAt, id);
     },
     markRead(id) {
+      // First thing in a session, this is the load: nothing kept may be
+      // overwritten by an empty hand.
+      load();
       readAt[id] = now();
       persist();
     },

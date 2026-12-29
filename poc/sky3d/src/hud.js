@@ -39,8 +39,11 @@ function rgba(hex, alpha) {
 // Space Mono for the machine, the serif for the human.
 export function createHud(root, options = { wantsReducedMotion: () => false }) {
   const byId = (id) => root.querySelector(`#${id}`);
-  const driftLine = byId('drift-line');
-  const stanceLine = byId('stance-line');
+  const hudBox = byId('hud');
+  const headlineLine = byId('headline');
+  const silenceLine = byId('silence');
+  const fold = byId('fold');
+  const pebble = byId('pebble');
   const hint = byId('hint');
   const labelsRoot = byId('labels');
   const ring = byId('hold-ring');
@@ -243,23 +246,45 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
   }
 
   return {
-    // ── The sky's readout ────────────────────────────────────────────
-    // The count of rings (map_screen.dart, _readableSilent) folds away on
-    // a narrow phone — the inventory waits for a wider sky (V3.44).
-    setReadout({ drift, territory, zoom, stance, constellations = 0 }) {
-      const line = `DÉRIVE ${drift} · ${territory}`;
-      const rings = constellations > 0 ? ` · ${constellations} CONSTELLATIONS` : '';
-      if (driftLine.dataset.line !== line + rings) {
-        driftLine.dataset.line = line + rings;
-        driftLine.replaceChildren(document.createTextNode(line));
-        if (rings !== '') {
-          const count = document.createElement('span');
-          count.className = 'wide-only';
-          count.textContent = rings;
-          driftLine.appendChild(count);
-        }
-      }
-      stanceLine.textContent = `ZOOM ×${zoom.toFixed(1)} · ${stance}`;
+    // ── The HUD's two lines (map_screen.dart) ───────────────────────
+    // The headline: the one state that matters — teal when a signal
+    // waits, cyan the rest of the time.
+    setHeadline(text, signal) {
+      if (headlineLine.textContent !== text) headlineLine.textContent = text;
+      headlineLine.classList.toggle('is-signal', signal);
+    },
+
+    // The quiet second line: the segments the law answers, joined by
+    // breath marks. The counts are wrapped so a narrow phone folds them
+    // away (V3.44); only what changed is redrawn.
+    setSilent(segments) {
+      const line = segments.map((segment) => segment.text).join('·');
+      if (silenceLine.dataset.line === line) return;
+      silenceLine.dataset.line = line;
+      silenceLine.replaceChildren();
+      segments.forEach((segment, index) => {
+        const piece = document.createElement('span');
+        if (segment.count) piece.className = 'wide-only';
+        piece.textContent = `${index === 0 ? '' : ' · '}${segment.text}`;
+        silenceLine.appendChild(piece);
+      });
+    },
+
+    // The fold (V3.70): under the survey zoom the two doors of writing
+    // kneel into the pebble; `folded` says which side stands.
+    setFolded(folded) {
+      fold.classList.toggle('is-folded', folded);
+    },
+
+    // A sheet, a desk or a map takes the foot of the sky: the doors of
+    // writing step back.
+    setFoldAway(away) {
+      fold.classList.toggle('is-away', away);
+    },
+
+    // The pebble's tap pins the doors open.
+    onPebble(callback) {
+      pebble.addEventListener('click', callback);
     },
 
     setActiveStance(stance) {
@@ -288,8 +313,9 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
       root.querySelector(`[data-gate="${gate}"]`).classList.toggle('is-active', active);
     },
 
+    // The sound's door says its state (map_screen.dart, _SoundToggle).
     setSoundMuted(muted) {
-      soundButton.textContent = muted ? 'Muet' : 'Son';
+      soundButton.textContent = muted ? 'Son ─ off' : 'Son ─ on';
       soundButton.setAttribute('aria-pressed', String(muted));
     },
 
@@ -327,6 +353,7 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
     },
 
     labels(sights) {
+      const hudBottom = hudBox.getBoundingClientRect().bottom;
       sights.forEach((sight, index) => {
         let node = labelNodes[index];
         if (node === undefined) {
@@ -336,20 +363,16 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
           labelsRoot.appendChild(node);
           labelNodes[index] = node;
         }
-        // A name the frame or its furniture would cover is not whispered:
-        // the readout on top, the stances and the hint below, the edges —
-        // and on a phone the rail of gates (five, from 92 px down).
-        const width = window.innerWidth;
+        // A name the HUD would cover is not whispered: the top lines and
+        // their doors, the hint below, the edges.
         const height = window.innerHeight;
-        const underGates = width <= 640 && sight.sx > width - 170 && sight.sy < 300;
         node.classList.toggle(
           'is-off',
           !sight.onScreen ||
-            underGates ||
-            sight.sy < 64 ||
+            sight.sy < hudBottom + 8 ||
             sight.sy > height - 92 ||
             sight.sx < 6 ||
-            sight.sx + node.offsetWidth > width - 6,
+            sight.sx + node.offsetWidth > window.innerWidth - 6,
         );
         if (sight.onScreen) {
           node.style.transform = `translate(${sight.sx.toFixed(1)}px, ${sight.sy.toFixed(1)}px)`;

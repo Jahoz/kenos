@@ -71,39 +71,96 @@ body.is-whispering #labels {
   opacity: 0;
 }
 
+/* The top HUD (map_screen.dart): the headline — the one state that
+   matters, teal when a signal waits —, four pixels, the quiet second
+   line, four, a row of quiet doors. Mono, wide-tracked, left-aligned;
+   the void dominates, the numbers breathe. */
 #hud {
   position: fixed;
   top: 0;
-  right: 0;
   left: 0;
   z-index: 3;
   display: flex;
+  flex-direction: column;
   align-items: flex-start;
-  justify-content: space-between;
+  gap: 4px;
+  max-width: calc(100vw - 220px);
   padding: 10px 16px 0 20px;
   pointer-events: none;
 }
 
-#readout div {
+#headline {
   font-size: 9px;
   letter-spacing: 3px;
   line-height: 1.9;
-  color: rgba(244, 244, 246, 0.5);
+  color: rgba(34, 211, 238, 0.55);
+  transition: color 550ms ease;
 }
 
-#drift-line {
-  color: rgba(34, 211, 238, 0.8);
+#headline.is-signal {
+  color: var(--teal);
 }
 
-#stances,
-#gates {
+#silence {
+  font-size: 8px;
+  letter-spacing: 3px;
+  line-height: 1.9;
+  color: rgba(244, 244, 246, 0.28);
+}
+
+#hud-doors {
+  display: flex;
+  flex-wrap: wrap;
+  pointer-events: auto;
+}
+
+#hud-doors button {
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgba(244, 244, 246, 0.55);
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: color 550ms ease, background 550ms ease;
+}
+
+/* The row's first label stands where the lines above it begin. */
+#hud-doors button:first-child {
+  margin-left: -8px;
+}
+
+#hud-doors button:hover,
+#hud-doors button.is-active {
+  color: rgba(244, 244, 246, 0.92);
+  background: rgba(244, 244, 246, 0.08);
+}
+
+/* V3.44 — on tablets and desktops the HUD's doors gain a breath of
+   size; phones keep the tuned compact line. */
+@media (min-width: 700px) {
+  #hud-doors button {
+    font-size: 11px;
+  }
+}
+
+/* The stances are the 3D sky's own pair (the product has none): a
+   quiet rail at the eye's right. */
+#stances {
+  position: fixed;
+  top: 10px;
+  right: 16px;
+  z-index: 3;
   display: flex;
   gap: 8px;
   pointer-events: auto;
 }
 
-#stances button,
-#gates button {
+#stances button {
   padding: 8px 14px;
   font: inherit;
   font-size: 9px;
@@ -121,28 +178,215 @@ body.is-whispering #labels {
 }
 
 #stances button:hover,
-#stances button.is-active,
-#gates button:hover,
-#gates button.is-active {
+#stances button.is-active {
   color: rgba(34, 211, 238, 0.9);
   border-color: rgba(20, 184, 166, 0.35);
 }
 
 #stances button:focus-visible,
-#gates button:focus-visible,
+#hud-doors button:focus-visible,
+#pebble:focus-visible,
+.write-door:focus-visible,
 .door:focus-visible {
   outline: 1px solid rgba(34, 211, 238, 0.8);
   outline-offset: 2px;
 }
 
-/* The gates: the Mirror, the map, the sound — a rail at the eye's right. */
-#gates {
+/* The fold (map_screen.dart, V3.70): under the survey zoom the two
+   doors of writing kneel into one pebble; past it, or once pinned,
+   they stand. The pebble is a window — the sky prints through; the
+   doors are surfaces — no star prints through the words. */
+#fold {
   position: fixed;
-  right: 16px;
-  bottom: 60px;
+  right: 0;
+  bottom: 52px;
+  left: 0;
   z-index: 3;
+  display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: center;
+  pointer-events: none;
+  transition: opacity 900ms ease;
+}
+
+#pebble {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  font: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* V3.94 — the pebble says its name, a breath above the ring. */
+.pebble-name {
+  font-size: 10px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: rgba(244, 244, 246, 0.55);
+  transition: color 180ms ease;
+}
+
+.pebble-ring {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 46px;
+  height: 46px;
+  background: rgba(7, 9, 15, 0.55);
+  border: 1px solid rgba(34, 211, 238, 0.3);
+  border-radius: 50%;
+  box-shadow: 0 0 14px 1px rgba(34, 211, 238, 0.06);
+  transition: border-color 180ms ease, box-shadow 180ms ease, opacity 120ms ease;
+}
+
+.pebble-dot {
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 50%;
+  background: rgba(244, 244, 246, 0.85);
+  transition: opacity 120ms ease;
+}
+
+#pebble:hover .pebble-name {
+  color: rgba(244, 244, 246, 0.75);
+}
+
+#pebble:hover .pebble-ring {
+  border-color: rgba(34, 211, 238, 0.55);
+  box-shadow: 0 0 14px 1px rgba(34, 211, 238, 0.16);
+}
+
+#pebble:active .pebble-ring,
+#pebble:active .pebble-dot {
+  opacity: 0.72;
+}
+
+#write-doors {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.write-door {
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 14px 26px;
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgba(244, 244, 246, 0.82);
+  /* pureLight at 0.05 over the void black: opaque, a surface. */
+  background: #13151b;
+  border: 1px solid rgba(244, 244, 246, 0.38);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: border-color 180ms ease, background 180ms ease, opacity 120ms ease;
+}
+
+.write-door:hover {
+  background: #1f2126;
+  border-color: rgba(244, 244, 246, 0.68);
+}
+
+/* The first door: the teal-lit one — the hierarchy rides light, never
+   noise. The breath: light, never geometry — the text holds still. */
+.write-door.is-first {
+  min-height: 46px;
+  font-size: 10.5px;
+  letter-spacing: 4px;
+  color: rgba(244, 244, 246, 0.95);
+  background: #081b1e;
+  border: 1.2px solid rgba(20, 184, 166, 0.85);
+  animation: gate-breath 4s ease-in-out infinite alternate;
+}
+
+.write-door.is-first:hover {
+  background: #09292a;
+  border-color: var(--teal);
+}
+
+.write-door:active {
+  opacity: 0.72;
+}
+
+@keyframes gate-breath {
+  from {
+    box-shadow: 0 0 18px 1px rgba(20, 184, 166, 0.1);
+  }
+
+  to {
+    box-shadow: 0 0 18px 1px rgba(20, 184, 166, 0.22);
+  }
+}
+
+#fold.is-folded #write-doors {
+  display: none;
+}
+
+#fold:not(.is-folded) #pebble {
+  display: none;
+}
+
+/* A soft arrival for whichever side wakes — the leaving side leaves
+   now (320 ms, ease-out cubic). */
+#pebble,
+#write-doors {
+  animation: fold-arrive 320ms cubic-bezier(0.215, 0.61, 0.355, 1) both;
+}
+
+@keyframes fold-arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* V3.43 — wide windows: the two doors stand side by side; phones keep
+   the stack, where the thumb lives. */
+@media (min-width: 560px) {
+  #write-doors {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 14px;
+  }
+}
+
+/* Reduced (platformDisablesAnimations): the first door holds a calm
+   half-glow, whichever side wakes arrives at once. */
+@media (prefers-reduced-motion: reduce) {
+  .write-door.is-first {
+    animation: none;
+    box-shadow: 0 0 18px 1px rgba(20, 184, 166, 0.16);
+  }
+
+  #pebble,
+  #write-doors {
+    animation: none;
+  }
+}
+
+body.is-reduced .write-door.is-first {
+  animation: none;
+  box-shadow: 0 0 18px 1px rgba(20, 184, 166, 0.16);
+}
+
+body.is-reduced #pebble,
+body.is-reduced #write-doors {
+  animation: none;
 }
 
 #hint {
@@ -169,22 +413,36 @@ body.is-whispering #labels {
 /* While the Seuil stands or the Aube speaks, the sky's furniture waits
    in the dark — it comes in with the traveller (hud.js). */
 #hud,
-#gates,
+#stances,
+#fold,
 #origin {
   transition: opacity 900ms ease;
 }
 
 body.is-seuil #hud,
-body.is-seuil #gates,
+body.is-seuil #stances,
+body.is-seuil #fold,
 body.is-seuil #origin,
 body.is-seuil #hint,
 body.is-aube #hud,
-body.is-aube #gates,
+body.is-aube #stances,
+body.is-aube #fold,
 body.is-aube #origin,
 body.is-aube #hint,
 body.is-map #hint,
 body.is-mirror #hint {
   opacity: 0;
+}
+
+/* The doors of writing step back whenever a sheet, a desk or a map
+   takes the foot of the sky (main.js decides). */
+#fold.is-away {
+  opacity: 0;
+}
+
+#fold.is-away #pebble,
+#fold.is-away #write-doors {
+  pointer-events: none;
 }
 
 /* The Symphonie: the desk at the foot of the sky — the last notes as
@@ -1594,30 +1852,24 @@ body.is-impact #hint {
   color: rgba(244, 244, 246, 0.35);
 }
 
-/* A held phone: the readout keeps its line, the stances and the gates sit
-   under the thumb — the thumb's law holds on phones (V3.43). */
+/* A held phone: from the foot up — the hint, the stances beside the
+   origin node, the doors of writing above them, and the sheets over
+   all of it. The thumb's law holds on phones (V3.43). */
 @media (max-width: 640px) {
   #hud {
-    flex-direction: column;
-    padding: 10px 16px 0 20px;
-  }
-
-  #readout div {
-    white-space: nowrap;
+    max-width: calc(100vw - 32px);
   }
 
   #stances {
-    position: fixed;
+    top: auto;
     right: 0;
-    bottom: 100px;
-    left: 0;
+    bottom: 80px;
+    left: 72px;
     justify-content: center;
   }
 
-  #gates {
-    top: 92px;
-    right: 16px;
-    bottom: auto;
+  #fold {
+    bottom: 160px;
   }
 
   /* The desk takes the foot of a phone: the stances step aside, the
@@ -1629,7 +1881,7 @@ body.is-impact #hint {
 
   #origin {
     left: 12px;
-    bottom: 118px;
+    bottom: 80px;
   }
 
   body.is-symphony #origin {
@@ -1641,7 +1893,7 @@ body.is-impact #hint {
   }
 
   #skymap {
-    top: 92px;
+    top: 112px;
     bottom: auto;
     left: 16px;
     width: 172px;
@@ -2256,8 +2508,8 @@ body.is-corpse #hint {
   margin-top: 30px;
 }
 
-/* On a narrow phone the counts fold away (V3.44). */
-@media (max-width: 640px) {
+/* On a narrow phone the counts fold away (V3.44: under 430 px). */
+@media (max-width: 429.98px) {
   .wide-only {
     display: none;
   }
@@ -2267,7 +2519,7 @@ body.is-corpse #hint {
   #cursor,
   #cursor .cursor-ring,
   #hud,
-  #gates,
+  #fold,
   #origin,
   .body-label,
   #hint,
@@ -2275,7 +2527,10 @@ body.is-corpse #hint {
   #territory-whisper,
   #reveal,
   #stances button,
-  #gates button,
+  #hud-doors button,
+  .write-door,
+  .pebble-name,
+  .pebble-ring,
   .sheet,
   #seuil,
   .door,

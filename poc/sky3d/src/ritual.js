@@ -60,6 +60,8 @@ export function createRitual({
   onTrace,
   onConstellation,
   onReport,
+  // A vestige opened is a vestige read: the inventory stops counting it.
+  onVestigeRead,
   guards,
   vibrate,
 }) {
@@ -117,6 +119,7 @@ export function createRitual({
   function openLecture(target) {
     if (target.kind === 'vestige') {
       const vestige = sky.ether.vestiges[target.index];
+      if (onVestigeRead !== undefined) onVestigeRead(vestige.id);
       hud.openLecture({
         kind: `VESTIGE — ${vestige.kind}`,
         text: vestige.text,
