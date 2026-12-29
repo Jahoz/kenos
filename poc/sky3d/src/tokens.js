@@ -25,6 +25,7 @@ export const THEMES = Object.freeze({
   TEAL: Object.freeze({
     wire: 'TEAL',
     intention: 'APAISER',
+    hint: 'Ce qui cherche un peu d\u2019air.',
     planetIndex: 0,
     core: PALETTE.teal,
     halo: PALETTE.cyan,
@@ -32,6 +33,7 @@ export const THEMES = Object.freeze({
   INDIGO: Object.freeze({
     wire: 'INDIGO',
     intention: 'CONFIER',
+    hint: 'Ce qui pèse et demande à être déposé.',
     planetIndex: 1,
     core: PALETTE.purple,
     halo: PALETTE.indigo,
@@ -39,6 +41,7 @@ export const THEMES = Object.freeze({
   LUMEN: Object.freeze({
     wire: 'LUMEN',
     intention: 'ÉCLAIRER',
+    hint: 'Ce qui veut simplement exister un instant.',
     planetIndex: 2,
     core: PALETTE.pureLight,
     halo: 0xb9bbd0,

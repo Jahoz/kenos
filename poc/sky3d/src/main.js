@@ -1,10 +1,14 @@
 import * as THREE from 'three';
 import { createAudio } from './audio.js';
 import { createAuthor } from './author.js';
+import { CARE_MOMENT, HELP_LINES } from './care.js';
 import { createCursor } from './cursor.js';
 import { buildDemoEther } from './ether.js';
+import { createGuards } from './guards.js';
 import { createHud } from './hud.js';
 import { createInput } from './input.js';
+import { makeDemoAudio, makeDemoImage } from './media.js';
+import { createMirrorSide } from './mirror.js';
 import { createPost } from './post.js';
 import { createRitual } from './ritual.js';
 import { awakeningLines, createLedger, hasAwakeningToTell, receptionsSinceLastVisit, signalsLine } from './stats.js';
@@ -66,7 +70,16 @@ const tilt = createTilt();
 // a fifth of it under « reduce animations » — never a freeze, never a
 // jump when the flag turns.
 const epochMs = Date.now();
-const ether = buildDemoEther(epochMs);
+// The demo ether's scenery: a fragment of image and a fragment of voice,
+// drawn at load — a comfort, never a point of failure.
+function demoScenery() {
+  try {
+    return { image: makeDemoImage(), audio: makeDemoAudio() };
+  } catch {
+    return {};
+  }
+}
+const ether = buildDemoEther(epochMs, 7, demoScenery());
 const sky = new Sky({ ether, flatCourts: options.flatCourts, renderer, epochMs });
 scene.add(sky.group);
 
@@ -179,6 +192,14 @@ function setStance(name) {
   rig.setStance(pitchDeg, 0, !wantsReducedMotion());
 }
 
+// The guards' dialog, and the Mirror's side: what travels with the
+// thought, and the origin line.
+const guards = createGuards(document.body);
+const mirrorSide = createMirrorSide(document.body, {
+  onWord: (text) => hud.mirrorWord(text),
+  onAttached: (attached) => hud.setMirrorAttached(attached),
+});
+
 // The author's side and the reading ritual: two hands on the same sky —
 // and every act of theirs a line in the ledger.
 const author = createAuthor({
@@ -186,6 +207,8 @@ const author = createAuthor({
   hud,
   audio,
   skyNowMs,
+  mirrorSide,
+  guards,
   onLaunched: () => ledger.recordEchoSent(),
   onReception: () => ledger.recordReceptionReceived(),
 });
@@ -295,6 +318,21 @@ hud.onGate(toggleGate);
 hud.onMirrorSubmit(() => author.submit());
 hud.onMirrorRenounce(() => author.close());
 
+// The reader's care moment (reveal_sheet.dart): one door, REVENIR AU
+// VIDE — and the reading's window waits while the lines listen.
+hud.onRevealCare(async () => {
+  const openedAt = performance.now();
+  await guards.confirm({
+    title: CARE_MOMENT.readerTitle,
+    body: CARE_MOMENT.readerBody,
+    lines: HELP_LINES,
+    confirmLabel: 'Revenir au vide',
+    takeBackLabel: 'Revenir au vide',
+    single: true,
+  });
+  ritual.extendReading(performance.now() - openedAt);
+});
+
 // The ledger, drawn where it lives: the origin node, always; the impact
 // while it is open. Its one destructive gesture asks first, then returns
 // the traveller to the Seuil — an extinguished body may be born a stranger.
@@ -318,7 +356,10 @@ hud.onLectureClose(() => ritual.closeLecture());
 // or the sheet of a fate not yet decided (it leaves, carrying its event).
 window.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;
-  if (author.mirrorOpen) author.close();
+  if (guards.open) guards.takeBack();
+  else if (mirrorSide.escape()) {
+    // The door's dialog closed empty.
+  } else if (author.mirrorOpen) author.close();
   else if (ritual.phase === 'lecture') ritual.closeLecture();
   else if (ritual.phase === 'reception') ritual.closeReception();
   else if (mapVisible) setMapVisible(false);

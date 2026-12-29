@@ -115,17 +115,37 @@ function freshId() {
   return uuidFrom(new StableRandom(Date.now()));
 }
 
-export function buildDemoEther(nowMs, seed = 7) {
+// What travelled with the demo's confidences: the two cultural doors the
+// product's own demo seeds (local_echo_repository.dart), and a few
+// shores' names on the first crowd — scenery, so the reader's veil,
+// fragment and door have something to open before any backend.
+const DEMO_DOORS = Object.freeze({
+  0: Object.freeze({ kind: 'song', id: '4cOdK2wGLETKBW3PvgPWqT', startSeconds: 0 }),
+  1: Object.freeze({ kind: 'video', id: 'jfKfPfyJRdk', startSeconds: 0 }),
+});
+const DEMO_DOOR_CYCLES = 3;
+const DEMO_ORIGINS = Object.freeze({
+  2: 'France · Hauts-de-France · Calais',
+  3: 'Belgique · Bruxelles · Bruxelles',
+  5: 'Suisse · Genève · Genève',
+  8: 'Canada · Québec · Montréal',
+  11: 'France · Provence-Alpes-Côte d\u2019Azur · Marseille',
+});
+
+// `scenery` — { image, audio }, drawn at load by media.js when it can:
+// one confidence carries each.
+export function buildDemoEther(nowMs, seed = 7, scenery = {}) {
   const rng = new StableRandom(seed);
   const crowd = [];
   for (let n = 0; n < CURATED_COUNT + CROWD_COUNT; n += 1) {
     crowd.push(SEEDS[n % SEEDS.length]);
   }
-  const echoes = crowd.map(([text, wire]) => {
+  const echoes = crowd.map(([text, wire], n) => {
     const theme = THEMES[wire];
     const createdAt = nowMs - Math.floor(rng.next() * MEMORY_MOON_MINUTES) * 60000;
     const born = launchCoords(theme.planetIndex, createdAt, () => rng.next());
     const comet = rng.next() < 0.18;
+    const seedIndex = n % SEEDS.length;
     return {
       id: uuidFrom(rng),
       text,
@@ -137,6 +157,9 @@ export function buildDemoEther(nowMs, seed = 7) {
       momentum: comet ? 1 + Math.floor(rng.next() * 3) : 0,
       parentId: null,
       isMine: false,
+      excerpt: n < SEEDS.length * DEMO_DOOR_CYCLES && DEMO_DOORS[seedIndex] ? DEMO_DOORS[seedIndex] : null,
+      origin: n < SEEDS.length && DEMO_ORIGINS[seedIndex] ? DEMO_ORIGINS[seedIndex] : '',
+      media: n === 4 && scenery.image ? scenery.image : n === 6 && scenery.audio ? scenery.audio : null,
     };
   });
 
@@ -155,8 +178,10 @@ export function buildDemoEther(nowMs, seed = 7) {
 
 // The Mirror's launch (sendEcho): a thought is born beside the body of
 // its intention, against the eye (z = 1), sealed — even its author will
-// never read it again.
-export function makeLaunchedEcho({ text, theme, nowMs }) {
+// never read it again. One thing may travel with it — an image, a
+// voice, a cultural door — and the shore's name, when its author chose
+// to say it.
+export function makeLaunchedEcho({ text, theme, nowMs, excerpt = null, origin = '', media = null }) {
   const born = launchCoords(theme.planetIndex, nowMs, Math.random);
   return {
     id: freshId(),
@@ -169,12 +194,15 @@ export function makeLaunchedEcho({ text, theme, nowMs }) {
     momentum: 0,
     parentId: null,
     isMine: true,
+    excerpt,
+    origin,
+    media,
   };
 }
 
 // The phoenix (reboundEcho): the read echo died atomically; the gesture
 // re-seals its text for ONE new reader, same place, momentum + 1 — the
-// comet keeps its parent's hue.
+// comet keeps its parent's hue, and what travelled with it.
 export function makeRebound(echo, nowMs) {
   return {
     id: freshId(),
@@ -187,5 +215,8 @@ export function makeRebound(echo, nowMs) {
     momentum: echo.momentum + 1,
     parentId: echo.id,
     isMine: true,
+    excerpt: echo.excerpt,
+    origin: echo.origin,
+    media: echo.media,
   };
 }

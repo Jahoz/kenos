@@ -4,12 +4,15 @@ import {
   LAUNCH_CADENCE_MS,
   makeLaunchedEcho,
 } from './ether.js';
+import { CARE_MOMENT, HELP_LINES, PII_WARNING, careThemes, carriesIdentity } from './care.js';
 import { THEMES } from './tokens.js';
 import { StableRandom, clamp, driftLabel } from './laws.js';
 
-// The author's side of the loop (create_echo's Mirror, the demo ether's
-// receptions): write a thought, choose its intention, seal and launch it
-// — then, a while later, the signal that someone read it. The signal
+// The author's side of the loop (the Mirror — mirror_screen.dart,
+// seal_echo.dart — and the demo ether's receptions): write a thought,
+// choose its intention, let one thing travel with it — an image, a
+// voice, a cultural door — name its origin if you will, seal and launch
+// it; then, a while later, the signal that someone read it. The signal
 // exists once: BRÛLER is the only way it leaves.
 
 // local_echo_repository.dart: _scheduleReception — 12 to 30 s in demo,
@@ -24,10 +27,15 @@ const LIGHT_YEARS_PER_HOUR = 0.37;
 // Scenery only: the demo's dice are the same on every reload.
 const dice = new StableRandom(7);
 
-export function createAuthor({ sky, hud, audio, skyNowMs, onLaunched, onReception }) {
+export function createAuthor({ sky, hud, audio, skyNowMs, mirrorSide, guards, onLaunched, onReception }) {
   let sealing = false;
   let lastLaunchAtMs = -Infinity;
   let shownCooldown = -1;
+  // Once per draft (seal_echo.dart): the identity question is not asked
+  // twice; the care moment comes back at the next attempt when the
+  // author took the thought back.
+  let identityAcknowledged = false;
+  let careAcknowledged = false;
   const receptions = new Map(); // echo id → { driftSeconds, reply }
 
   function scheduleReception(echoId) {
@@ -46,10 +54,15 @@ export function createAuthor({ sky, hud, audio, skyNowMs, onLaunched, onReceptio
     open() {
       if (sealing) return;
       hud.openMirror();
+      mirrorSide.reset();
+      identityAcknowledged = false;
+      careAcknowledged = false;
     },
 
     close() {
       if (sealing) return;
+      // A question left open is taken back.
+      if (guards !== undefined && guards.open) guards.takeBack();
       hud.closeMirror();
     },
 
@@ -62,18 +75,55 @@ export function createAuthor({ sky, hud, audio, skyNowMs, onLaunched, onReceptio
       return receptions.size;
     },
 
-    // SCELLER & LANCER: the sealing theatre, then the thought leaves.
+    // SCELLER & LANCER (mirror_screen.dart, _sealAndLaunch): the guards
+    // read the text alone — the author's identity first, then the care;
+    // they warn, never block. Then the sealing theatre (the page empties
+    // at once, what travelled with it vanishes), then the ether.
     async submit() {
       if (sealing) return;
-      const { text, theme } = hud.mirrorValue(ECHO_MAX_CHARS);
-      // SealEcho.canSend: the empty page never reaches the ether.
-      if (text.length === 0) return;
       if (performance.now() - lastLaunchAtMs < LAUNCH_CADENCE_MS) return;
+      const { text, theme } = hud.mirrorValue(ECHO_MAX_CHARS);
+      const attachments = mirrorSide.value();
+      // SealEcho.canSend: nothing to seal never reaches the ether.
+      if (text.length === 0 && attachments.media === null && attachments.excerpt === null) return;
+
+      if (carriesIdentity(text) && !identityAcknowledged) {
+        const goOn = await guards.confirm({
+          title: PII_WARNING.title,
+          body: PII_WARNING.mirrorBody,
+          confirmLabel: 'Laisser quand même',
+          takeBackLabel: 'Reprendre ma pensée',
+        });
+        if (!goOn) return;
+        identityAcknowledged = true;
+      }
+      if (careThemes(text).length > 0 && !careAcknowledged) {
+        const goOn = await guards.confirm({
+          title: CARE_MOMENT.title,
+          body: CARE_MOMENT.authorBody,
+          lines: HELP_LINES,
+          confirmLabel: 'Sceller quand même',
+          takeBackLabel: 'Reprendre ma pensée',
+        });
+        if (!goOn) return;
+        careAcknowledged = true;
+      }
+
       sealing = true;
       hud.setMirrorBusy({ sealing: true });
+      mirrorSide.setSealing(true);
+      // The seal's own bell rings during the theatre, without delaying it.
+      audio.bell('seal');
       await hud.mirrorScramble(text);
       // mirror_screen.dart: the intention is free — teal when none was chosen.
-      const echo = makeLaunchedEcho({ text, theme: THEMES[theme ?? 'TEAL'], nowMs: skyNowMs() });
+      const echo = makeLaunchedEcho({
+        text,
+        theme: THEMES[theme],
+        nowMs: skyNowMs(),
+        excerpt: attachments.excerpt,
+        origin: attachments.origin,
+        media: attachments.media,
+      });
       sky.addEcho(echo);
       scheduleReception(echo.id);
       audio.bell('send');

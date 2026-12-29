@@ -146,12 +146,16 @@ export function createRitual({
       color: new THREE.Color(echo.theme.halo),
       pan: panForScreen(sight.sx),
     };
-    // V3.26 — the drift as the ether counts it, and where it was launched.
+    // V3.26 — the drift as the ether counts it, where it was launched, and
+    // where it set out from when its author chose to say (origin_whisper).
     const meta = `${echo.theme.intention} · DÉRIVÉ PENDANT ${driftLabel(ageSeconds)}`;
-    hud.openReveal({
-      meta: launchDistance > 0.01 ? `${meta} · LANCÉ À ${launchDistance.toFixed(2)} A.L. DE TON ŒIL` : meta,
-    });
+    const voyage = launchDistance > 0.01 ? ` · LANCÉ À ${launchDistance.toFixed(2)} A.L. DE TON ŒIL` : '';
+    const origin = echo.origin ? ` · PARTI DE ${echo.origin.toUpperCase()}` : '';
+    hud.openReveal({ meta: `${meta}${voyage}${origin}` });
     hud.revealText(echo.text, wantsReducedMotion());
+    // What travelled with it — image, voice, door — stays SIGNAL BROUILLÉ
+    // for 3 500 ms (reveal_sheet.dart).
+    hud.revealAttachments(echo, { instant: wantsReducedMotion() });
     audio.bell('reveal', reading.pan);
     vibrate(PULSE.reveal);
     phase = 'reading';
@@ -297,6 +301,12 @@ export function createRitual({
     holdCancel: holdEnd,
 
     holdMove,
+
+    // A care moment beside the reading holds the window open: the ten
+    // seconds wait while the lines listen.
+    extendReading(ms) {
+      if (phase === 'reading') reading.endMs += ms;
+    },
 
     // A tap on a light beyond the field says so, once.
     tap(x, y) {

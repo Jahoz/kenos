@@ -182,7 +182,8 @@ body.is-aube #hud,
 body.is-aube #gates,
 body.is-aube #origin,
 body.is-aube #hint,
-body.is-map #hint {
+body.is-map #hint,
+body.is-mirror #hint {
   opacity: 0;
 }
 
@@ -735,30 +736,66 @@ body.is-symphony #hint {
   resize: none;
 }
 
-.mirror-row {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 12px;
+.mirror-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 16px;
 }
 
+.mirror-page {
+  position: relative;
+}
+
+/* The page counts its length in its own corner. */
+#mirror .mirror-page #mirror-text {
+  min-height: 132px;
+  margin-top: 0;
+  padding-bottom: 32px;
+}
+
+.mirror-count {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: rgba(244, 244, 246, 0.35);
+  pointer-events: none;
+}
+
+.mono-label {
+  margin: 0 0 8px;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: rgba(244, 244, 246, 0.45);
+}
+
+/* The three intentions: chips, each label in its own tint
+   (echo_color_theme.dart); teal stands first, chosen by default. */
 #intentions {
   display: flex;
-  flex: 1 1 auto;
   gap: 8px;
 }
 
+#intentions [data-theme="TEAL"] {
+  --intent-hue: #14b8a6;
+}
+
+#intentions [data-theme="INDIGO"] {
+  --intent-hue: #8b5cf6;
+}
+
+#intentions [data-theme="LUMEN"] {
+  --intent-hue: #f4f4f6;
+}
+
 #intentions button {
-  display: flex;
   flex: 1 1 0;
-  flex-direction: column;
-  gap: 4px;
-  padding: 10px 10px 9px;
-  text-align: left;
+  padding: 10px 12px 9px;
+  text-align: center;
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
+  border-radius: 999px;
   cursor: pointer;
   transition: border-color 550ms ease, background 550ms ease;
 }
@@ -768,46 +805,329 @@ body.is-symphony #hint {
   font-weight: normal;
   font-size: 9px;
   letter-spacing: 3px;
-  color: rgba(244, 244, 246, 0.7);
-}
-
-#intentions button span {
-  font-family: var(--serif);
-  font-size: 12px;
-  font-style: italic;
-  line-height: 1.35;
-  color: rgba(244, 244, 246, 0.4);
+  color: var(--intent-hue);
+  opacity: 0.55;
+  transition: opacity 550ms ease;
 }
 
 #intentions button.is-active {
-  background: rgba(20, 184, 166, 0.07);
-  border-color: rgba(20, 184, 166, 0.4);
+  background: color-mix(in srgb, var(--intent-hue) 9%, transparent);
+  border-color: color-mix(in srgb, var(--intent-hue) 55%, transparent);
 }
 
 #intentions button.is-active b {
-  color: rgba(34, 211, 238, 0.9);
+  opacity: 1;
 }
 
-#mirror-count {
+.intention-hint {
+  min-height: 1.4em;
+  margin: 8px 0 0;
+  font-family: var(--serif);
+  font-size: 13px;
+  font-style: italic;
+  text-align: center;
+  color: rgba(244, 244, 246, 0.5);
+}
+
+/* What travels with the thought: one thing at most. */
+.mirror-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.attach-line {
+  margin: 0;
+  text-align: center;
+}
+
+.attach-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.chip {
+  padding: 9px 14px 8px;
+  font: inherit;
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: rgba(244, 244, 246, 0.7);
+  background: transparent;
+  border: 1px dashed rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 550ms ease, color 550ms ease, opacity 550ms ease;
+}
+
+.chip:hover:not(:disabled) {
+  border-color: rgba(20, 184, 166, 0.5);
+  color: var(--light);
+}
+
+.chip:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.chip.is-recording {
+  border-style: solid;
+  border-color: rgba(245, 158, 11, 0.6);
+  color: var(--ember);
+}
+
+.attach-preview {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+}
+
+.attach-thumb {
+  position: relative;
+  box-sizing: border-box;
+  width: 56px;
+  height: 56px;
+  background-color: rgba(255, 255, 255, 0.04);
+  background-position: center;
+  background-size: cover;
+  border-radius: 10px;
+}
+
+/* The door, drawn as one: an arch. */
+.attach-thumb.is-door::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  width: 24px;
+  height: 28px;
+  margin-left: -12px;
+  border: 1px solid rgba(20, 184, 166, 0.8);
+  border-radius: 12px 12px 2px 2px;
+}
+
+/* The voice, drawn as one: a comb of bars. */
+.attach-thumb.is-audio::before {
+  content: "";
+  position: absolute;
+  top: 16px;
+  left: 12px;
+  right: 12px;
+  height: 24px;
+  background: repeating-linear-gradient(90deg, rgba(34, 211, 238, 0.75) 0 2px, transparent 2px 6px);
+}
+
+.attach-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.attach-copy b {
+  font-weight: normal;
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  color: rgba(244, 244, 246, 0.8);
+}
+
+.attach-copy span {
   font-size: 9px;
   letter-spacing: 2px;
-  white-space: nowrap;
-  color: rgba(244, 244, 246, 0.35);
+  line-height: 1.6;
+  color: rgba(244, 244, 246, 0.45);
+  overflow-wrap: anywhere;
+}
+
+#attach-note {
+  letter-spacing: 1.5px;
+  color: rgba(20, 184, 166, 0.75);
+}
+
+/* A small teal act — ÉCOUTER, OUVRIR LA PORTE. */
+.attach-act {
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--teal);
+  background: transparent;
+  border: 1px solid rgba(20, 184, 166, 0.35);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 550ms ease, border-color 550ms ease;
+}
+
+.attach-act:hover {
+  background: rgba(20, 184, 166, 0.08);
+  border-color: rgba(20, 184, 166, 0.6);
+}
+
+.attach-remove {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  color: rgba(244, 244, 246, 0.5);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.attach-remove:hover {
+  color: var(--light);
+}
+
+/* The origin line (mirror_screen.dart): a breath of text, teal once named. */
+.origin-line {
+  align-self: center;
+  max-width: 100%;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 9.5px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: rgba(244, 244, 246, 0.5);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: color 550ms ease, opacity 550ms ease;
+}
+
+.origin-line.is-named {
+  color: var(--teal);
+}
+
+.origin-line:disabled {
+  opacity: 0.5;
+}
+
+.mirror-law {
+  margin: 0;
+  text-align: center;
 }
 
 #mirror-seal {
   display: block;
   width: 100%;
-  margin-top: 14px;
 }
 
 #mirror-tale {
   min-height: 1.4em;
   margin: 12px 0 0;
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 3px;
+  font-size: 11px;
+  letter-spacing: 2.5px;
+  text-align: center;
   color: rgba(34, 211, 238, 0.75);
+}
+
+/* The Mirror on a wide screen (app_layout.dart: two columns from
+   1150 px): the page alone on the left, the rest on the right. */
+@media (min-width: 1150px) {
+  #mirror {
+    width: min(1020px, calc(100vw - 48px));
+  }
+
+  .mirror-grid {
+    grid-template-areas:
+      "page intent"
+      "page side";
+    grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 46px;
+    row-gap: 22px;
+    align-items: start;
+  }
+
+  .mirror-intent {
+    grid-area: intent;
+  }
+
+  .mirror-page {
+    grid-area: page;
+  }
+
+  .mirror-side {
+    grid-area: side;
+  }
+
+  #mirror .mirror-page #mirror-text {
+    min-height: 380px;
+  }
+}
+
+/* The guards' quiet dialog, and the cultural door's. */
+.sheet.guard {
+  z-index: 7;
+  width: min(460px, calc(100vw - 32px));
+  text-align: center;
+}
+
+.guard-title {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 4px;
+  color: var(--ember);
+}
+
+.guard-body {
+  margin: 16px 0 0;
+  font-family: var(--serif);
+  font-size: 16px;
+  line-height: 1.6;
+  white-space: pre-line;
+  color: var(--light);
+}
+
+.guard-lines {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  line-height: 2;
+  color: rgba(244, 244, 246, 0.7);
+}
+
+.guard-lines:empty {
+  display: none;
+}
+
+.sheet.guard .sling {
+  margin-top: 22px;
+}
+
+#door-input {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 18px;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--light);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+#door-input:focus {
+  border-color: rgba(20, 184, 166, 0.35);
 }
 
 /* ── The Seuil: three rules, one door ──────────────────────────────── */
@@ -1303,16 +1623,163 @@ body.is-impact #hint {
   #mirror {
     top: auto;
     bottom: 152px;
+    max-height: calc(100vh - 168px);
+    overflow-y: auto;
     transform: translate(-50%, 16px);
   }
 
   #mirror.is-open {
     transform: translate(-50%, 0);
   }
+}
 
-  #intentions button span {
-    display: none;
-  }
+/* What travelled with the thought, read in the reveal sheet
+   (reveal_sheet.dart): the veiled image, the voice fragment, the
+   cultural door — SIGNAL BROUILLÉ until the clarity (3 500 ms). */
+#reveal-extra:not(:empty) {
+  margin-top: 16px;
+}
+
+.reveal-piece {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.reveal-piece + .reveal-piece {
+  margin-top: 16px;
+}
+
+/* SIGNAL BROUILLÉ, then the thing itself. */
+.reveal-piece > .piece-scrambled {
+  display: block;
+  margin: 0;
+}
+
+.reveal-piece > .piece-body {
+  display: none;
+}
+
+#reveal-extra.is-clear .piece-scrambled {
+  display: none;
+}
+
+#reveal-extra.is-clear .piece-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+/* On the ashes of the reading, only the door stays. */
+#reveal-extra.is-fate .reveal-piece:not(.is-door) {
+  display: none;
+}
+
+#reveal-extra.is-instant .veil {
+  --veil: 0;
+}
+
+.piece-play.is-on {
+  background: rgba(20, 184, 166, 0.12);
+  border-color: rgba(20, 184, 166, 0.7);
+}
+
+/* The voyage, told on one line when it can — balanced when it cannot. */
+#reveal-meta {
+  text-wrap: balance;
+}
+
+.piece-scrambled {
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: rgba(244, 244, 246, 0.4);
+}
+
+.piece-label {
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: rgba(244, 244, 246, 0.7);
+}
+
+.piece-tale {
+  font-family: var(--serif);
+  font-size: 14px;
+  font-style: italic;
+  color: rgba(244, 244, 246, 0.6);
+}
+
+.piece-word {
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  color: rgba(34, 211, 238, 0.75);
+}
+
+/* The play, a round teal act. */
+.piece-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0 0 0 3px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--teal);
+  background: transparent;
+  border: 1px solid rgba(20, 184, 166, 0.35);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background 550ms ease, border-color 550ms ease;
+}
+
+.piece-play:hover {
+  background: rgba(20, 184, 166, 0.08);
+  border-color: rgba(20, 184, 166, 0.6);
+}
+
+/* The veiled image: 180 px high, a blur that thins with the clarity,
+   and over it a fixed field of dark dots (reveal_sheet.dart). */
+.veil {
+  --veil: 1;
+  position: relative;
+  display: block;
+  width: min(320px, 100%);
+  height: 180px;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.veil img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.veil-blur {
+  position: absolute;
+  inset: 0;
+  backdrop-filter: blur(calc((0.1 + var(--veil) * 18) * 2px));
+  -webkit-backdrop-filter: blur(calc((0.1 + var(--veil) * 18) * 2px));
+}
+
+.veil-dots {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: var(--veil);
+}
+
+#reveal-care {
+  margin-top: 14px;
+}
+
+body.is-guard #hint {
+  opacity: 0;
 }
 
 /* The platform flag: decorative transitions die, the reading window stays. */

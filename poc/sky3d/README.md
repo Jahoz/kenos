@@ -54,17 +54,30 @@ Dedans :
   qui attend ; la porte IMPACT (ou un tap sur le nœud) ouvre le registre
   : quatre compteurs, la phrase de résonance, « Aucun rang. Rien à
   collectionner. », et l'extinction du corps ;
-- **le Miroir** — écrire, choisir une intention ou aucune (teal par
-  défaut, comme le produit), sceller (brouillage), lancer ; une page
-  vide ne scelle rien : la porte reste fermée et pâle
-  (`SealEcho.canSend`), elle ne gronde pas ; cadence de 20 s ; l'écho
-  propre naît en anneau creux teal près de l'astre de son intention et
-  s'enfonce dans la profondeur ;
+- **le Miroir** (`mirror_screen.dart`, bloc par bloc) — l'intention
+  d'abord : trois puces dans leur teinte, teal choisie d'abord, l'indice
+  du thème dessous ; la page (280, son compte dans le coin) ; ce qui
+  voyage avec elle — une seule chose : une image (1600 px, JPEG 78,
+  1 Mio, pesée après réencodage), un son (20 s, 512 Kio) ou une porte
+  culturelle (un lien Spotify ou YouTube, `echo_excerpt.dart`, regex
+  pour regex) ; et l'origine (pays · région · ville, résolue dans le
+  navigateur à la demande de l'auteur, deux rives, 4 s, `origin_whisper`)
+  ; les gardes lisent le texte seul — l'anonymat puis le soin —, elles
+  préviennent sans jamais bloquer ; le scellement (1 400 ms : la page se
+  vide, les pièces disparaissent) puis l'éther ; une page sans texte et
+  sans pièce ne scelle rien (`SealEcho.canSend`) ; cadence de 20 s ; deux
+  colonnes dès 1150 px ; l'écho propre naît en anneau creux près de
+  l'astre de son intention et s'enfonce dans la profondeur ;
 - **la lecture, puis le destin** (`reveal_sheet.dart`, phase par phase) —
   tenue 3 s — le doigt suit son étoile : à plus de 42 px du centre
   actuel de l'étoile (28 px du point de pose quand l'étoile n'a plus de
   boîte), la tenue lâche (`mindful_hold_star.dart`) — → révélation « DÉRIVÉ
-  PENDANT… » → brûlis 10 s, dissolution,
+  PENDANT… », « LANCÉ À… », « PARTI DE… » quand l'auteur l'a dit ; ce qui
+  a voyagé reste « SIGNAL BROUILLÉ… » 3 500 ms, puis : l'image voilée
+  (flou qui s'amincit, champ de points), le fragment sonore (« Écouter
+  le fragment »), la porte (« OUVRIR LA PORTE », hors du vide) ; si les
+  mots portent un thème, « SI CES MOTS PÈSENT — UN SOUTIEN EXISTE »
+  retient la fenêtre le temps d'écouter → brûlis 10 s, dissolution,
   cicatrice → « L'ÉCHO S'EST DISSOUS. / son destin t'appartient » →
   RELANCER (le phénix, momentum + 1 : verdict 1,7 s, pas d'offre de
   trace), REPOSER (l'offre de trace → verdict 1,6 s) ou REPARTIR SANS
@@ -95,9 +108,11 @@ Dedans :
   le ciel ralentit au cinquième — il se calme, ne se fige jamais),
   Échap.
 
-Pas dedans : backend, Ether Seal, salons et constellations, Braise
-(forge, claim — l'extinction du corps, elle, est là), extraits, gardes
-(anonymat, soin, signalement), Observatoire et son registre du gardien.
+Pas dedans : backend, Ether Seal, salons et constellations (le cadavre
+exquis vient à la passe suivante), Braise (forge, claim — l'extinction
+du corps, elle, est là), le signalement, Observatoire et son registre du
+gardien — et l'aperçu Spotify de la porte (« ÉCOUTER UN FRAGMENT », qui
+demande l'Edge `door-preview` : sans backend, il n'a rien à jouer).
 La réception de démo est simulée (`src/author.js`), les traces ne partent
 nulle part ; comme dans le dépôt de démo du produit, un phénix ne
 reçoit pas de signal.
@@ -270,6 +285,75 @@ n'éteint un corps qu'après avoir transmis sa braise ; ici, « Éteindre
 ce corps » demande confirmation (ROSE, la loi le réserve à la
 destruction) puis efface tout — registre, pacte, passage du Seuil — et
 rend le voyageur à la porte.
+
+## Le Miroir complet (29/12/2026)
+
+« On n'est pas encore au niveau fonctionnel de notre app en ligne » : le
+Miroir du POC n'avait que la page et l'intention. Le relevé du code Dart
+(`mirror_screen.dart`, `seal_echo.dart`, `echo_excerpt.dart`,
+`origin_whisper.dart`, `pii_guard.dart`, `care_guard.dart`,
+`reveal_sheet.dart`) a donné ceci, porté bloc par bloc.
+
+**La page, de haut en bas** — MIROIR, *La formulation du vide*, RENONCER ;
+L'INTENTION (APAISER, CONFIER, ÉCLAIRER — chacun dans sa teinte, teal
+choisie d'abord, l'indice du thème choisi) ; la page ; « Une seule chose
+peut voyager avec elle, scellée sous la même clé : » ; ＋ IMAGE, ＋ SON,
+＋ PORTE ; l'aperçu ; NOMMER L'ORIGINE ; SCELLER & LANCER ; la loi. Deux
+colonnes dès 1150 px (la page à gauche, le reste à droite), comme
+`app_layout.dart`.
+
+**La porte culturelle** (`src/excerpt.js`) — un lien, jamais un texte
+libre : `UNE PORTE CULTURELLE`, « Colle un lien Spotify ou YouTube. Il
+voyagera scellé avec ton écho — seul le lecteur unique pourra l'ouvrir. »,
+SCELLER LA PORTE, ANNULER. Les regex du produit, à la lettre : pistes
+Spotify (`open.` et `play.`, `intl-xx`, queue de traçage tolérée), URI
+`spotify:track:`, `youtu.be`, `watch?v=` avec `t=` (`90`, `90s`,
+`1m30s`, `1h2m3s`, borné à un jour). Seule la référence compacte voyage
+(`spotify:track:<22>`, `youtube:<11>:<s>`) ; l'URL est rebâtie pour le
+lecteur. Trois verdicts : la porte se scelle (et le média s'en va), le
+dialogue se ferme vide, ou « CE LIEN N'EST NI SPOTIFY NI YOUTUBE. »
+
+**L'origine** (`src/origin.js`) — une étiquette « pays · région · ville »
+résolue depuis l'adresse de l'auteur, dans son navigateur, seulement
+quand il la demande : ipwho.is puis geojs.io, 4 s chacune, la session
+pour cache, 96 caractères. Quatre états : NOMMER L'ORIGINE, …, « PARTI
+DE <ÉTIQUETTE> — TOUCHER POUR RETIRER », ORIGINE INJOIGNABLE. Le
+lecteur lit « PARTI DE <ORIGINE> ».
+
+**Les gardes** (`src/care.js`, `src/guards.js`) — sur le texte seul, avant
+le scellement. L'anonymat d'abord (`TON ANONYMAT EST LE CONTRAT` :
+téléphone français, international, courriel — LAISSER QUAND MÊME /
+REPRENDRE MA PENSÉE, une fois par brouillon), puis le soin (`AVANT QUE ÇA
+DÉRIVE` : quatre thèmes, accents et apostrophes repliés, les cinq lignes
+qui écoutent — SCELLER QUAND MÊME / REPRENDRE MA PENSÉE ; la main se
+représente à la tentative suivante). Elles préviennent, ne bloquent
+jamais, et ne citent jamais les mots de l'auteur.
+
+**L'image et le son** (`src/media.js`) — la galerie du navigateur pour
+l'image (1600 px au plus, JPEG 78, pesée : « CE FRAGMENT VISUEL EST TROP
+LOURD. »), son micro pour le son (20 s, arrêtées par un minuteur ; 512
+Kio ; « LE MICROPHONE RESTE FERMÉ. »). Une seule pièce par écho : le
+média et la porte s'excluent. L'auteur réécoute (ÉCOUTER / ARRÊTER).
+
+**Chez le lecteur** — « SIGNAL BROUILLÉ… » 3 500 ms, puis l'image voilée
+(flou qui s'amincit, champ de points fixe), le fragment (▷ ÉCOUTER LE
+FRAGMENT), la porte (`OUVRIR LA PORTE`, hors du vide, jamais l'URL
+affichée ; « LA PORTE EST FERMÉE. » si le navigateur la retient). La
+porte revient à la phase trace, jamais au destin. Si les mots portent un
+thème, la ligne « SI CES MOTS PÈSENT — UN SOUTIEN EXISTE » ouvre les
+cinq lignes derrière une seule porte, REVENIR AU VIDE, et la fenêtre de
+lecture attend.
+
+Deux défauts du produit que le port ne copie pas : le voile devient
+instantané sous « réduire les animations » (il l'ignorait), et le
+fragment s'arrête au brûlis (il jouait jusqu'à 20 s dans la phase
+destin).
+
+**L'éther de démo porte tout cela** — là où le mode démo du produit ne
+montre ni porte, ni origine, ni image, ni son : les deux portes que le
+produit sème (`4cOdK2wGLETKBW3PvgPWqT`, `jfKfPfyJRdk`) sur trois cycles,
+cinq rives nommées, une image et une voix dessinées et synthétisées au
+chargement (`makeDemoImage`, `makeDemoAudio` — rien n'est livré).
 
 ## La main (29/12/2026)
 
@@ -616,6 +700,69 @@ l'oreille.
 
 Non vérifié : le ressenti du retard de l'anneau à la main (mesuré, pas
 éprouvé), un vrai téléphone à pointeur fin hybride.
+
+### Le Miroir complet — vérifié le 29/12, même navigateur
+
+- **La porte, hors navigateur** (`src/excerpt.js` appelé dans la page) :
+  URL Spotify avec queue de traçage, chemin `intl-fr`, URI → la chanson ;
+  `youtu.be?t=90` → 90 s ; `watch?v=…&list=…&t=1m30s` → 90 s ;
+  `m.youtube.com/watch?…&t=1h2m3s` → 3 723 s ; un album, `javascript:`,
+  un vide, un identifiant de 23 caractères → rien ; la référence 90 000 s
+  n'est pas une porte ; l'URL rebâtie et l'hôte affiché (`youtube.com ·
+  1:30`).
+- **Les gardes, hors navigateur** : « Je veux me tuer ce soir » →
+  détresse ; « un violent orage », « la mer était violente », « du
+  violon », deux lettres → rien ; « il me frappe » → violences ;
+  « déprimée », « j'ai envie d'en finir » à l'apostrophe typographique →
+  détresse ; « il m'a violée » → agression ; « abusé du café » →
+  agression (le produit fait de même : l'offre n'est pas une porte) ;
+  téléphone français, international, courriel → l'anonymat ; « +100 % » et
+  un texte nu → non.
+- **La page** (1280×800) : deux colonnes (502 / 410 px), feuille de
+  1 020 px, teal choisie d'abord et son indice, porte fermée sur une
+  page vide, le conseil du ciel masqué pendant le Miroir.
+- **La porte, à la main** : « CE LIEN N'EST NI SPOTIFY NI YOUTUBE. » sur
+  un lien Soundcloud, puis le mot s'efface (2,6 s) ; `youtu.be…?t=90` →
+  `EXTRAIT VIDÉO · youtube.com · 1:30`, la porte du scellement s'ouvre
+  sans texte ; Échap ferme le dialogue vide et laisse le Miroir ; un
+  dialogue rouvert 80 ms après l'ouverture reste ouvert (une course avec
+  le rideau du dialogue d'avant, trouvée et corrigée).
+- **L'origine**, les deux rives interceptées par le harnais (aucune
+  requête réelle) : « PARTI DE FRANCE · HAUTS-DE-FRANCE · CALAIS —
+  TOUCHER POUR RETIRER » ; un tap retire ; un tap nomme encore (cache).
+- **Les gardes, à la main** : « AVANT QUE ÇA DÉRIVE », les cinq lignes,
+  SCELLER QUAND MÊME / REPRENDRE MA PENSÉE ; reprendre laisse tout en
+  place et rien ne part ; la main se représente ; sceller lance.
+  « TON ANONYMAT EST LE CONTRAT » sans lignes ; Échap reprend la pensée.
+  Une pensée sans ombre ne demande rien.
+- **L'image et le son, à la main** : un fichier image → `FRAGMENT VISUEL
+  · lumiere.png · 1 KO` ; un encodeur qui répond deux mégaoctets → « CE
+  FRAGMENT VISUEL EST TROP LOURD. » ; un micro
+  de fortune (un ton par Web Audio) → « ✕ ARRÊTER », IMAGE et PORTE
+  fermés pendant la prise ; à l'arrêt, `FRAGMENT SONORE · 24 KO`, ÉCOUTER →
+  ARRÊTER → ÉCOUTER.
+- **Chez le lecteur** : à 0,8 s la pièce est « SIGNAL BROUILLÉ… », à
+  3,8 s elle est claire — « EXTRAIT MUSICAL », « La porte s'ouvre hors du
+  vide — elle ne reviendra pas. », OUVRIR LA PORTE ; « PARTI DE FRANCE ·
+  HAUTS-DE-FRANCE · CALAIS » dans la ligne du voyage ; l'image voilée
+  passe de 0,69 à 0,23 puis 0,00 (le flou s'amincit) ; le fragment se
+  joue (▷ → □) et se tait ; au destin il ne reste que la porte ; une
+  lecture après un destin n'est plus en italique (une régression
+  trouvée et corrigée : le texte de la pensée avait disparu de la
+  feuille).
+- **Le soin du lecteur** : « Si ces mots pèsent — un soutien existe » sur
+  une pensée qui porte deux thèmes ; la ligne ouvre les cinq lignes
+  derrière une seule porte ; fermée, la fenêtre de lecture a rendu le
+  temps d'écoute (compteur 9 → 7 → 9).
+- **Mobile** (390×844) : une colonne, la feuille tient entre 37 et
+  692 px et défile quand il le faut ; porte et origine scellées sans
+  texte.
+- 58 à 60 fps, aucune erreur console.
+
+Non vérifié : un vrai micro (l'enregistrement a été conduit par un flux
+Web Audio), une vraie galerie, le lien réel ouvert chez Spotify ou
+YouTube, et la CSP du port (dérive 15 : `connect-src` devra nommer les
+deux rives).
 
 ## Les quatre questions — protocole de jugement
 

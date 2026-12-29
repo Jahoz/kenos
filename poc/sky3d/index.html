@@ -72,6 +72,10 @@
   <section id="reveal" class="sheet" role="dialog" aria-live="polite">
     <div id="reveal-meta"></div>
     <p id="reveal-text"></p>
+    <!-- What travelled with the thought: a veiled image, a voice
+         fragment, a cultural door — SIGNAL BROUILLÉ until the clarity. -->
+    <div id="reveal-extra"></div>
+    <button type="button" id="reveal-care" class="quiet small" hidden>Si ces mots pèsent — un soutien existe</button>
     <div id="reveal-reading">
       <div class="foot">
         <span id="reveal-note">LECTURE UNIQUE — CE QUE TU LIS SE DISSOUT</span>
@@ -117,25 +121,78 @@
     <button type="button" id="reception-later" class="quiet">Plus tard — l’étoile continuera de pulser</button>
   </section>
 
-  <!-- The Mirror: la formulation du vide. -->
+  <!-- The Mirror: la formulation du vide (mirror_screen.dart), block by
+       block — the intention, the page, what travels with it, the origin,
+       the seal. One column under 1150 px; the page alone on the left,
+       the rest on the right, above. -->
   <section id="mirror" class="sheet" role="dialog" aria-label="Le Miroir">
     <header class="sheet-head">
       <span class="kicker">MIROIR</span>
       <span class="serif-sub">La formulation du vide</span>
       <button type="button" id="mirror-renounce" class="door ghost small">Renoncer</button>
     </header>
-    <textarea id="mirror-text" maxlength="280" rows="4" placeholder="Écris ce que tu ne dis nulle part.&#10;Personne ne saura. Même pas toi, après."></textarea>
-    <div class="mirror-row">
-      <div id="intentions" role="radiogroup" aria-label="Intention">
-        <button type="button" role="radio" aria-checked="false" data-theme="TEAL"><b>APAISER</b><span>Ce qui cherche un peu d'air.</span></button>
-        <button type="button" role="radio" aria-checked="false" data-theme="INDIGO"><b>CONFIER</b><span>Ce qui pèse et demande à être déposé.</span></button>
-        <button type="button" role="radio" aria-checked="false" data-theme="LUMEN"><b>ÉCLAIRER</b><span>Ce qui veut simplement exister un instant.</span></button>
+    <div class="mirror-grid">
+      <div class="mirror-intent">
+        <p class="mono-label">L'INTENTION</p>
+        <div id="intentions" role="radiogroup" aria-label="Intention">
+          <button type="button" role="radio" aria-checked="false" data-theme="TEAL"><b>APAISER</b></button>
+          <button type="button" role="radio" aria-checked="false" data-theme="INDIGO"><b>CONFIER</b></button>
+          <button type="button" role="radio" aria-checked="false" data-theme="LUMEN"><b>ÉCLAIRER</b></button>
+        </div>
+        <p id="intention-hint" class="intention-hint"></p>
       </div>
-      <span id="mirror-count">0 / 280</span>
+      <div class="mirror-page">
+        <textarea id="mirror-text" maxlength="280" rows="6" aria-label="Ta pensée" placeholder="Écris ce que tu ne dis nulle part.&#10;Personne ne saura. Même pas toi, après."></textarea>
+        <span id="mirror-count" class="mirror-count">0 / 280</span>
+      </div>
+      <div class="mirror-side">
+        <p class="mono-hint attach-line">Une seule chose peut voyager avec elle, scellée sous la même clé :</p>
+        <div class="attach-chips">
+          <button type="button" id="attach-image" class="chip">＋ Image</button>
+          <button type="button" id="attach-sound" class="chip">＋ Son</button>
+          <button type="button" id="attach-door" class="chip">＋ Porte</button>
+          <input id="image-input" type="file" accept="image/*" hidden>
+        </div>
+        <div id="attach-preview" class="attach-preview" hidden>
+          <span id="attach-thumb" class="attach-thumb" aria-hidden="true"></span>
+          <span class="attach-copy">
+            <b id="attach-kind"></b>
+            <span id="attach-detail"></span>
+            <span id="attach-note"></span>
+          </span>
+          <button type="button" id="attach-listen" class="attach-act" hidden>Écouter</button>
+          <button type="button" id="attach-remove" class="attach-remove" aria-label="Retirer">×</button>
+        </div>
+        <button type="button" id="origin-line" class="origin-line">Nommer l’origine</button>
+        <button type="button" id="mirror-seal" class="door">Sceller &amp; lancer</button>
+        <p class="mono-hint mirror-law">UNE SEULE LECTURE — AUCUNE TRACE DE TOI — TU SAURAS QU'ON T'A LU</p>
+      </div>
     </div>
-    <p class="mono-hint">UNE SEULE LECTURE — AUCUNE TRACE DE TOI — TU SAURAS QU'ON T'A LU</p>
-    <button type="button" id="mirror-seal" class="door">Sceller &amp; lancer</button>
-    <p id="mirror-tale" class="serif-sub" aria-live="polite"></p>
+    <p id="mirror-tale" role="status"></p>
+  </section>
+
+  <!-- The guards' quiet dialog (anonymity_warning.dart, care_moment.dart):
+       the author's last look before the seal, the reader's hand. -->
+  <section id="guard-dialog" class="sheet guard" role="dialog" aria-labelledby="guard-title" hidden>
+    <p id="guard-title" class="guard-title"></p>
+    <p id="guard-body" class="guard-body"></p>
+    <ul id="guard-lines" class="guard-lines"></ul>
+    <div class="sling">
+      <button type="button" id="guard-go" class="door"></button>
+      <button type="button" id="guard-back" class="quiet"></button>
+    </div>
+  </section>
+
+  <!-- The cultural door (mirror_screen.dart): a Spotify or YouTube link,
+       sealed with the echo — only the single reader will open it. -->
+  <section id="door-dialog" class="sheet guard" role="dialog" aria-labelledby="door-title" hidden>
+    <p id="door-title" class="guard-title">UNE PORTE CULTURELLE</p>
+    <p class="guard-body">Colle un lien Spotify ou YouTube.<br>Il voyagera scellé avec ton écho — seul le lecteur unique pourra l’ouvrir.</p>
+    <input id="door-input" type="url" maxlength="512" placeholder="https://…" autocomplete="off" spellcheck="false" inputmode="url" aria-label="Le lien">
+    <div class="sling">
+      <button type="button" id="door-seal" class="door">Sceller la porte</button>
+      <button type="button" id="door-cancel" class="quiet">Annuler</button>
+    </div>
   </section>
 
   <!-- The impact: anonymous, local observations of what has resonated

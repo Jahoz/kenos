@@ -1,10 +1,19 @@
-import { DURATIONS } from './tokens.js';
+import { CARE_MOMENT, careThemes } from './care.js';
+import { EXCERPT_LABELS, doorUrl } from './excerpt.js';
+import { MEDIA_WORDS, playDataUrl, stopPlayback } from './media.js';
+import { DURATIONS, THEMES } from './tokens.js';
 import { resonanceMessage } from './stats.js';
 
 const RING_RADIUS = 44;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 const MACHINE_WHISPER_MS = 2600;
 const TERRITORY_WHISPER_MS = 7000;
+// reveal_sheet.dart: the attachments stay SIGNAL BROUILLÉ for 3 500 ms.
+const CLARITY_MS = 3500;
+// The veiled image's field of dots: a fixed grain (seed 7919).
+const VEIL_SEED = 7919;
+const VEIL_STEP_PX = 14;
+const VEIL_JITTER_PX = 5;
 const SCRAMBLE_GLYPHS = '▪▫◦∙·:⋅—/\\|<>0123456789ABCDEFΔΣΩ';
 const SCRAMBLE_FRAME_MS = 40;
 // origin_node.dart: nine motes at most, the warmth of the ember.
@@ -46,6 +55,8 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
   const revealCount = byId('reveal-count');
   const revealFate = byId('reveal-fate');
   const revealTrace = byId('reveal-trace');
+  const revealExtra = byId('reveal-extra');
+  const revealCare = byId('reveal-care');
   const traceInput = byId('trace-input');
   const lecture = byId('lecture');
   const reception = byId('reception');
@@ -54,6 +65,7 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
   const mirrorCount = byId('mirror-count');
   const mirrorSeal = byId('mirror-seal');
   const mirrorTale = byId('mirror-tale');
+  const intentionHint = byId('intention-hint');
   const skymap = byId('skymap');
   const skymapLegend = byId('skymap-legend');
   const soundButton = root.querySelector('[data-gate="sound"]');
@@ -89,9 +101,11 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
   // The seal's state, between the page and the cadence (SealEcho.canSend):
   // an empty page seals nothing — the door stays shut and dimmed, it
   // never scolds.
-  const mirrorState = { sealing: false, cooldownSeconds: 0 };
+  const mirrorState = { sealing: false, cooldownSeconds: 0, attached: false };
   function refreshMirrorSeal() {
-    const canSend = mirrorText.value.trim().length > 0;
+    // SealEcho.canSend: a page with nothing to seal, and nothing travelling
+    // with it, keeps the door shut.
+    const canSend = mirrorState.attached || mirrorText.value.trim().length > 0;
     mirrorSeal.disabled = mirrorState.sealing || mirrorState.cooldownSeconds > 0 || !canSend;
     mirrorSeal.textContent = mirrorState.sealing
       ? 'Scellement…'
@@ -107,23 +121,18 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
     refreshMirrorSeal();
   });
 
-  // The three intentions: one at most — tapping the chosen one again
-  // renounces it.
-  for (const button of intentionButtons) {
-    button.addEventListener('click', () => {
-      for (const other of intentionButtons) {
-        const chosen = other === button && !other.classList.contains('is-active');
-        other.classList.toggle('is-active', chosen);
-        other.setAttribute('aria-checked', String(chosen));
-      }
-    });
-  }
-
-  function clearIntentions() {
-    for (const button of intentionButtons) {
-      button.classList.remove('is-active');
-      button.setAttribute('aria-checked', 'false');
+  // The three intentions: a radio group (mirror_screen.dart) — one is
+  // always chosen, teal first; each label wears its own tint.
+  function chooseIntention(wire) {
+    for (const other of intentionButtons) {
+      const chosen = other.dataset.theme === wire;
+      other.classList.toggle('is-active', chosen);
+      other.setAttribute('aria-checked', String(chosen));
+      if (chosen) intentionHint.textContent = THEMES[wire].hint;
     }
+  }
+  for (const button of intentionButtons) {
+    button.addEventListener('click', () => chooseIntention(button.dataset.theme));
   }
 
   function flash(node, ms) {
@@ -134,6 +143,57 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
 
   function show(node, visible) {
     node.hidden = !visible;
+  }
+
+  // The care line beside the reading (reveal_sheet.dart): shown when the
+  // words carry a theme (care_guard.dart), never quoting them.
+  let careOpener = null;
+  let veilFrame = 0;
+  function showCare(echo) {
+    const carries = careThemes(echo.text).length > 0;
+    show(revealCare, carries);
+    revealCare.onclick = carries ? () => careOpener(echo) : null;
+  }
+
+  function clearRevealExtra() {
+    cancelAnimationFrame(veilFrame);
+    clearTimeout(timers.get(revealExtra));
+    stopPlayback();
+    revealExtra.replaceChildren();
+    revealExtra.classList.remove('is-clear', 'is-instant', 'is-fate');
+    delete revealExtra.dataset.echo;
+    show(revealExtra, false);
+    show(revealCare, false);
+    revealCare.onclick = null;
+  }
+
+  // The veil's field of dots (reveal_sheet.dart): a fixed grain — step
+  // 14 px, jitter ±5, radii 1.2 to 3.4, black — positions seeded once.
+  function paintVeilDots(canvas, veil) {
+    const width = veil.clientWidth;
+    const height = veil.clientHeight;
+    if (width === 0 || height === 0) return;
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    const context = canvas.getContext('2d');
+    if (context === null) return;
+    let seed = VEIL_SEED;
+    const next = () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
+    context.scale(ratio, ratio);
+    context.fillStyle = 'rgba(0, 0, 0, 0.85)';
+    for (let y = 0; y < height + VEIL_STEP_PX; y += VEIL_STEP_PX) {
+      for (let x = 0; x < width + VEIL_STEP_PX; x += VEIL_STEP_PX) {
+        const px = x + (next() - 0.5) * 2 * VEIL_JITTER_PX;
+        const py = y + (next() - 0.5) * 2 * VEIL_JITTER_PX;
+        context.beginPath();
+        context.arc(px, py, 1.2 + next() * 2.2, 0, Math.PI * 2);
+        context.fill();
+      }
+    }
   }
 
   // ScrambleText — map_screen's security theatre: a frontier travels the
@@ -475,7 +535,7 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
     mirrorValue(maxChars) {
       const text = mirrorText.value.trim().slice(0, maxChars);
       const selected = root.querySelector('#intentions .is-active');
-      return { text, theme: selected === null ? null : selected.dataset.theme };
+      return { text, theme: selected === null ? 'TEAL' : selected.dataset.theme };
     },
 
     setMirrorBusy({ sealing, cooldownSeconds }) {
@@ -484,18 +544,42 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
       refreshMirrorSeal();
     },
 
-    // The Mirror opens blank every time: a page, no intention yet.
+    // Something travels with the thought — or nothing does any more.
+    setMirrorAttached(attached) {
+      mirrorState.attached = attached;
+      refreshMirrorSeal();
+    },
+
+    // The Mirror's own word (the product's HUD): a refusal, a verdict —
+    // said, then gone.
+    mirrorWord(text) {
+      mirrorTale.textContent = text;
+      clearTimeout(timers.get(mirrorTale));
+      if (text !== '') {
+        timers.set(
+          mirrorTale,
+          setTimeout(() => {
+            mirrorTale.textContent = '';
+          }, MACHINE_WHISPER_MS),
+        );
+      }
+    },
+
+    // The Mirror opens blank every time: a page, teal by default.
     openMirror() {
       mirror.classList.add('is-open');
+      root.classList.add('is-mirror');
       mirrorText.value = '';
       mirrorTale.textContent = '';
-      clearIntentions();
+      chooseIntention('TEAL');
+      mirrorState.attached = false;
       mirrorText.dispatchEvent(new Event('input'));
       mirrorText.focus();
     },
 
     closeMirror() {
       mirror.classList.remove('is-open');
+      root.classList.remove('is-mirror');
       // The page gives the keys back to the sky.
       if (document.activeElement === mirrorText) mirrorText.blur();
     },
@@ -514,7 +598,10 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
 
     // ── The reveal: reading, then fate, then the trace ───────────────
     openReveal({ meta }) {
+      clearRevealExtra();
       revealMeta.textContent = meta;
+      // A fresh reading: the page forgets the last fate's italics.
+      revealText.className = '';
       show(revealReading, true);
       show(revealFate, false);
       show(revealTrace, false);
@@ -525,6 +612,137 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
     revealText(text, instant) {
       revealText.dataset.instant = instant ? 'yes' : 'no';
       return scramble(revealText, text, 'in');
+    },
+
+    // What travelled with the thought (reveal_sheet.dart): the veiled
+    // image, the voice fragment, the cultural door — SIGNAL BROUILLÉ
+    // for 3 500 ms, then clear. The care line stands beside the reading
+    // when the words carry a theme: it never quotes, it only listens.
+    revealAttachments(echo, { instant }) {
+      clearRevealExtra();
+      const hasMedia = echo.media !== null;
+      const hasDoor = echo.excerpt !== null;
+      show(revealExtra, hasMedia || hasDoor);
+      if (!hasMedia && !hasDoor) {
+        showCare(echo);
+        return;
+      }
+      revealExtra.dataset.echo = echo.id;
+
+      if (hasMedia && echo.media.kind === 'image') {
+        const piece = document.createElement('div');
+        piece.className = 'reveal-piece is-image';
+        const veil = document.createElement('div');
+        veil.className = 'veil';
+        const image = document.createElement('img');
+        image.alt = '';
+        image.src = echo.media.dataUrl;
+        const blur = document.createElement('span');
+        blur.className = 'veil-blur';
+        const dots = document.createElement('canvas');
+        dots.className = 'veil-dots';
+        veil.append(image, blur, dots);
+        piece.appendChild(veil);
+        revealExtra.appendChild(piece);
+        // The field of dots, drawn once the veil has its size.
+        requestAnimationFrame(() => paintVeilDots(dots, veil));
+      } else if (hasMedia) {
+        const piece = document.createElement('div');
+        piece.className = 'reveal-piece is-audio';
+        piece.innerHTML = '<p class="piece-scrambled">SIGNAL BROUILLÉ…</p>';
+        const body = document.createElement('div');
+        body.className = 'piece-body';
+        const play = document.createElement('button');
+        play.type = 'button';
+        play.className = 'piece-play';
+        play.setAttribute('aria-label', 'Écouter le fragment');
+        play.textContent = '▷';
+        play.onclick = () => {
+          const playing = play.classList.toggle('is-on');
+          play.textContent = playing ? '□' : '▷';
+          if (!playing) {
+            stopPlayback();
+            return;
+          }
+          playDataUrl(
+            echo.media.dataUrl,
+            () => {
+              play.classList.remove('is-on');
+              play.textContent = '▷';
+            },
+            () => {
+              play.classList.remove('is-on');
+              play.textContent = '▷';
+              const word = document.createElement('p');
+              word.className = 'piece-word';
+              word.textContent = MEDIA_WORDS.fragmentDissolved;
+              piece.appendChild(word);
+            },
+          );
+        };
+        body.appendChild(play);
+        piece.appendChild(body);
+        revealExtra.appendChild(piece);
+      }
+
+      if (hasDoor) {
+        const piece = document.createElement('div');
+        piece.className = 'reveal-piece is-door';
+        piece.innerHTML = '<p class="piece-scrambled">SIGNAL BROUILLÉ…</p>';
+        const body = document.createElement('div');
+        body.className = 'piece-body';
+        const label = document.createElement('p');
+        label.className = 'piece-label';
+        label.textContent = EXCERPT_LABELS[echo.excerpt.kind];
+        const tale = document.createElement('p');
+        tale.className = 'piece-tale';
+        tale.textContent = 'La porte s\u2019ouvre hors du vide — elle ne reviendra pas.';
+        const open = document.createElement('button');
+        open.type = 'button';
+        open.className = 'attach-act';
+        open.textContent = 'Ouvrir la porte';
+        open.onclick = () => {
+          // Outside the void, in the traveller's own browser or app.
+          const tab = window.open(doorUrl(echo.excerpt), '_blank', 'noopener,noreferrer');
+          if (tab === null) {
+            const word = document.createElement('p');
+            word.className = 'piece-word';
+            word.textContent = 'LA PORTE EST FERMÉE.';
+            piece.appendChild(word);
+          }
+        };
+        body.append(label, tale, open);
+        piece.appendChild(body);
+        revealExtra.appendChild(piece);
+      }
+
+      // The clarity: 3 500 ms from the opening of the sheet — the veil
+      // thins as it goes, the door and the fragment come at its end.
+      const veil = revealExtra.querySelector('.veil');
+      if (instant || options.wantsReducedMotion()) {
+        revealExtra.classList.add('is-instant', 'is-clear');
+      } else {
+        const startedAt = performance.now();
+        const unveil = (wallMs) => {
+          const veilLeft = Math.max(0, 1 - (wallMs - startedAt) / CLARITY_MS);
+          if (veil !== null) veil.style.setProperty('--veil', veilLeft.toFixed(3));
+          if (veilLeft > 0) veilFrame = requestAnimationFrame(unveil);
+        };
+        veilFrame = requestAnimationFrame(unveil);
+        timers.set(
+          revealExtra,
+          setTimeout(() => {
+            if (revealExtra.dataset.echo === echo.id) revealExtra.classList.add('is-clear');
+          }, CLARITY_MS),
+        );
+      }
+      showCare(echo);
+    },
+
+    // The door comes back on the ashes (reveal_sheet.dart: it shows at
+    // the reading and at the trace, never at the fate).
+    onRevealCare(callback) {
+      careOpener = callback;
     },
 
     setCountdown(seconds) {
@@ -540,6 +758,10 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
       show(revealReading, false);
       show(revealTrace, false);
       show(revealFate, true);
+      // On the ashes, only the door stays (reveal_sheet.dart).
+      revealExtra.classList.add('is-fate');
+      stopPlayback();
+      show(revealCare, false);
       byId('fate-relaunch').onclick = () => onDecide(true);
       byId('fate-rest').onclick = () => onDecide(false);
       byId('fate-leave').onclick = () => onDecide(null);
@@ -568,6 +790,7 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
       revealText.textContent = 'As-tu été touché ?';
       show(revealFate, false);
       show(revealTrace, true);
+      revealExtra.classList.remove('is-fate');
       traceInput.value = '';
       byId('trace-send').onclick = () => onDecide(traceInput.value.trim());
       byId('trace-skip').onclick = () => onDecide(null);
@@ -588,12 +811,16 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
       show(revealReading, false);
       show(revealFate, false);
       show(revealTrace, false);
+      show(revealExtra, false);
+      show(revealCare, false);
+      stopPlayback();
       revealText.className = tone === 'teal' ? 'is-italic is-teal' : 'is-italic';
       revealText.dataset.instant = 'no';
       return scramble(revealText, text, 'in');
     },
 
     closeReveal(instant) {
+      clearRevealExtra();
       reveal.classList.toggle('is-instant', instant);
       reveal.classList.remove('is-open');
     },
