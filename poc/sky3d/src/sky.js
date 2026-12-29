@@ -416,6 +416,7 @@ export class Sky {
   // The nearest holdable light under a screen point: echoes first, then
   // a poem's stations, then the vestiges. map_screen.dart: the touch
   // target barely grows — 1.35 keeps the comfort, loses the plague.
+  // `reach` comes back with the light: the reticle frames it there.
   pick(screenX, screenY, touchScale) {
     let best = null;
     this.sights.forEach((sight, index) => {
@@ -428,6 +429,7 @@ export class Sky {
           index,
           echo: this.ether.echoes[index],
           distance,
+          reach,
           inRange: sight.reception > 0,
           signalled: this.signalled.has(this.ether.echoes[index].id),
         };
@@ -438,7 +440,7 @@ export class Sky {
       if (!station.onScreen) return;
       const distance = Math.hypot(station.sx - screenX, station.sy - screenY);
       if (distance <= 30 * touchScale && (best === null || distance < best.distance)) {
-        best = { kind: 'artifact', index: station.artifactIndex, station, distance, inRange: true };
+        best = { kind: 'artifact', index: station.artifactIndex, station, distance, reach: 30 * touchScale, inRange: true };
       }
     });
     if (best !== null) return best;
@@ -446,7 +448,7 @@ export class Sky {
       if (!sight.onScreen) return;
       const distance = Math.hypot(sight.sx - screenX, sight.sy - screenY);
       if (distance <= 28 * touchScale && (best === null || distance < best.distance)) {
-        best = { kind: 'vestige', index, distance, inRange: true };
+        best = { kind: 'vestige', index, distance, reach: 28 * touchScale, inRange: true };
       }
     });
     return best;

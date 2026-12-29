@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createAudio } from './audio.js';
 import { createAuthor } from './author.js';
+import { createCursor } from './cursor.js';
 import { buildDemoEther } from './ether.js';
 import { createHud } from './hud.js';
 import { createInput } from './input.js';
@@ -213,6 +214,23 @@ const ritual = createRitual({
 const skymap = createSkyMap({ canvas: hud.mapCanvas(), sky, rig, wantsReducedMotion });
 // The Symphonie Collective: the sky as an instrument, heard in space.
 const symphony = createSymphony({ sky, audio, hud, rig, camera });
+
+// The hand: what the reticle frames — the light under the pointer, its
+// reach and its hue — but only while the page is free to hold it.
+const PICK_SCALE = 0.9; // ritual.js: the touch target's scale
+const cursor = createCursor(document.documentElement, {
+  wantsReducedMotion,
+  probe(x, y) {
+    if (!skyIsFree() || mapVisible || hud.impactOpen) return null;
+    const target = sky.pick(x, y, PICK_SCALE);
+    if (target === null) return null;
+    return {
+      reach: target.reach,
+      inRange: target.inRange,
+      color: target.kind === 'echo' ? target.echo.theme.halo : PALETTE.pureLight,
+    };
+  },
+});
 
 // ── The Seuil, crossed once ──────────────────────────────────────────
 // Three rules, one door: the first gesture also wakes the sound.
@@ -467,6 +485,8 @@ function frame(wallMs) {
   placeCamera(tilt.update(wallMs, view.reducedMotion));
   view.heldId = ritual.heldId;
   view.frozenAt = ritual.frozenAt;
+  // The hold's own ring is the hand: the reticle steps aside.
+  cursor.setHold(ritual.phase === 'holding');
   view.presence = etherPresence({ x: rig.x, y: rig.y });
 
   sky.update(skyNowMs(), wallMs, view);

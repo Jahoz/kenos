@@ -5,8 +5,9 @@
 > portée en **ciel V4** le 2026-12-29 (astres, trou noir, nébuleuse,
 > bloom) et en **Symphonie V4** le même jour (son spatialisé,
 > compositeur à quatre timbres, les autres), puis portant sa **couche
-> statistiques** et ramenée à **la loi du produit** (les corrections de
-> parité) le même jour. Jugement rendu le 29/12 :
+> statistiques**, sa **main** (un réticule dessiné) et ramenée à **la
+> loi du produit** (les corrections de parité) le même jour. Jugement
+> rendu le 29/12 :
 > cette piste devient le client web qui **remplace** l'app Flutter — le
 > plan est dans `docs/PORT_WEB_V4.md`. Dossier `poc/` : le marquage
 > « liberté créatrice » de la charte — lisible et relisible, jamais
@@ -79,6 +80,12 @@ Dedans :
   l'ouvre en lecture (source, note) ;
 - **la CARTE DU CIEL** — le système d'un coup d'œil, l'œil et son champ,
   les trois lois ; y toucher voyage (900 ms, instant en réduction) ;
+- **la main** — sur pointeur fin, un réticule dessiné par la page
+  (`src/cursor.js`) remplace le curseur système : un point sous un
+  anneau qui suit ; il cherche dans le vide, cadre une lumière dans sa
+  teinte (en pointillés si elle est trop loin), devient teal sur une
+  porte, s'efface pendant la tenue ; un champ garde son caret, un écran
+  tactile ne le voit jamais ;
 - **le voyage** — glisser puis inertie, molette ou pince, deux postures
   (oblique, vue du ciel), l'inclinaison à deux doigts ou Maj + glisser,
   la parallaxe d'inclinaison ;
@@ -263,6 +270,32 @@ n'éteint un corps qu'après avoir transmis sa braise ; ici, « Éteindre
 ce corps » demande confirmation (ROSE, la loi le réserve à la
 destruction) puis efface tout — registre, pacte, passage du Seuil — et
 rend le voyageur à la porte.
+
+## La main (29/12/2026)
+
+Le curseur système — une croix de visée, puis une main sur les portes
+— était la chose la moins soignée du POC ; Hugo l'a dit net le 29/12 au
+soir (« améliorer le cursor, pas joli »). Sur un pointeur fin, la page
+dessine désormais le sien (`src/cursor.js`) ; un écran tactile ne le voit
+jamais, et sans le module le curseur système reste.
+
+- **Deux corps** : un point de 3 px qui ne traîne jamais, un anneau qui
+  suit (28 % du chemin par image ; sous « réduire les animations », il
+  se pose d'un bloc).
+- **Dans le vide** : un anneau de 26 px, pâle. **Pressé sur le vide** :
+  34 px, plus pâle encore — l'œil s'ouvre pour voyager.
+- **Sur une lumière** : l'anneau prend la portée exacte de l'étoile
+  (`reach`, rendu par `sky.pick`) et sa teinte ; en pointillés si elle
+  est trop loin pour être tenue.
+- **Sur une porte** : 16 px, teal, le point teal. Une porte fermée
+  (page vide du Miroir, cadence) reste dans l'état du vide.
+- **Pendant la tenue** : il s'efface — l'anneau de la tenue est la main.
+- **Dans un champ** : il s'efface, le caret reste.
+
+Le même jour, le mobilier du ciel (HUD, portes, nœud d'origine, conseil)
+attend dans le noir pendant le Seuil et l'Aube, et la légende de la
+CARTE DU CIEL se tient à droite du hublot, au-dessus du nœud d'origine —
+elle s'empilait dessus, et sur le conseil.
 
 ## Lois
 
@@ -563,6 +596,26 @@ millisecondes entières, comme `Date.now()` avant elle.
 
 Non vérifié : un vrai doigt sur un vrai téléphone pour la tenue, et
 l'oreille.
+
+### La main — vérifiée le 29/12, même navigateur
+
+- **Les états, lus au DOM** (`#cursor`) : vide → `is-void`, 26 px ;
+  pressé sur le vide → `is-drag`, 34 px ; sur une étoile à portée →
+  `is-star`, anneau de 43,6 px pour une portée de 19,8, la teinte du
+  halo de l'écho ; sur une étoile hors de portée → `is-far`, pointillés ;
+  sur la porte du Seuil et sur une porte du HUD → `is-act` ; sur la page
+  vide du Miroir (porte fermée) → l'état du vide ; dans le champ du
+  Miroir → `is-text`, opacité 0 et `cursor: text` rendu.
+- **La tenue** : souris réelle posée sur l'étoile → `is-star` ; appui →
+  `is-hold`, opacité 0 ; la lecture s'ouvre (`readCount` 1).
+- **Le mobilier** : au Seuil (`is-seuil`) et à l'Aube (`is-aube`), HUD,
+  portes, nœud et conseil à 0 ; entré, tous à 1.
+- **La CARTE** : `is-map`, le conseil à 0 ; la légende (256 → 576 px)
+  ne chevauche ni le hublot ni le nœud d'origine.
+- 56 à 60 fps, aucune erreur console.
+
+Non vérifié : le ressenti du retard de l'anneau à la main (mesuré, pas
+éprouvé), un vrai téléphone à pointeur fin hybride.
 
 ## Les quatre questions — protocole de jugement
 

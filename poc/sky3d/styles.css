@@ -166,6 +166,26 @@ body.is-whispering #labels {
   opacity: 0;
 }
 
+/* While the Seuil stands or the Aube speaks, the sky's furniture waits
+   in the dark — it comes in with the traveller (hud.js). */
+#hud,
+#gates,
+#origin {
+  transition: opacity 900ms ease;
+}
+
+body.is-seuil #hud,
+body.is-seuil #gates,
+body.is-seuil #origin,
+body.is-seuil #hint,
+body.is-aube #hud,
+body.is-aube #gates,
+body.is-aube #origin,
+body.is-aube #hint,
+body.is-map #hint {
+  opacity: 0;
+}
+
 /* The Symphonie: the desk at the foot of the sky — the last notes as
    glyphs, so the conversation reads without ears. */
 #symphony {
@@ -281,7 +301,7 @@ body.is-symphony #hint {
 /* The CARTE DU CIEL: the system at a glance, the eye and its field. */
 #skymap {
   position: fixed;
-  bottom: 96px;
+  bottom: 108px;
   left: 20px;
   z-index: 3;
   width: 220px;
@@ -294,12 +314,14 @@ body.is-symphony #hint {
   -webkit-backdrop-filter: blur(10px);
 }
 
+/* The legend stands at the map's foot, on its right — the corner below
+   stays the origin node's. */
 #skymap-legend {
   position: fixed;
-  bottom: 24px;
-  left: 20px;
+  bottom: 116px;
+  left: 256px;
   z-index: 3;
-  width: 340px;
+  width: 320px;
   margin: 0;
   font-size: 8px;
   letter-spacing: 2px;
@@ -529,7 +551,7 @@ body.is-symphony #hint {
 }
 
 .quiet.small {
-  font-size: 8px;
+  font-size: 9px;
 }
 
 /* The fate's rail (reveal_sheet.dart, _SlingRail): the phoenix outlined,
@@ -1294,7 +1316,90 @@ body.is-impact #hint {
 }
 
 /* The platform flag: decorative transitions die, the reading window stays. */
+/* The hand (src/cursor.js): on a fine pointer the page draws its own —
+   a point that never lags under a ring that follows. It frames a light
+   in its hue (dashed when the light is too far), turns teal over a
+   door, opens when the void is pressed, steps aside during the hold.
+   A text field keeps its caret. Without the module the system stays. */
+@media (pointer: fine) {
+  html.has-cursor,
+  html.has-cursor * {
+    cursor: none !important;
+  }
+
+  html.has-cursor textarea,
+  html.has-cursor input {
+    cursor: text !important;
+  }
+}
+
+#cursor {
+  --ring-size: 26px;
+  --ring-hue: rgba(244, 244, 246, 0.42);
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 50;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease;
+}
+
+#cursor.is-on {
+  opacity: 1;
+}
+
+#cursor.is-hold,
+#cursor.is-text {
+  opacity: 0;
+}
+
+.cursor-dot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px 0 0 -1.5px;
+  border-radius: 50%;
+  background: rgba(244, 244, 246, 0.92);
+  will-change: transform;
+}
+
+.cursor-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: var(--ring-size);
+  height: var(--ring-size);
+  margin: calc(var(--ring-size) / -2) 0 0 calc(var(--ring-size) / -2);
+  border: 1px solid var(--ring-hue);
+  border-radius: 50%;
+  transition: width 240ms ease, height 240ms ease, margin 240ms ease, border-color 240ms ease, background-color 200ms ease;
+  will-change: transform;
+}
+
+#cursor.is-far .cursor-ring {
+  border-style: dashed;
+}
+
+#cursor.is-act .cursor-ring {
+  background: rgba(20, 184, 166, 0.14);
+}
+
+#cursor.is-act .cursor-dot {
+  background: var(--teal);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  #cursor,
+  #cursor .cursor-ring,
+  #hud,
+  #gates,
+  #origin,
   .body-label,
   #hint,
   #machine-whisper,

@@ -82,6 +82,10 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
 
   ringArc.style.strokeDasharray = `${RING_LENGTH}`;
 
+  // While the Seuil stands, the sky's furniture waits in the dark; it
+  // comes with the crossing (skipSeuil and closeSeuil let it in).
+  root.classList.add('is-seuil');
+
   // The seal's state, between the page and the cadence (SealEcho.canSend):
   // an empty page seals nothing — the door stays shut and dimmed, it
   // never scolds.
@@ -314,12 +318,14 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
 
     closeSeuil() {
       seuil.classList.add('is-crossed');
+      root.classList.remove('is-seuil');
     },
 
     // The Seuil shows once (kenos.onboarded): a traveller who crossed it
     // lands on the sky, without a flash of the door.
     skipSeuil() {
       seuil.classList.add('is-instant', 'is-crossed');
+      root.classList.remove('is-seuil');
     },
 
     // ── The origin node ──────────────────────────────────────────────
@@ -431,6 +437,8 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
           aube.hidden = true;
           aube.onpointerdown = null;
           aubeEnter.onclick = null;
+          // The furniture comes back with the traveller.
+          root.classList.remove('is-aube');
           resolve();
         };
         aubeLines.replaceChildren();
@@ -442,6 +450,8 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
         aubeEnter.onclick = close;
         // News may be dismissed at a touch; the accord may not.
         aube.onpointerdown = pactPending ? null : close;
+        // The sky's furniture waits while the Aube speaks.
+        root.classList.add('is-aube');
         aube.hidden = false;
         // The lines emerge one after the other, like decryption.
         lines.forEach((line, index) => {
@@ -625,6 +635,7 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
     setMapVisible(visible) {
       skymap.hidden = !visible;
       skymapLegend.hidden = !visible;
+      root.classList.toggle('is-map', visible);
     },
 
     mapCanvas() {

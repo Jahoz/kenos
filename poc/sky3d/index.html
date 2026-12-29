@@ -20,6 +20,12 @@
   <canvas id="sky" aria-label="Le ciel KENOS en trois dimensions"></canvas>
   <div id="labels" aria-hidden="true"></div>
 
+  <!-- The hand: what the page draws in place of the system pointer. -->
+  <div id="cursor" aria-hidden="true">
+    <span class="cursor-ring"></span>
+    <span class="cursor-dot"></span>
+  </div>
+
   <svg id="hold-ring" viewBox="0 0 100 100" aria-hidden="true">
     <circle class="track" cx="50" cy="50" r="44"></circle>
     <circle id="hold-arc" cx="50" cy="50" r="44"></circle>
