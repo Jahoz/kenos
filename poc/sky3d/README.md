@@ -78,8 +78,8 @@ Dedans :
   a voyagé reste « SIGNAL BROUILLÉ… » 3 500 ms, puis : l'image voilée
   (flou qui s'amincit, champ de points), le fragment sonore (« Écouter
   le fragment »), la porte (« OUVRIR LA PORTE », hors du vide) ; si les
-  mots portent un thème, « SI CES MOTS PÈSENT — UN SOUTIEN EXISTE »
-  retient la fenêtre le temps d'écouter ; « Signaler », discret sous la
+  mots portent un thème, « AVANT QUE ÇA DÉRIVE » retient la fenêtre le
+  temps d'écouter ; « Signaler », discret sous la
   lecture, demande son motif (voir la modération) → brûlis 10 s,
   dissolution,
   cicatrice → « L'ÉCHO S'EST DISSOUS. / son destin t'appartient » →
@@ -364,9 +364,8 @@ média et la porte s'excluent. L'auteur réécoute (ÉCOUTER / ARRÊTER).
 FRAGMENT), la porte (`OUVRIR LA PORTE`, hors du vide, jamais l'URL
 affichée ; « LA PORTE EST FERMÉE. » si le navigateur la retient). La
 porte revient à la phase trace, jamais au destin. Si les mots portent un
-thème, la ligne « SI CES MOTS PÈSENT — UN SOUTIEN EXISTE » ouvre les
-cinq lignes derrière une seule porte, REVENIR AU VIDE, et la fenêtre de
-lecture attend.
+thème, « AVANT QUE ÇA DÉRIVE » ouvre les cinq lignes derrière une seule
+porte, REVENIR AU VIDE, et la fenêtre de lecture attend.
 
 Deux défauts du produit que le port ne copie pas : le voile devient
 instantané sous « réduire les animations » (il l'ignorait), et le
@@ -546,9 +545,10 @@ le soin, l'anonymat, le signalement : une seule scène), `src/report.js`
   backend, rien ne le déclenche. La modération de la V3.15 (Mistral,
   depuis le client) n'existe plus.
 
-Une divergence, à trancher : le dialogue du lecteur prend pour titre la
-ligne de sa porte (« SI CES MOTS PÈSENT — UN SOUTIEN EXISTE ») ; le
-produit y répète « AVANT QUE ÇA DÉRIVE ».
+Le dialogue du lecteur porte le titre du produit, « AVANT QUE ÇA DÉRIVE »
+— tranché le 29/12 au soir pour la parité : `care_moment.dart` n'en a
+qu'un, pour l'auteur comme pour le lecteur. La porte, elle, garde sa
+ligne (« Si ces mots pèsent — un soutien existe »).
 
 ## La parité du ciel — quatrième passe (29/12/2026)
 
@@ -1088,7 +1088,9 @@ tenue).
 - **La porte de l'auteur, par le vrai chemin** : cinq lancements à la
   cadence de 20 s ; le cinquième reçoit la ligne lourde — la feuille du
   signal montre « Si ces mots pèsent — un soutien existe » ; la porte
-  ouvre « SI CES MOTS PÈSENT — UN SOUTIEN EXISTE », les cinq lignes, une
+  ouvre le moment de soin (titre d'alors : « SI CES MOTS PÈSENT — UN
+  SOUTIEN EXISTE » ; depuis le soir du 29/12 : « AVANT QUE ÇA DÉRIVE »,
+  comme le produit), les cinq lignes, une
   seule porte, « Revenir au vide » ; la feuille du signal reste. Le
   premier lancement, trace légère : pas de porte.
 - **Signaler l'écho** : sous la lecture, « Signaler » → « SIGNALER

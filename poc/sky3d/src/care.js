@@ -83,7 +83,8 @@ export const CARE_MOMENT = Object.freeze({
   title: 'AVANT QUE ÇA DÉRIVE',
   authorBody: 'Ce que tu écris semble porter une vraie douleur.\n\nTu n\'es pas obligé·e de la porter seul·e — ces lignes écoutent :',
   lineBody: 'Cette ligne semble porter une vraie douleur.\n\nTu n\'es pas obligé·e de la porter seul·e — ces lignes écoutent :',
-  readerTitle: 'SI CES MOTS PÈSENT — UN SOUTIEN EXISTE',
+  // care_moment.dart: one title for the author's moment and the reader's.
+  readerTitle: 'AVANT QUE ÇA DÉRIVE',
   readerBody: 'Ce que tu viens de recevoir peut peser lourd.\n\nSi ces mots résonnent, tu n\'es pas obligé·e de les porter seul·e — ces lignes écoutent :',
 });
 
