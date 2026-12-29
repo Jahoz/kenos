@@ -12,6 +12,7 @@ import { createHud } from './hud.js';
 import { createInput } from './input.js';
 import { makeDemoAudio, makeDemoImage } from './media.js';
 import { createMirrorSide } from './mirror.js';
+import { PLAQUE_WORDS, orbitLine } from './plaque.js';
 import { createPost } from './post.js';
 import { createReportLedger } from './report.js';
 import { createRitual } from './ritual.js';
@@ -22,7 +23,7 @@ import { TravelRig, BASE_DISTANCE, MAX_ZOOM, MIN_ZOOM, degToRad } from './rig.js
 import { Sky } from './sky.js';
 import { createSkyMap } from './skymap.js';
 import { createTilt } from './tilt.js';
-import { PALETTE, STANCE } from './tokens.js';
+import { PALETTE, BODIES, STANCE } from './tokens.js';
 import { TERRITORIES, TAU, StableRandom, clamp, displayScale, droneFactor, echoPosition, etherPresence, parallaxCalm, planetPosition } from './laws.js';
 
 // Proof-of-concept switches, for the judgment only:
@@ -61,7 +62,7 @@ const GATE_PIN_RELEASE = 0.02;
 // than the eye travels.
 const HUD_CADENCE_MS = 250;
 // The ritual's phases that open a sheet at the foot of the sky.
-const SHEET_PHASES = new Set(['reading', 'fate', 'trace', 'sent', 'reception', 'lecture']);
+const SHEET_PHASES = new Set(['reading', 'fate', 'trace', 'sent', 'reception', 'lecture', 'plaque']);
 
 const canvas = document.getElementById('sky');
 const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -280,6 +281,41 @@ const ritual = createRitual({
   onTrace: () => ledger.recordTraceLeft(),
   // A tap on a ring of the Exquisite Corpse opens it.
   onConstellation: (ring) => corpse.touch(ring),
+  // The plaque of a world (celestial_plaque.dart): its words; for an
+  // anchor, what orbits it — the loaded echoes of its intention, never
+  // one's own — and VOYAGER VERS, which closes first, then carries the
+  // eye to where the world stands.
+  onPlaque: (sight) => {
+    const words = PLAQUE_WORDS[sight.name];
+    if (words === undefined) {
+      ritual.closePlaque();
+      return;
+    }
+    const index = BODIES.findIndex((body) => body.name === sight.name);
+    let anchor = null;
+    if (index >= 0) {
+      const body = BODIES[index];
+      let orbiting = 0;
+      for (const echo of ether.echoes) {
+        if (!echo.isMine && echo.theme.planetIndex === index) orbiting += 1;
+      }
+      anchor = {
+        intention: body.intention,
+        color: `color-mix(in srgb, ${body.theme.core} 85%, transparent)`,
+        orbitText: orbitLine(body.intention, orbiting),
+      };
+    }
+    hud.openPlaque({
+      title: words.title,
+      kind: words.kind,
+      poem: words.poem,
+      anchor,
+      onTravel: () => {
+        ritual.closePlaque();
+        if (anchor !== null) rig.travelTo(sight.x, sight.y, !wantsReducedMotion());
+      },
+    });
+  },
   // SIGNALER: the demo ether keeps one report per hand and per echo
   // (LocalEchoRepository, `_reported`).
   onReport: (echo) => reports.file(echo.id),
@@ -484,6 +520,7 @@ window.addEventListener('keydown', (event) => {
   else if (corpse.escape()) {
     // The ring's sheet closed — a song in the air with it.
   } else if (ritual.phase === 'lecture') ritual.closeLecture();
+  else if (ritual.phase === 'plaque') ritual.closePlaque();
   else if (ritual.phase === 'reception') ritual.closeReception();
   else if (mapVisible) setMapVisible(false);
   else if (hud.impactOpen) hud.closeImpact();

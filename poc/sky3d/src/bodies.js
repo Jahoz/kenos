@@ -118,7 +118,7 @@ function stepForArc(positionAt, index, arc) {
   return speed > 1e-9 ? Math.min(arc / speed, 3.6e6) : 0;
 }
 
-function makeWorld({ name, radius, color, halo, seed, positionAt, index, arc }) {
+function makeWorld({ name, family, radius, color, halo, seed, positionAt, index, arc }) {
   const material = new THREE.ShaderMaterial({
     uniforms: {
       uColor: { value: new THREE.Color(color) },
@@ -144,7 +144,9 @@ function makeWorld({ name, radius, color, halo, seed, positionAt, index, arc }) 
     radius,
     wakeStepMs: stepForArc(positionAt, index, arc),
     spin: 0.000012 + 0.00001 * ((seed * 7.13) % 1),
-    sight: { name, onScreen: false, sx: 0, sy: 0 },
+    family,
+    // The tap's reach and the place, written each frame (update).
+    sight: { name, family, onScreen: false, sx: 0, sy: 0, reach: 0, disc: 0, x: 0.5, y: 0.5 },
   };
 }
 
@@ -165,14 +167,16 @@ export function createBodies() {
         color: new THREE.Color(core),
         halo: new THREE.Color(halo),
         index,
+        family: 'planet',
         positionAt: planetPosition,
         radius: WORLD_RADIUS.planet,
-        sight: { name: body.name, onScreen: false, sx: 0, sy: 0 },
+        sight: { name: body.name, family: 'planet', onScreen: false, sx: 0, sy: 0, reach: 0, disc: 0, x: 0.5, y: 0.5 },
       });
       return;
     }
     const world = makeWorld({
       name: body.name,
+      family: 'planet',
       radius: WORLD_RADIUS.planet,
       color: core,
       halo,
@@ -223,6 +227,7 @@ export function createBodies() {
   WANDERERS.forEach((name, index) => {
     const world = makeWorld({
       name,
+      family: 'wanderer',
       radius: WORLD_RADIUS.wanderer,
       color: 0xaeb6c9,
       halo: 0x8f9bb8,
@@ -259,9 +264,12 @@ export function createBodies() {
           // Pointed, never blinding: the heart and its spikes, a breath
           // of light around. The flare grows slower than a world would.
           const flare = (14 + r) * ctx.dScale;
+          world.sight.disc = flare;
           glow.push(x, 0, z, flare, world.color, 0.95 * pulse, SHAPE.beacon);
           glow.push(x, 0, z, flare * 1.8, world.halo, 0.045, SHAPE.soft);
         } else {
+          // The disc as the eye sees it: a tap there is a tap on the world.
+          world.sight.disc = r;
           world.mesh.position.set(x, 0, z);
           world.mesh.rotation.y = nowMs * world.spin;
           light.set(beaconHome.x - x, LIGHT_LIFT, beaconHome.z - z).normalize();
@@ -280,6 +288,12 @@ export function createBodies() {
           }
         }
         toScreen(x, 0, z, ctx.camera, ctx.width, ctx.height, world.sight);
+        // The tap's reach (map_screen.dart, _onVoidTap; system_painter):
+        // a world × 1.4 and never under 44 px, a wanderer × 2.2 and
+        // never under 40 — and the place, for the plaque's link.
+        world.sight.reach = world.family === 'planet' ? Math.max(r * 1.4, 44) : Math.max(r * 2.2, 40);
+        world.sight.x = p.x;
+        world.sight.y = p.y;
       }
     },
   };

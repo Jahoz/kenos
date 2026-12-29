@@ -62,6 +62,8 @@ export function createRitual({
   onReport,
   // A vestige opened is a vestige read: the inventory stops counting it.
   onVestigeRead,
+  // A tap on a world opens its plaque.
+  onPlaque,
   guards,
   vibrate,
 }) {
@@ -315,6 +317,30 @@ export function createRitual({
     verdictTimer = setTimeout(closeReveal, holdMs);
   }
 
+  // A tap on a world opens its plaque (map_screen.dart, _onVoidTap):
+  // the wanderers are asked first, then the three anchors — the first
+  // one that holds the point. On the disc itself (`discOnly`), or
+  // within the tap's reach around it.
+  function bodyAt(x, y, discOnly) {
+    const scale = touchScale();
+    for (const family of ['wanderer', 'planet']) {
+      for (const sight of sky.bodySights) {
+        if (sight.family !== family || !sight.onScreen) continue;
+        const reach = (discOnly ? sight.disc : sight.reach) * scale;
+        if (reach > 0 && Math.hypot(x - sight.sx, y - sight.sy) <= reach) return sight;
+      }
+    }
+    return null;
+  }
+
+  // Each tap opens it; nothing is remembered.
+  function openPlaque(sight) {
+    if (sight === null || onPlaque === undefined) return;
+    phase = 'plaque';
+    vibrate(20);
+    onPlaque(sight);
+  }
+
   function closeReveal() {
     clearTimeout(verdictTimer);
     slinging = false;
@@ -411,8 +437,17 @@ export function createRitual({
     // it is read.
     tap(x, y) {
       if (phase !== 'idle') return;
+      // A world's disc wins over whatever drifts behind it.
+      const world = bodyAt(x, y, true);
+      if (world !== null) {
+        openPlaque(world);
+        return;
+      }
       const target = sky.pick(x, y, touchScale());
-      if (target === null) return;
+      if (target === null) {
+        openPlaque(bodyAt(x, y, false));
+        return;
+      }
       if (target.kind === 'constellation') {
         if (onConstellation !== undefined) onConstellation(target.ring);
         return;
@@ -426,6 +461,13 @@ export function createRitual({
     closeLecture() {
       if (phase !== 'lecture') return;
       hud.closeLecture();
+      phase = 'idle';
+    },
+
+    // The plaque of a world goes — by its own door, or Échap.
+    closePlaque() {
+      if (phase !== 'plaque') return;
+      hud.closePlaque();
       phase = 'idle';
     },
 

@@ -1,6 +1,7 @@
 import { CARE_MOMENT, careThemes } from './care.js';
 import { EXCERPT_LABELS, doorUrl } from './excerpt.js';
 import { MEDIA_WORDS, playDataUrl, stopPlayback } from './media.js';
+import { PLAQUE_LINES } from './plaque.js';
 import { DURATIONS, THEMES } from './tokens.js';
 import { resonanceMessage } from './stats.js';
 
@@ -63,6 +64,15 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
   const revealReport = byId('reveal-report');
   const traceInput = byId('trace-input');
   const lecture = byId('lecture');
+  const plaque = byId('plaque');
+  const plaqueKind = byId('plaque-kind');
+  const plaqueName = byId('plaque-name');
+  const plaquePoem = byId('plaque-poem');
+  const plaqueOrbit = byId('plaque-orbit');
+  const plaqueIntention = byId('plaque-intention');
+  const plaqueOrbitText = byId('plaque-orbit-text');
+  const plaqueIdle = byId('plaque-idle');
+  const plaqueTravel = byId('plaque-travel');
   const reception = byId('reception');
   const receptionCare = byId('reception-care');
   const mirror = byId('mirror');
@@ -890,6 +900,31 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
 
     closeLecture() {
       lecture.classList.remove('is-open');
+    },
+
+    // ── The plaque of a world (celestial_plaque.dart) ────────────────
+    // Nature, name, two lines — and, for an anchor, what orbits it and
+    // the way there; for a wanderer, that nothing orbits it yet. The
+    // place's shareable link is not ported: the POC reads none.
+    openPlaque({ title, kind, poem, anchor, onTravel }) {
+      plaqueKind.textContent = kind;
+      plaqueName.textContent = title;
+      plaquePoem.textContent = poem;
+      const hasAnchor = anchor !== null;
+      plaqueOrbit.hidden = !hasAnchor;
+      plaqueIdle.hidden = hasAnchor;
+      if (hasAnchor) {
+        plaqueIntention.textContent = `INTENTION — ${anchor.intention}`;
+        plaqueIntention.style.color = anchor.color;
+        plaqueOrbitText.textContent = anchor.orbitText;
+      }
+      plaqueTravel.textContent = hasAnchor ? PLAQUE_LINES.travel : PLAQUE_LINES.back;
+      plaqueTravel.onclick = onTravel;
+      plaque.classList.add('is-open');
+    },
+
+    closePlaque() {
+      plaque.classList.remove('is-open');
     },
 
     // ── The signal ───────────────────────────────────────────────────

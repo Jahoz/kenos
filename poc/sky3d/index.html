@@ -127,6 +127,23 @@
     </div>
   </section>
 
+  <!-- The plaque of a world (celestial_plaque.dart): its nature, its
+       name, two lines — and, for an anchor, what orbits it and the way
+       there. -->
+  <section id="plaque" class="sheet" role="dialog" aria-labelledby="plaque-name">
+    <div id="plaque-kind"></div>
+    <h2 id="plaque-name"></h2>
+    <p id="plaque-poem"></p>
+    <div id="plaque-orbit">
+      <div id="plaque-intention"></div>
+      <p id="plaque-orbit-text"></p>
+    </div>
+    <div id="plaque-idle" hidden>RIEN N'ORBITE ICI — PAS ENCORE.</div>
+    <div class="sling">
+      <button type="button" id="plaque-travel" class="door"></button>
+    </div>
+  </section>
+
   <!-- The signal: two ways out (reception_sheet.dart) — BRÛLER, or PLUS
        TARD: the star keeps pulsing. -->
   <section id="reception" class="sheet" role="dialog">

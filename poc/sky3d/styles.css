@@ -938,6 +938,68 @@ body.is-symphony #hint {
   color: rgba(244, 244, 246, 0.5) !important;
 }
 
+/* The plaque of a world (celestial_plaque.dart): centred, 460 at the
+   most — a nature, a name, two lines, the orbit's sentence. */
+#plaque {
+  width: min(460px, calc(100vw - 32px));
+  text-align: center;
+}
+
+#plaque-kind {
+  font-size: 8.5px;
+  letter-spacing: 3px;
+  color: rgba(34, 211, 238, 0.6);
+}
+
+#plaque-name {
+  margin: 10px 0 0;
+  font-family: var(--serif);
+  font-size: 34px;
+  font-weight: 400;
+  letter-spacing: 2px;
+  color: rgba(244, 244, 246, 0.95);
+}
+
+#plaque-poem {
+  margin: 18px 0 0;
+  font-family: var(--serif);
+  font-size: 16.5px;
+  font-style: italic;
+  line-height: 1.75;
+  white-space: pre-line;
+  color: rgba(244, 244, 246, 0.6);
+}
+
+#plaque-intention {
+  margin-top: 30px;
+  font-size: 9px;
+  letter-spacing: 3px;
+}
+
+#plaque-orbit-text {
+  margin: 8px 0 0;
+  font-size: 9.5px;
+  letter-spacing: 1px;
+  line-height: 1.9;
+  white-space: pre-line;
+  color: rgba(244, 244, 246, 0.5);
+}
+
+#plaque-idle {
+  margin-top: 30px;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: rgba(244, 244, 246, 0.4);
+}
+
+#plaque .sling {
+  margin-top: 30px;
+}
+
+#plaque-travel {
+  min-width: 220px;
+}
+
 /* The signal: two doors of its own (BRÛLER, PLUS TARD) — the sheet
    itself is not one. */
 #reception .foot {
