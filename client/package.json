@@ -19,6 +19,7 @@
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm vite build && pnpm budget"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "three": "0.188.0"
   },
   "devDependencies": {

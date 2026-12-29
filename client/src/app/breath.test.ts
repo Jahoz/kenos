@@ -7,7 +7,7 @@ import { echoPosition, planetPosition } from '../sky/laws';
 
 describe('the breath is a clock face', () => {
   it('12 up, 3 right, clockwise — the Dart probe’s twelve directions', () => {
-    const asked = [
+    const asked: readonly (readonly [number, number])[] = [
       [0, -1],
       [1, 0],
       [0, 1],
