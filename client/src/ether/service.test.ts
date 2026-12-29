@@ -16,8 +16,13 @@ describe('which ether', () => {
   it('the demo opens its sky, sealed, and carries no text', async () => {
     const booted = await bootEther(null, { latencyMs: 0 });
     expect(booted.mode).toBe('demo');
+    if (booted.mode !== 'demo') throw new Error('The demo was asked for.');
+    expect(booted.sky.echoes).toHaveLength(120);
+    // What the ether returns is sector-culled — a galaxy, never a feed:
+    // the count depends on where the lights drift, the seal does not.
     const sky = await booted.repository.fetchStarMapInSector(-0.6, -0.6, 1.6, 1.6);
-    expect(sky).toHaveLength(120);
+    expect(sky.length).toBeGreaterThan(0);
+    expect(sky.length).toBeLessThanOrEqual(booted.sky.echoes.length);
     expect(sky.every((echo) => echo.text === null)).toBe(true);
   });
 });

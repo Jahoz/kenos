@@ -209,12 +209,19 @@ export function bearing(skyX: number, skyY: number, earX: number, earY: number):
   return `AU ${CLOCK[sector]}`;
 }
 
-export function createSymphony({ sky, audio, hud, rig, camera }: {
+// The hand's haptic vocabulary — the page carries the device's hand and
+// the rule of calm (haptics.ts owns the pulse).
+interface SymphonyHand {
+  pulse(name: 'waveEmit'): void;
+}
+
+export function createSymphony({ sky, audio, hud, rig, camera, pulse }: {
   sky: SymphonySky;
   audio: AudioEngine;
   hud: SymphonyHud;
   rig: SymphonyRig;
   camera: THREE.Camera;
+  pulse?: SymphonyHand['pulse'] | undefined;
 }): Symphony {
   let open = false;
   const waves: Wave[] = [];
@@ -273,6 +280,10 @@ export function createSymphony({ sky, audio, hud, rig, camera }: {
     nextId += 1;
     waves.push(wave);
     sky.emitWave(wave);
+    // A wave is born — one's own under the finger, or a stranger's
+    // arriving: the device feels it (frequencies_screen.dart, _emit and
+    // _soundIncoming).
+    pulse?.('waveEmit');
     return wave;
   }
 

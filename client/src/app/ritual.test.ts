@@ -1,0 +1,354 @@
+// The reading ritual against the product's own law (mindful_hold_star.dart,
+// reveal_sheet.dart, map_controller.dart): the hold charges to the ether,
+// only the single winner reads, whoever came second sees the fall; the
+// phoenix relaunches from where it was intercepted; the trace waits for
+// the ether's word, and a refusal closes without guilt.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { VerdictOptions } from './hud';
+import type { KenosPulse } from './haptics';
+import { createRitual, type Ritual, type RitualHud, type RitualPick, type RitualSky } from './ritual';
+import type { Guards } from '../guards/guards';
+import type { Echo } from '../ether/echo';
+import type { ConsumedEcho, EtherRepository, Reception, ReboundInput, SendEchoInput } from '../ether/repository';
+import { EtherError, ETHER_VOICES } from '../ether/wire';
+import { TravelRig } from '../sky/rig';
+import { DURATIONS, THEMES } from '../sky/tokens';
+
+const START = 1_798_459_200_000;
+
+const echo: Echo = {
+  id: 'e-1',
+  text: null,
+  theme: THEMES.TEAL,
+  createdAt: START - 3_600_000,
+  coordX: 0.5,
+  coordY: 0.5,
+  coordZ: 0.4,
+  momentum: 2,
+  parentId: null,
+  isMine: false,
+  excerpt: null,
+  origin: '',
+  media: null,
+};
+
+const consumed: ConsumedEcho = { text: 'Une confidence.', media: null, excerpt: null, momentum: 2, origin: 'Lille' };
+
+// The ether, as fakes: every ask recorded, every answer decided by the test.
+function fakeEther() {
+  const consumeEcho = vi.fn<EtherRepository['consumeEcho']>(async () => consumed);
+  const reboundEcho = vi.fn<EtherRepository['reboundEcho']>(async (input: ReboundInput): Promise<Echo> => ({
+    ...echo,
+    id: 'e-2',
+    text: null,
+    isMine: true,
+    momentum: input.parentMomentum + 1,
+  }));
+  const leaveTrace = vi.fn<EtherRepository['leaveTrace']>(async () => true);
+  const reportEcho = vi.fn<EtherRepository['reportEcho']>(async () => true);
+  const sendEcho = vi.fn<EtherRepository['sendEcho']>(async (input: SendEchoInput): Promise<Echo> => ({ ...echo, id: 'e-9', isMine: true, coordX: input.coordX, coordY: input.coordY }));
+  const ether: EtherRepository = {
+    ensureSession: async () => {},
+    fetchStarMapInSector: async () => [],
+    consumeEcho,
+    sendEcho,
+    reboundEcho,
+    leaveTrace,
+    reportEcho,
+    fetchReceptions: async (): Promise<Reception[]> => [],
+    burnReception: async () => {},
+  };
+  return { ether, consumeEcho, reboundEcho, leaveTrace, reportEcho };
+}
+
+// The sky, as the ritual reads it: one star in reach, under the pointer.
+function fakeSky(target: Echo) {
+  const consumedIds: string[] = [];
+  const fed: { rising: boolean }[] = [];
+  const pick: RitualPick = { kind: 'echo', index: 0, echo: target, inRange: true, signalled: target.isMine };
+  const sky: RitualSky = {
+    sights: [{ alive: true, onScreen: true, sx: 400, sy: 300, radiusPx: 8, world: { x: 0, y: 0.1, z: 0 } }],
+    vestigeSights: [],
+    bodySights: [],
+    ether: { echoes: [target], vestiges: [], artifacts: [] },
+    pick: () => pick,
+    consume: (id) => void consumedIds.push(id),
+    scar: () => {},
+    dissolve: () => {},
+    feedHole: (_origin, _color, _wallMs, rising = false) => void fed.push({ rising }),
+  };
+  return { sky, consumedIds, fed };
+}
+
+// The HUD, as a stage: what it was told, and the two questions it asks.
+function fakeHud() {
+  const whispers: string[] = [];
+  const verdicts: VerdictOptions[] = [];
+  const metas: string[] = [];
+  const revealed: { text: string; attachments: unknown }[] = [];
+  let fate: ((verdict: boolean | null) => void) | null = null;
+  let trace: ((text: string | null) => void) | null = null;
+  const closeReveal = vi.fn<RitualHud['closeReveal']>();
+  const hud: RitualHud = {
+    openLecture: () => {},
+    openReveal: ({ meta }) => void metas.push(meta),
+    revealText: (text) => void revealed.push({ text, attachments: null }),
+    revealAttachments: (echo) => void revealed.push({ text: '', attachments: echo }),
+    showFate: ({ onDecide }) => void (fate = onDecide),
+    showTrace: ({ onDecide }) => void (trace = onDecide),
+    showVerdict: (spec) => void verdicts.push(spec),
+    machineWhisper: (text) => void whispers.push(text),
+    holdRing: () => {},
+    setCountdown: () => {},
+    hideFate: () => {},
+    hideTrace: () => {},
+    closeReveal,
+    closeLecture: () => {},
+    closePlaque: () => {},
+    closeReception: () => {},
+  };
+  return {
+    hud,
+    whispers,
+    verdicts,
+    metas,
+    revealed,
+    closeReveal,
+    decideFate: (verdict: boolean | null): void => fate?.(verdict),
+    decideTrace: (text: string | null): void => trace?.(text),
+  };
+}
+
+const guards: Guards = { open: false, takeBack: vi.fn(), confirm: vi.fn(), choose: vi.fn() };
+
+function rigged(target: Echo, ether: EtherRepository, reduced = false) {
+  const sky = fakeSky(target);
+  const stage = fakeHud();
+  const onForget = vi.fn<(id: string) => void>();
+  const onRebound = vi.fn<(echo: Echo) => boolean>(() => true);
+  const onRead = vi.fn<() => void>();
+  const onTrace = vi.fn<() => void>();
+  const onViewSignal = vi.fn(() => true);
+  const pulse = vi.fn<(name: KenosPulse) => void>();
+  const rig = new TravelRig();
+  rig.x = 0.2;
+  rig.y = 0.5;
+  const ritual = createRitual({
+    sky: sky.sky,
+    hud: stage.hud,
+    audio: { bell: vi.fn(), setDronePitch: vi.fn() },
+    ether,
+    rig,
+    wantsReducedMotion: () => reduced,
+    skyNowMs: () => START,
+    onRebound,
+    onViewSignal,
+    onForget,
+    onRead,
+    onTrace,
+    guards,
+    pulse,
+  });
+  return { ritual, ...sky, stage, onForget, onRebound, onRead, onTrace, onViewSignal, pulse };
+}
+
+// The ether's answer lands a few microtasks later.
+async function settled(): Promise<void> {
+  for (let turn = 0; turn < 6; turn += 1) await Promise.resolve();
+}
+
+// The finger lands on the star, and holds it to the end.
+async function held(ritual: Ritual): Promise<void> {
+  expect(ritual.holdStart(400, 300)).toBe(true);
+  expect(ritual.phase).toBe('holding');
+  ritual.update(DURATIONS.mindfulHoldMs);
+  await settled();
+}
+
+// The reading window closes: the fate is asked.
+function burned(ritual: Ritual): void {
+  expect(ritual.phase).toBe('reading');
+  ritual.update(DURATIONS.burnWindowMs + 1);
+  expect(ritual.phase).toBe('fate');
+}
+
+const beats = (pulse: { mock: { calls: unknown[][] } }): number => pulse.mock.calls.filter(([name]) => name === 'holdBeat').length;
+
+describe('the hold charges, then asks the ether', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
+    vi.setSystemTime(START);
+    vi.stubGlobal('window', { setTimeout: (handler: () => void, ms: number) => setTimeout(handler, ms), innerWidth: 1280 });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it('a heartbeat every 600 ms; at the end the ether is asked, and the single winner reads', async () => {
+    const { ether, consumeEcho } = fakeEther();
+    const { ritual, stage, consumedIds, onRead, onForget, pulse } = rigged(echo, ether);
+    expect(ritual.holdStart(400, 300)).toBe(true);
+    expect(pulse).toHaveBeenCalledWith('holdStart');
+    ritual.update(600);
+    expect(beats(pulse)).toBe(1);
+    ritual.update(650);
+    expect(beats(pulse)).toBe(1);
+    ritual.update(1200);
+    expect(beats(pulse)).toBe(2);
+    ritual.update(DURATIONS.mindfulHoldMs);
+    await settled();
+
+    expect(consumeEcho).toHaveBeenCalledOnce();
+    expect(consumeEcho).toHaveBeenCalledWith('e-1');
+    expect(ritual.phase).toBe('reading');
+    expect(pulse).toHaveBeenCalledWith('holdComplete');
+    expect(pulse).toHaveBeenCalledWith('reveal');
+    expect(onRead).toHaveBeenCalledOnce();
+    expect(consumedIds).toEqual(['e-1']);
+    // The sheet still speaks: the echo leaves the sky only once it has returned.
+    expect(onForget).not.toHaveBeenCalled();
+    // The echo as its reader now holds it — the shore the ether gave.
+    expect(stage.revealed[1]?.attachments).toMatchObject({ text: 'Une confidence.', momentum: 2, origin: 'Lille' });
+    expect(stage.metas[0]).toContain('DÉRIVÉ PENDANT');
+    expect(stage.metas[0]).toContain('LANCÉ À 0.30 A.L. DE TON ŒIL');
+    expect(stage.metas[0]).toContain('PARTI DE LILLE');
+  });
+
+  it('whoever came second sees the star fall, and hears it', async () => {
+    const { ether, consumeEcho } = fakeEther();
+    consumeEcho.mockResolvedValue(null);
+    const { ritual, consumedIds, fed, stage, onRead, onForget, pulse } = rigged(echo, ether);
+    await held(ritual);
+
+    expect(ritual.phase).toBe('idle');
+    expect(onRead).not.toHaveBeenCalled();
+    expect(consumedIds).toEqual(['e-1']);
+    expect(onForget).toHaveBeenCalledWith('e-1');
+    expect(fed).toEqual([{ rising: false }]);
+    expect(pulse).toHaveBeenCalledWith('intercepted');
+    expect(stage.whispers).toEqual(["CET ÉCHO S'EST DISSOUS AILLEURS."]);
+  });
+
+  it('a refused ask leaves the star where it drifted — the hand will come back', async () => {
+    const { ether, consumeEcho } = fakeEther();
+    consumeEcho.mockRejectedValue(new EtherError('rateLimit'));
+    const { ritual, consumedIds, fed, stage, onForget } = rigged(echo, ether);
+    await held(ritual);
+
+    expect(ritual.phase).toBe('idle');
+    expect(consumedIds).toEqual([]);
+    expect(fed).toEqual([]);
+    expect(onForget).not.toHaveBeenCalled();
+    expect(stage.whispers).toEqual([ETHER_VOICES.rateLimit]);
+    // Under « reduce animations » the fall is never played.
+    expect(ritual.holdStart(400, 300)).toBe(true);
+  });
+
+  it('one never relives one’s own thought — only its signal', async () => {
+    const { ether, consumeEcho } = fakeEther();
+    const { ritual, onViewSignal } = rigged({ ...echo, isMine: true }, ether);
+    await held(ritual);
+    expect(consumeEcho).not.toHaveBeenCalled();
+    expect(onViewSignal).toHaveBeenCalledOnce();
+    expect(ritual.phase).toBe('reception');
+  });
+});
+
+describe('the fate, on the ashes', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
+    vi.setSystemTime(START);
+    vi.stubGlobal('window', { setTimeout: (handler: () => void, ms: number) => setTimeout(handler, ms), innerWidth: 1280 });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it('the phoenix relaunches from where it was intercepted, and keeps its parent’s hue', async () => {
+    const { ether, reboundEcho } = fakeEther();
+    const { ritual, stage, onRebound } = rigged(echo, ether);
+    await held(ritual);
+    burned(ritual);
+    stage.decideFate(true);
+    await settled();
+
+    expect(reboundEcho).toHaveBeenCalledOnce();
+    expect(reboundEcho).toHaveBeenCalledWith({ sourceId: 'e-1', parentMomentum: 2, text: 'Une confidence.', coordX: 0.5, coordY: 0.5, coordZ: 0.4 });
+    expect(onRebound).toHaveBeenCalledWith(expect.objectContaining({ id: 'e-2', momentum: 3, theme: THEMES.TEAL, isMine: true }));
+    expect(ritual.phase).toBe('rebounded');
+    expect(stage.verdicts.at(-1)?.text).toBe('relancée vers l’éther pour un autre inconnu');
+  });
+
+  it('never lower than the comet’s floor', async () => {
+    const { ether, reboundEcho } = fakeEther();
+    const { ritual, stage } = rigged({ ...echo, coordZ: 0.1 }, ether);
+    await held(ritual);
+    burned(ritual);
+    stage.decideFate(true);
+    await settled();
+    expect(reboundEcho).toHaveBeenCalledWith(expect.objectContaining({ coordZ: 0.3 }));
+  });
+
+  it('an ether that refuses the phoenix: told, never loud', async () => {
+    const { ether, reboundEcho } = fakeEther();
+    reboundEcho.mockRejectedValue(new EtherError('reboundDenied'));
+    const { ritual, stage, onRebound, onForget } = rigged(echo, ether);
+    await held(ritual);
+    burned(ritual);
+    stage.decideFate(true);
+    await settled();
+
+    expect(ritual.phase).toBe('refused');
+    expect(onRebound).not.toHaveBeenCalled();
+    expect(stage.verdicts.at(-1)).toMatchObject({ text: 'l’éther a refusé le rebond — repose un instant', tone: 'neutral' });
+    // The verdict said, the sheet leaves — the fall rides out, the echo is forgotten.
+    vi.advanceTimersByTime(1400);
+    expect(stage.closeReveal).toHaveBeenCalledOnce();
+    expect(onForget).toHaveBeenCalledWith('e-1');
+  });
+
+  it('the trace waits for the ether’s word', async () => {
+    const { ether, leaveTrace } = fakeEther();
+    const { ritual, stage, onTrace, onForget, fed } = rigged(echo, ether);
+    await held(ritual);
+    burned(ritual);
+    stage.decideFate(false);
+    expect(ritual.phase).toBe('trace');
+    stage.decideTrace(' Reçu. Respiré. Merci. ');
+    await settled();
+
+    expect(leaveTrace).toHaveBeenCalledOnce();
+    expect(leaveTrace).toHaveBeenCalledWith('e-1', ' Reçu. Respiré. Merci. ');
+    expect(onTrace).toHaveBeenCalledOnce();
+    expect(ritual.phase).toBe('sent');
+    expect(stage.verdicts.at(-1)?.text).toBe('trace larguée dans le vide');
+
+    vi.advanceTimersByTime(1600 + 550);
+    expect(onForget).toHaveBeenCalledWith('e-1');
+    expect(ritual.phase).toBe('idle');
+    // The burn's fall, riding out with the sheet.
+    expect(fed).toEqual([{ rising: false }]);
+  });
+
+  it('a trace the ether refuses closes without a word', async () => {
+    const { ether, leaveTrace } = fakeEther();
+    leaveTrace.mockRejectedValue(new EtherError('unreachable'));
+    const { ritual, stage, onTrace, onForget } = rigged(echo, ether);
+    await held(ritual);
+    burned(ritual);
+    stage.decideFate(false);
+    stage.decideTrace('Merci.');
+    await settled();
+
+    expect(ritual.phase).toBe('idle');
+    expect(onTrace).not.toHaveBeenCalled();
+    expect(stage.verdicts).toEqual([]);
+    expect(stage.whispers).toEqual([]);
+    expect(stage.closeReveal).toHaveBeenCalledOnce();
+    expect(onForget).toHaveBeenCalledWith('e-1');
+  });
+});
