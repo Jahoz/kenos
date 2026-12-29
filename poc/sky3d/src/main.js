@@ -6,6 +6,7 @@ import { CARE_MOMENT, HELP_LINES } from './care.js';
 import { createCorpseStore } from './corpse.js';
 import { CORPSE_WORDS, createCorpseSheets } from './corpse-sheets.js';
 import { createCursor } from './cursor.js';
+import { createStarKeys } from './focus.js';
 import { buildDemoEther } from './ether.js';
 import { createGuards } from './guards.js';
 import { createHud } from './hud.js';
@@ -316,6 +317,18 @@ const ritual = createRitual({
       },
     });
   },
+  // A fall fed the gouffre: said when the hole is out of frame — more
+  // than forty pixels away (map_screen.dart) — so the eye knows what it
+  // missed. A phoenix stays silent.
+  onFall: () => {
+    const hole = new THREE.Vector3(0, 0, 0).project(camera);
+    const sx = (hole.x + 1) * 0.5 * window.innerWidth;
+    const sy = (1 - hole.y) * 0.5 * window.innerHeight;
+    const margin = 40;
+    if (hole.z > 1 || sx < -margin || sx > window.innerWidth + margin || sy < -margin || sy > window.innerHeight + margin) {
+      hud.machineWhisper("LE GOUFFRE S'EST NOURRI.");
+    }
+  },
   // SIGNALER: the demo ether keeps one report per hand and per echo
   // (LocalEchoRepository, `_reported`).
   onReport: (echo) => reports.file(echo.id),
@@ -461,6 +474,8 @@ function toggleGate(gate) {
   }
 }
 hud.onGate(toggleGate);
+// The keyboard's hand over the sky: a stop per live star.
+const starKeys = createStarKeys({ host: document.getElementById('star-keys'), sky, ritual });
 hud.onMirrorSubmit(() => author.submit());
 hud.onMirrorRenounce(() => author.close());
 
@@ -696,6 +711,7 @@ function frame(wallMs) {
   view.presence = etherPresence({ x: rig.x, y: rig.y });
 
   sky.update(skyNowMs(), wallMs, view);
+  starKeys.update(entered);
   ritual.update(wallMs);
   author.update();
   if (entered) {

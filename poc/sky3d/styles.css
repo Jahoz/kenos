@@ -148,6 +148,36 @@ body.is-whispering #labels {
   }
 }
 
+/* The keyboard's hand: a stop the size of its light, never in the
+   pointer's way; the ring — teal, a hair — shows only to the focus the
+   keyboard brings (mindful_hold_star.dart). */
+#star-keys {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.star-key {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.star-key:focus {
+  outline: none;
+}
+
+.star-key:focus-visible {
+  outline: 1px solid rgba(20, 184, 166, 0.55);
+  outline-offset: 0;
+}
+
 /* The stances are the 3D sky's own pair (the product has none): a
    quiet rail at the eye's right. */
 #stances {

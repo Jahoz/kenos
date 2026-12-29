@@ -64,6 +64,8 @@ export function createRitual({
   onVestigeRead,
   // A tap on a world opens its plaque.
   onPlaque,
+  // A fall rode out with the verdict: the gouffre is fed.
+  onFall,
   guards,
   vibrate,
 }) {
@@ -94,15 +96,21 @@ export function createRitual({
     return target.kind === 'artifact' ? target.station : sky.vestigeSights[target.index];
   }
 
+  // The charge armed: the hold's clock, the star's orbit frozen, the
+  // hand's haptic — the finger and the keyboard share this path.
+  function armHold(target, x, y) {
+    hold = { target, startMs: performance.now(), frozenAt: skyNowMs(), x, y };
+    phase = 'holding';
+    vibrate(PULSE.arm);
+  }
+
   // Only what the eye reaches arms the hold — and never a ring of the
   // Exquisite Corpse: a tap opens it (map_screen.dart).
   function holdStart(x, y) {
     if (phase !== 'idle') return false;
     const target = sky.pick(x, y, touchScale());
     if (target === null || !target.inRange || target.kind === 'constellation') return false;
-    hold = { target, startMs: performance.now(), frozenAt: skyNowMs(), x, y };
-    phase = 'holding';
-    vibrate(PULSE.arm);
+    armHold(target, x, y);
     return true;
   }
 
@@ -348,7 +356,10 @@ export function createRitual({
     hud.hideTrace();
     hud.closeReveal(wantsReducedMotion());
     // The curtain lifts: the celestial event rides out with the verdict.
+    // A fall feeds the gouffre: told in main.js, where the eye's camera
+    // knows whether the hole is out of frame.
     if (pendingFall !== null && !wantsReducedMotion()) {
+      if (pendingFall === 'rest' && onFall !== undefined) onFall();
       const rising = pendingFall === 'phoenix';
       const event = { origin: { x: reading.skyX, y: reading.skyY }, color: reading.color, rising };
       clearTimeout(curtainTimer);
@@ -456,6 +467,30 @@ export function createRitual({
         farWhispered = true;
         hud.machineWhisper('TROP LOIN. RAPPROCHE-TOI.');
       }
+    },
+
+    // ESPACE on the focused star (mindful_hold_star.dart, _onFocusKey):
+    // the finger's own path. Beyond the field, said once, then the
+    // hand waits; one's own stars are never a stop.
+    keyHoldStart(index) {
+      if (phase !== 'idle') return;
+      const sight = sky.sights[index];
+      const echo = sky.ether.echoes[index];
+      if (sight === undefined || echo === undefined || !sight.alive || !sight.onScreen || echo.isMine) return;
+      const target = sky.pick(sight.sx, sight.sy, touchScale());
+      if (target === null || target.index !== index || !target.inRange) {
+        if (!farWhispered) {
+          farWhispered = true;
+          hud.machineWhisper('TROP LOIN. RAPPROCHE-TOI.');
+        }
+        return;
+      }
+      armHold(target, sight.sx, sight.sy);
+    },
+
+    // ESPACE released: the star is let go — an unfinished charge empties.
+    keyHoldEnd() {
+      holdEnd();
     },
 
     closeLecture() {
