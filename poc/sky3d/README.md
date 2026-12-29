@@ -3,11 +3,12 @@
 > Preuve de concept posée le 2026-12-28, poussée le même soir en boucle
 > complète (Seuil, son, Miroir, lecture, destin, signal, CARTE), puis
 > portée en **ciel V4** le 2026-12-29 (astres, trou noir, nébuleuse,
-> bloom). Jugement rendu le 29/12 : cette piste devient le client web
-> qui **remplace** l'app Flutter — le plan est dans
-> `docs/PORT_WEB_V4.md`. Dossier `poc/` : le marquage « liberté
-> créatrice » de la charte — lisible et relisible, jamais fusionnable
-> tel quel dans `lib/`. Zéro ligne du produit n'a bougé.
+> bloom) et en **Symphonie V4** le même jour (son spatialisé,
+> compositeur à quatre timbres, les autres). Jugement rendu le 29/12 :
+> cette piste devient le client web qui **remplace** l'app Flutter — le
+> plan est dans `docs/PORT_WEB_V4.md`. Dossier `poc/` : le marquage
+> « liberté créatrice » de la charte — lisible et relisible, jamais
+> fusionnable tel quel dans `lib/`. Zéro ligne du produit n'a bougé.
 
 ## Objectif
 
@@ -30,8 +31,13 @@ Dedans :
   comètes et leur queue, 12 vestiges, 3 poèmes refermés, la poussière ;
 - **le Seuil** — les trois règles, la porte « Touche le vide pour
   entrer » ; le premier geste réveille le son ;
-- **le son** — drone, quatre cloches, ondes nébuleuses, synthétisés en
-  Web Audio (voir plus bas) ;
+- **le son** — drone, quatre cloches, la Symphonie, synthétisés en Web
+  Audio (voir plus bas) ;
+- **la Symphonie Collective** — porte ONDES : le ciel est l'instrument ;
+  toucher joue, tenir tient la note, glisser écrit une phrase, toucher
+  l'onde d'un autre la rejoint ; une chorale de quatre fantômes tient
+  lieu d'éther tant qu'il n'y a pas de réseau ; un pupitre lit la
+  conversation ;
 - **le Miroir** — écrire, choisir une intention, sceller (brouillage),
   lancer ; cadence de 20 s ; l'écho propre naît en anneau creux teal
   près de l'astre de son intention et s'enfonce dans la profondeur ;
@@ -121,6 +127,60 @@ Trois lois de rendu trouvées en chemin, à garder pour le client :
    demi-résolution. Warps courts (0,9 puis 0,3), fréquences basses,
    octaves pondérées et tournées dès la première.
 
+## La Symphonie V4 (29/12/2026)
+
+La Symphonie Collective passe un niveau : `src/instruments.js` (les
+instruments, tout Web Audio) et `src/symphony.js` (le chef — gestes,
+chorale, accord) remplacent `src/waves.js`. Trois couches.
+
+**L'espace.** Chaque note est un objet à sa place dans le ciel — un
+`PannerNode` HRTF (au casque : à gauche, derrière, loin) — et l'oreille
+est l'œil : l'auditeur se tient sous l'œil, tourné comme l'écran
+(incliner la vue tourne la tête). La loi de distance du produit tient
+(1 − d/0,35, plancher 0,15) ; l'air du vide ajoute son droit : plus une
+note est loin, plus elle est sombre (un passe-bas par voix). Le vide est
+une salle — une réverbération de 3,4 s synthétisée au départ, la même
+sur toute machine ; un limiteur tient la somme des étrangers. Le drone
+parle depuis le Gouffre : on entend le centre.
+
+**Le compositeur.** Quatre timbres par teinte (X) : verre (FM
+inharmonique, teal), cristal (kalimba de glace, cyan), archet (deux
+archets à un poil d'écart, vibrato tardif, indigo), souffle (une flûte
+et son souffle, purple). Un appui sonne aussitôt ; tenu, la note gonfle
+(9 s au plus) ; glissé, elle devient une phrase — la note saute par
+degrés de la gamme, jamais en glissando continu, et la voix **voyage**
+avec le doigt. La tonique suit le territoire (La mineur au Gouffre, Do
+majeur dans les jardins, Sol majeur au large) : les cinq notes ne se
+heurtent jamais, seules la basse et la couleur bougent.
+
+**Les autres.** Toucher l'onde d'un autre la **rejoint** : un fil de
+lumière entre les deux, jamais un nom. Trois ondes de deux mains
+proches en 5,2 s : **l'éther tient la note** — un accord lent fleurit
+là où elles se sont rejointes, avec son murmure « LE VIDE TIENT LA
+NOTE. » (froid : 9 s). L'éther de démo n'a pas d'autres mains : une
+chorale de quatre fantômes joue par les mêmes lois (note selon Y,
+teinte selon X, à portée de l'oreille ; chacun tient sa note 0,9 à
+2,6 s, puis la lâche) et répond — une onde peut être rejointe par un
+fantôme 1,4 à 4,6 s plus tard (« UNE ONDE A REJOINT LA TIENNE. »). Au
+cœur du ciel, les fantômes de verre et de souffle sont hors de portée
+de l'œil : il faut voyager pour les entendre.
+
+**Le pupitre.** La barre du bas lit la conversation sans oreilles :
+combien d'ondes l'oreille tient et où est la plus proche (« 3 ONDES À
+L'OREILLE · LA PLUS PROCHE AU SUD-EST, 0.11 A.L. »), puis les
+quatorze dernières notes en glyphes — hauteur pour la note, teinte
+pour le timbre, allumé pour sa propre main, une barre pour l'accord de
+l'éther.
+
+Lois gardées du produit : Y donne la note, X la teinte (quatre, jamais
+rose), on n'entend que dans un rayon de 0,35 de l'œil, la nébuleuse
+respire six secondes, au plus vingt-quatre ondes à l'écran (la plus
+ancienne que aucune main ne tient s'efface la première), la voix la
+plus ancienne est volée — jamais celle qui est tenue. Le budget passe
+de 6 à 10 voix (tenue, phrase, chorale).
+Deux doigts voyagent toujours ; Échap ferme ; SON coupe tout ; si la
+Symphonie tombe en panne, elle se tait et le ciel continue.
+
 ## Lois
 
 ### Portées telles quelles — et prouvées
@@ -168,9 +228,10 @@ reproduit bit à bit : même id, même étoile, sur le ciel Flutter et ici.
 1. **Le drone suit le territoire.** `droneFactor` : la courbe du
    produit (0,5 au cœur, 1 dans les jardins, 0,6 au large), lue sur la
    distance de l'œil au trou noir.
-2. **Les ondes se voient.** La Symphonie garde ses lois (registre selon
-   Y, timbre selon X, balance selon la position, gain selon la distance)
-   et dessine en plus une nébuleuse de six secondes — absente en
+2. **Les ondes se voient, s'espacent, se répondent.** La Symphonie
+   garde ses lois (registre selon Y, teinte selon X, rayon 0,35) et
+   gagne le HRTF et la salle, la tenue, la phrase, la jonction, l'accord
+   de l'éther ; la nébuleuse de six secondes reste absente en
    réduction, où seule la note reste.
 3. **Le voyage par la carte ne compte pas dans la dérive.** Le ledger
    garde ce que la main a glissé ; RECALIBRER non plus.
@@ -190,10 +251,14 @@ avec les mêmes recettes — même gabarit sonore, zéro fichier :
 - **quatre cloches** — scellement E5, envoi G5, révélation C6, brûlis A3
   (partiels inharmoniques, attaque franche, longue queue), panées là
   où la lumière est ;
-- **les ondes nébuleuses** — la pentatonique de Do sur quatre octaves,
-  gonflée en 1,2 s, exhalée en 2,4 s ;
-- la tenue monte le drone jusqu'à la quinte (1 → 1,5) ; au plus
-  six coups à la fois, en accord 1/√n.
+- **les ondes de la Symphonie** — la pentatonique de Do sur vingt
+  notes, quatre timbres synthétisés (verre, cristal, archet, souffle),
+  chacun dans un `PannerNode` HRTF à sa place dans le ciel, l'oreille
+  sous l'œil ; le vide comme salle (réverbération de 3,4 s cuite au
+  départ) ; tenue = gonflement, glissé = phrase ; au plus dix voix, la
+  plus ancienne volée, jamais une note tenue ;
+- la tenue monte le drone jusqu'à la quinte (1 → 1,5) ; les cloches,
+  au plus six coups à la fois, en accord 1/√n.
 
 Chaque appel est protégé : le son est la moitié de l'expérience, jamais
 un point de panne.
@@ -272,6 +337,59 @@ pour un téléphone.
   d'écart sont identiques — le ciel est une carte, pas une horloge.
 - `node --check` sur les vingt et un modules ; `tsc --checkJs` sans
   identifiant indéfini.
+
+### La Symphonie V4 — vérifiée le 29/12, même navigateur
+
+- **Audio, rendu hors-ligne** (`OfflineAudioContext`, analysé par
+  Goertzel et par RMS) : une note à droite donne R/L = 1,44, à gauche
+  0,48 ; près, le RMS vaut 0,036, loin 0,008 (loi de distance) ; l'air
+  assombrit le lointain (partiel × 4,02 : 0,31 près, 0,13 loin) ; la
+  fondamentale mène de 72 à 142× sur les quatre timbres ; une voix
+  déplacée de droite à gauche renverse sa balance (d'abord 1,44 pour la
+  droite, puis 1,77 pour la gauche) ; un glissé retune (261 Hz → 392
+  Hz : 0,0247 → 0,0072) ; une voix relâchée s'éteint (compteur à 0,
+  silence après la queue) ; le budget de dix voix tient — la onzième
+  vole la plus ancienne.
+- **Les gestes, Chromium headless** : un appui bref crée une onde à soi
+  (et deux glyphes au pupitre : la note, son repos) ; tenu 600 ms,
+  l'onde reste en main ; un glissé vertical de 12 pas écrit 5 à 6 pas
+  de phrase ; la tête de lumière suit le doigt.
+- **La chorale** : premier fantôme à 3,4 s (archet, note selon sa
+  hauteur, teinte selon sa bande) ; **la jonction** : appui sur l'onde
+  d'un fantôme → une onde enfant liée à son parent, un fil visible ;
+  **l'accord** : une troisième onde à 0,06 → un anneau, une barre au
+  pupitre, « LE VIDE TIENT LA NOTE. » ; un fantôme rejoint une onde à
+  soi (« UNE ONDE A REJOINT LA TIENNE. »).
+- **L'oreille est l'œil** (espions posés sur `setListener` et
+  `setDronePan`) : incliner la vue d'un radian fait tourner le devant
+  (11 valeurs distinctes) ; l'œil à 0,4 A.L. du centre pousse le drone
+  à −0,46 — le Gouffre est à gauche.
+- **La main** : Échap ferme (l'onde tenue est relâchée) ; SON coupe
+  (l'onde se dessine, sans voix) ; un second doigt relâche la note ;
+  une note tenue 7 s reste sur la partition et s'efface 2,2 s après le
+  relâchement.
+- **Longue durée** (30 appuis en 15 s, puis 5 s de silence) : 3 voix au
+  plus, plus aucune voix de fantôme qui traîne, 60 fps, aucune erreur
+  console. Ce test a trouvé deux bugs, tous deux corrigés : les voix
+  des fantômes ne s'arrêtaient jamais (elles sonnaient jusqu'au vol),
+  et une note tenue au-delà de 6 s quittait l'écran pendant qu'elle
+  sonnait encore.
+- **La pluie** (71 appuis en 13 s) : 24 ondes au plus, 4 voix, 60 fps
+  avec le bloom, 78 appels de dessin ; six secondes plus tard, 3 ondes
+  et aucune voix.
+- **Mobile** (390×844 à 2×, émulation tactile) : la barre tient dans
+  l'écran (de 16 à 374 px), ni la tête ni le pupitre ne débordent, les
+  postures s'effacent ; toucher joue, un glissé écrit une phrase.
+- **« réduire les animations »** : le ciel est gelé (deux empreintes
+  identiques) ; une note posée est immobile (empreintes identiques à
+  700 ms d'écart — ni anneau, ni flare, ni fondu).
+- `node --check` sur les vingt-deux modules ; `tsc --checkJs` sans
+  identifiant indéfini ; parité 102 valeurs, 0 dérive.
+
+Non vérifié : des oreilles (le rendu est mesuré, pas écouté), un casque
+réel (le HRTF est celui du navigateur), un vrai téléphone, Safari/iOS
+(un `PannerNode` HRTF y coûte plus cher), et le réseau — les autres
+mains sont des fantômes jusqu'à la vague backend.
 
 ## Les quatre questions — protocole de jugement
 
@@ -356,5 +474,9 @@ basse (30°) aplatit les lointains et mérite un garde-fou si on continue.
   signal (A.L. parcourues).
 - Les couleurs se mélangent comme sur un canvas 2D (aucun espace
   linéaire) : la loi du ciel Flutter, gardée.
-- `window.__sky3d` expose le compteur de frames, l'œil, le ciel, le son
-  et le rituel pour le jugement — rien ne quitte la page.
+- `window.__sky3d` expose le compteur de frames, l'œil, le ciel, le son,
+  le rituel et la Symphonie pour le jugement — rien ne quitte la page.
+- La chorale de fantômes tient dans `CHOIR` (`src/symphony.js`) : une
+  simulation de l'éther, pas une feature. Au port, elle cède la place au
+  canal temps réel — ce que le backend doit apporter est noté dans
+  `docs/PORT_WEB_V4.md`.

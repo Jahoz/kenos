@@ -53,6 +53,7 @@ export function createInput(canvas, camera, actions) {
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (pointers.size === 2) {
       actions.holdEnd();
+      actions.symphonyRelease();
       drag = null;
       pinch = pairState();
       return;
@@ -63,12 +64,17 @@ export function createInput(canvas, camera, actions) {
     if (!orbit && actions.holdStart(event.clientX, event.clientY)) return;
 
     const grabbed = planePoint(event.clientX, event.clientY, new THREE.Vector3());
+    // The Symphonie, when it is open, takes the void: a press is a note
+    // and the drag a phrase — never a travel. Two fingers still travel.
+    const play =
+      !orbit && grabbed !== null && actions.symphonyPress(grabbed.x + 0.5, grabbed.z + 0.5) === true;
     drag = {
       pointerId: event.pointerId,
       x: event.clientX,
       y: event.clientY,
       ground: grabbed,
       orbit,
+      play,
       moved: false,
       velocity: { x: 0, y: 0 },
       lastMoveMs: event.timeStamp,
@@ -97,6 +103,13 @@ export function createInput(canvas, camera, actions) {
       drag.moved = true;
       actions.holdCancel();
     }
+    if (drag.play) {
+      const now = planePoint(event.clientX, event.clientY, hit);
+      if (now !== null) actions.symphonyDrag(now.x + 0.5, now.z + 0.5);
+      drag.x = event.clientX;
+      drag.y = event.clientY;
+      return;
+    }
     if (drag.orbit) {
       actions.orbitBy(dX, dY);
     } else if (drag.ground !== null) {
@@ -121,7 +134,9 @@ export function createInput(canvas, camera, actions) {
     if (pointers.size < 2) pinch = null;
     actions.holdEnd();
     if (drag !== null && event.pointerId === drag.pointerId) {
-      if (!drag.moved && !drag.orbit) {
+      if (drag.play) {
+        actions.symphonyRelease();
+      } else if (!drag.moved && !drag.orbit) {
         actions.tap(event.clientX, event.clientY);
       } else if (drag.moved && !drag.orbit) {
         const still = event.timeStamp - drag.lastMoveMs > STILL_RELEASE_MS;

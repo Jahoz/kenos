@@ -3,6 +3,7 @@ import { BillboardCloud } from './billboards.js';
 import { createBodies } from './bodies.js';
 import { createBlackHole } from './blackhole.js';
 import { createNebula } from './nebula.js';
+import { liftOf, PHRASE_MAX, WAVE_FADE_MS } from './symphony.js';
 import { SHAPE } from './shapes.js';
 import { PALETTE, THEMES, WORLD_RADIUS, DURATIONS } from './tokens.js';
 import {
@@ -45,9 +46,14 @@ const SCAR_CAP = 80; // CLAUDE.md: cicatrices, cap 80
 const GOLDEN_ANGLE = (137.5 * Math.PI) / 180;
 const STATION_RADIUS_BASE = 0.016;
 const STATION_RADIUS_STEP = 0.012;
-// The Symphonie's nebula: six seconds of presence (V3.1).
+// The Symphonie's nebula: six seconds of presence (V3.1), then the
+// note's light fades with its release.
 const WAVE_LIFE_MS = 6000;
-const WAVE_RING_POOL = 8;
+const WAVE_RING_POOL = 16;
+const WAVE_STEM_POOL = 20;
+const WAVE_THREAD_POOL = 8;
+const WAVE_PATH_POOL = 4;
+const ANSWER_LIFE_MS = 7000;
 const METEOR_LIFE_MS = 1300;
 const SIGNAL_PULSE_RAD_PER_MS = 0.004;
 
@@ -64,6 +70,8 @@ const COLOR = {
   scar: new THREE.Color(0x8f98ab),
   dust: new THREE.Color(0xc9cfdd),
   warm: new THREE.Color(0xf3ddba),
+  // The ether holding the note: the void's own colour, a breath of teal.
+  answer: new THREE.Color(PALETTE.teal).lerp(new THREE.Color(PALETTE.pureLight), 0.55),
   wanderer: new THREE.Color(0x9aa3b8),
 };
 const CORE = Object.fromEntries(Object.values(THEMES).map((t) => [t.wire, new THREE.Color(t.core)]));
@@ -72,6 +80,8 @@ const HALO = Object.fromEntries(Object.values(THEMES).map((t) => [t.wire, new TH
 const _point = new THREE.Vector3();
 const _eye = new THREE.Vector3();
 const _screen = new THREE.Vector3();
+const _from = new THREE.Vector3();
+const _to = new THREE.Vector3();
 const _color = new THREE.Color();
 
 // Burst directions, drawn once from the stable LCG: the same dust on
@@ -206,6 +216,52 @@ function buildWaveRings() {
   return rings;
 }
 
+// The Symphonie's lines — the constellations' language: a line of one
+// pixel, stars at its nodes. A stem of light under each note (the sky
+// as a score), the phrase a hand drew, the thread of a join.
+function buildWaveLines(count, pointCount) {
+  const origin = new THREE.Vector3();
+  const points = Array.from({ length: pointCount }, () => origin);
+  const lines = [];
+  for (let n = 0; n < count; n += 1) {
+    const geometry = new THREE.BufferGeometry().setFromPoints(points);
+    const material = new THREE.LineBasicMaterial({
+      color: PALETTE.cyan,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const line = new THREE.Line(geometry, material);
+    line.visible = false;
+    line.frustumCulled = false;
+    line.renderOrder = 1;
+    lines.push(line);
+  }
+  return lines;
+}
+
+// One segment of light between two points of the sky, on a pooled line.
+function lightLine(line, from, to, color, opacity) {
+  const positions = line.geometry.attributes.position;
+  positions.setXYZ(0, from.x, from.y, from.z);
+  positions.setXYZ(1, to.x, to.y, to.z);
+  positions.needsUpdate = true;
+  line.geometry.setDrawRange(0, 2);
+  line.material.color.copy(color);
+  line.material.opacity = opacity;
+  line.visible = true;
+}
+
+function buildAnswerRings() {
+  return [0, 1].map(() => {
+    const ring = circleLine(1, PALETTE.teal, 0, 96);
+    ring.visible = false;
+    ring.position.y = 0.004;
+    return ring;
+  });
+}
+
 function newSight() {
   return { alive: false, onScreen: false, sx: 0, sy: 0, radiusPx: 0, reception: 0, world: { x: 0, y: 0, z: 0 } };
 }
@@ -222,6 +278,7 @@ export class Sky {
     this.bursts = [];
     this.falls = [];
     this.waves = [];
+    this.answers = [];
     this.meteors = [];
 
     this.group = new THREE.Group();
@@ -232,6 +289,10 @@ export class Sky {
     this.guides = buildGuides();
     this.field = buildReceptionField();
     this.waveRings = buildWaveRings();
+    this.waveStems = buildWaveLines(WAVE_STEM_POOL, 2);
+    this.waveThreads = buildWaveLines(WAVE_THREAD_POOL, 2);
+    this.wavePaths = buildWaveLines(WAVE_PATH_POOL, PHRASE_MAX + 3);
+    this.answerRings = buildAnswerRings();
     this.nebula = createNebula(renderer);
     this.bodies = createBodies();
     this.blackHole = createBlackHole();
@@ -245,6 +306,10 @@ export class Sky {
       this.guides.root,
       this.field,
       ...this.waveRings,
+      ...this.waveStems,
+      ...this.waveThreads,
+      ...this.wavePaths,
+      ...this.answerRings,
     );
     this.clouds = [this.glow, this.solid, this.backdrop.cloud];
 
@@ -331,9 +396,16 @@ export class Sky {
     if (this.scars.length > SCAR_CAP) this.scars.shift();
   }
 
-  // The Symphonie: a nebula breathes at a sky position for six seconds.
-  emitWave(skyX, skyY, color, wallMs) {
-    this.waves.push({ x: skyX, y: skyY, color, startMs: wallMs });
+  // The Symphonie: a note at a sky position — the wave object is the
+  // composer's (src/symphony.js); the sky only paints what it carries.
+  emitWave(wave) {
+    this.waves.push(wave);
+  }
+
+  // The ether holding the note: a bloom where waves met in accord.
+  emitAnswer(skyX, skyY, wallMs) {
+    this.answers.push({ x: skyX, y: skyY, startMs: wallMs });
+    if (this.answers.length > 6) this.answers.shift();
   }
 
   // A shooting star: a streak crossing the visible sky.
@@ -600,32 +672,136 @@ export class Sky {
     }
   }
 
+  // The Symphonie, painted — the constellations' language, a line and
+  // stars at its nodes: each note is a stem of light rising with its
+  // pitch (the sky as a score, read from VUE DU CIEL), a head that
+  // flares at the attack and swells while it is held; the nebula's ring
+  // for six seconds; the phrase a hand drew, step by step; the thread
+  // of a join; the ether's bloom when it holds the note.
   paintWaves(wallMs, ctx) {
-    this.waves = this.waves.filter((wave) => wallMs - wave.startMs < WAVE_LIFE_MS);
-    this.waveRings.forEach((ringMesh) => {
+    const { dScale, reducedMotion } = ctx;
+    // A note in the hand never leaves the score while it sounds; a wave
+    // the composer dropped (the cap of twenty-four) leaves at once.
+    this.waves = this.waves.filter((wave) => !wave.gone && (wave.held || wallMs < wave.visibleUntilMs + 50));
+    let ringSlot = 0;
+    let stemSlot = 0;
+    let threadSlot = 0;
+    let pathSlot = 0;
+    for (const pool of [this.waveRings, this.waveStems, this.waveThreads, this.wavePaths]) {
+      for (const line of pool) line.visible = false;
+    }
+    for (const wave of this.waves) {
+      const age = wallMs - wave.startMs;
+      const ringT = clamp(age / WAVE_LIFE_MS, 0, 1);
+      const x = wave.x - 0.5;
+      const z = wave.y - 0.5;
+      const dist = ctx.camera.position.distanceTo(_point.set(x, 0, z));
+      const perspective = clamp(ctx.dEye / dist, 0.5, 2);
+      const lift = liftOf(wave.note);
+      // Under « reduce animations », a note lights at once and leaves at
+      // once — no flare, no swell, no fade: a score, not a clockwork.
+      const swell = wave.held ? (reducedMotion ? 1 : Math.min(1, age / 1200)) : 0;
+      const flare = reducedMotion ? 1 : 1 + 0.5 * Math.exp(-age / 240);
+      const fade = wave.held || reducedMotion ? 1 : clamp((wave.visibleUntilMs - wallMs) / WAVE_FADE_MS, 0, 1);
+      _color.copy(wave.color).lerp(COLOR.light, 0.35);
+
+      // 1. The nebula breathes — the first six seconds, the ring with it
+      //    (under « reduce animations », only the note remains).
+      if (ringT < 1) {
+        const breath = reducedMotion ? 0.5 : 1 - Math.pow(1 - ringT, 2);
+        const glow = reducedMotion ? 0.5 : 1 - ringT;
+        if (!reducedMotion && ringSlot < WAVE_RING_POOL) {
+          const ringMesh = this.waveRings[ringSlot];
+          ringSlot += 1;
+          ringMesh.visible = true;
+          ringMesh.position.set(x, 0.004, z);
+          ringMesh.scale.setScalar(0.014 + 0.052 * breath);
+          ringMesh.material.color.copy(wave.color);
+          ringMesh.material.opacity = 0.55 * (1 - ringT);
+        }
+        this.glow.push(x, 0, z, (30 + 28 * breath) * dScale * perspective, wave.color, 0.3 * glow, SHAPE.soft);
+      }
+
+      // 2. The note's light: a stem rising with its pitch, a head. A
+      //    line of one pixel is thin on a dense screen — a column of
+      //    soft lights keeps the stem legible there.
+      if (fade > 0.02 && stemSlot < WAVE_STEM_POOL) {
+        const stem = this.waveStems[stemSlot];
+        stemSlot += 1;
+        lightLine(stem, _from.set(x, 0, z), _to.set(x, lift, z), _color, (wave.mine ? 0.8 : 0.5) * fade);
+        const stemPx = lift * ctx.pxPerWorld(x, 0, z);
+        const lights = clamp(Math.round(stemPx / 6), 1, 14);
+        for (let k = 1; k <= lights; k += 1) {
+          this.glow.push(x, lift * (k / (lights + 1)), z, 5.5 * dScale * perspective, _color, 0.17 * fade, SHAPE.soft);
+        }
+      }
+      this.glow.push(x, lift, z, (34 + 30 * swell) * dScale * perspective * flare, _color, (0.2 + 0.22 * swell) * fade, SHAPE.soft);
+      this.glow.push(x, lift, z, (13 + 8 * swell) * dScale * perspective * flare, _color, 0.95 * fade, SHAPE.glow);
+
+      // 3. The phrase: from where the hand started, through every step
+      //    it crossed, to where it is — a constellation being written.
+      const path = wave.path;
+      if (path.length > 0 && fade > 0.02) {
+        for (const step of path) {
+          this.glow.push(step.x - 0.5, liftOf(step.note), step.y - 0.5, 9 * dScale * perspective, _color, 0.6 * fade, SHAPE.glow);
+        }
+        if (pathSlot < WAVE_PATH_POOL) {
+          const line = this.wavePaths[pathSlot];
+          pathSlot += 1;
+          const positions = line.geometry.attributes.position;
+          const origin = wave.origin === undefined ? path[0] : wave.origin;
+          positions.setXYZ(0, origin.x - 0.5, liftOf(origin.note), origin.y - 0.5);
+          for (let k = 0; k < path.length; k += 1) {
+            positions.setXYZ(k + 1, path[k].x - 0.5, liftOf(path[k].note), path[k].y - 0.5);
+          }
+          positions.setXYZ(path.length + 1, x, lift, z);
+          positions.needsUpdate = true;
+          line.geometry.setDrawRange(0, path.length + 2);
+          line.material.color.copy(_color);
+          line.material.opacity = 0.55 * fade;
+          line.visible = true;
+        }
+      }
+
+      // 4. The join: a thread from the wave it answers to this one.
+      const parent = wave.parent;
+      if (parent !== null && threadSlot < WAVE_THREAD_POOL && fade > 0.02) {
+        const thread = this.waveThreads[threadSlot];
+        threadSlot += 1;
+        _from.set(parent.x - 0.5, liftOf(parent.note), parent.y - 0.5);
+        _to.set(x, lift, z);
+        lightLine(thread, _from, _to, _color, 0.6 * fade);
+        _from.lerp(_to, 0.5);
+        this.glow.push(_from.x, _from.y, _from.z, 12 * dScale * perspective, _color, 0.3 * fade, SHAPE.soft);
+      }
+    }
+
+    // 5. The ether holding the note: a slow bloom where the waves met.
+    let answerSlot = 0;
+    this.answers = this.answers.filter((answer) => wallMs - answer.startMs < ANSWER_LIFE_MS);
+    this.answerRings.forEach((ringMesh) => {
       ringMesh.visible = false;
     });
-    this.waves.forEach((wave, index) => {
-      if (index >= WAVE_RING_POOL) return;
-      const t = clamp((wallMs - wave.startMs) / WAVE_LIFE_MS, 0, 1);
+    for (const answer of this.answers) {
+      const t = clamp((wallMs - answer.startMs) / ANSWER_LIFE_MS, 0, 1);
       const ease = 1 - Math.pow(1 - t, 2);
-      const ringMesh = this.waveRings[index];
-      ringMesh.visible = true;
-      ringMesh.position.set(wave.x - 0.5, 0.004, wave.y - 0.5);
-      ringMesh.scale.setScalar(0.012 + 0.05 * ease);
-      ringMesh.material.color.copy(wave.color);
-      ringMesh.material.opacity = 0.35 * (1 - t);
-      const dist = ctx.camera.position.distanceTo(_point.set(wave.x - 0.5, 0, wave.y - 0.5));
-      this.glow.push(
-        wave.x - 0.5,
-        0,
-        wave.y - 0.5,
-        22 * ctx.dScale * clamp(ctx.dEye / dist, 0.5, 2),
-        wave.color,
-        0.22 * (1 - t),
-        SHAPE.soft,
-      );
-    });
+      const x = answer.x - 0.5;
+      const z = answer.y - 0.5;
+      const radius = reducedMotion ? 0.125 : 0.015 + 0.11 * ease;
+      const presence = reducedMotion ? 1 : Math.sin(Math.min(1, t * 1.3) * Math.PI) * (1 - t * 0.5);
+      const px = radius * ctx.pxPerWorld(x, 0, z);
+      this.glow.push(x, 0.02, z, px, COLOR.answer, 0.24 * presence, SHAPE.soft);
+      this.glow.push(x, 0.02, z, px * 0.45, COLOR.answer, 0.2 * presence, SHAPE.soft);
+      this.glow.push(x, 0.02, z, px * 0.14, COLOR.light, 0.55 * presence, SHAPE.glow);
+      if (!reducedMotion && answerSlot < this.answerRings.length) {
+        const ringMesh = this.answerRings[answerSlot];
+        answerSlot += 1;
+        ringMesh.visible = true;
+        ringMesh.position.set(x, 0.004, z);
+        ringMesh.scale.setScalar(radius);
+        ringMesh.material.opacity = 0.4 * (1 - t);
+      }
+    }
   }
 
   paintMeteors(wallMs, ctx) {

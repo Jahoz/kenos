@@ -40,6 +40,10 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
   const skymap = byId('skymap');
   const skymapLegend = byId('skymap-legend');
   const soundButton = root.querySelector('[data-gate="sound"]');
+  const symphonyBar = byId('symphony');
+  const symphonyStatusLine = byId('symphony-status');
+  const symphonyBearingLine = byId('symphony-bearing');
+  const symphonyDeskLine = byId('symphony-desk');
   const stanceButtons = [...root.querySelectorAll('[data-stance]')];
   const intentionButtons = [...root.querySelectorAll('#intentions [data-theme]')];
   const labelNodes = [];
@@ -158,6 +162,39 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
     setSoundMuted(muted) {
       soundButton.textContent = muted ? 'Muet' : 'Son';
       soundButton.setAttribute('aria-pressed', String(muted));
+    },
+
+    // The Symphonie: the desk rises, the travel hint steps aside.
+    setSymphonyOpen(open) {
+      symphonyBar.hidden = !open;
+      root.classList.toggle('is-symphony', open);
+    },
+
+    // Two lines: how many waves the ear holds, and where the nearest
+    // stands. The bearing is empty when the void listens.
+    symphonyStatus(count, bearing) {
+      if (symphonyStatusLine.textContent !== count) symphonyStatusLine.textContent = count;
+      if (symphonyBearingLine.textContent !== bearing) symphonyBearingLine.textContent = bearing;
+      symphonyBearingLine.hidden = bearing === '';
+    },
+
+    // The desk: the last notes as glyphs — height for pitch, hue for
+    // timbre, lit for one's own hand, a bar for the ether's chord. The
+    // conversation reads without ears.
+    symphonyDesk(entries) {
+      symphonyDeskLine.replaceChildren(
+        ...entries.map((entry) => {
+          const glyph = document.createElement('span');
+          if (entry.answer) {
+            glyph.className = 'desk-note is-answer';
+          } else {
+            glyph.className = `desk-note${entry.mine ? ' is-mine' : ''}${entry.rest ? ' is-rest' : ''}`;
+            glyph.style.setProperty('--hue', entry.hue);
+            glyph.style.transform = `translateY(-${Math.round((entry.note / 19) * 34)}px)`;
+          }
+          return glyph;
+        }),
+      );
     },
 
     labels(sights) {

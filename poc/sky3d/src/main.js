@@ -6,11 +6,11 @@ import { createHud } from './hud.js';
 import { createInput } from './input.js';
 import { createPost } from './post.js';
 import { createRitual } from './ritual.js';
+import { createSymphony } from './symphony.js';
 import { TravelRig, BASE_DISTANCE, MAX_ZOOM, MIN_ZOOM, degToRad } from './rig.js';
 import { Sky } from './sky.js';
 import { createSkyMap } from './skymap.js';
 import { createTilt } from './tilt.js';
-import { createWaves } from './waves.js';
 import { PALETTE, STANCE } from './tokens.js';
 import { TERRITORIES, TAU, StableRandom, clamp, displayScale, droneFactor, etherPresence, parallaxCalm } from './laws.js';
 
@@ -93,6 +93,7 @@ let mapVisible = false;
 let lastTerritory = null;
 let lastWallMs = performance.now();
 let lastStanceShown = null;
+let symphonyFailed = false;
 
 rig.pitch = degToRad(clamp(options.pitchDeg, 30, 90));
 rig.yaw = degToRad(options.yawDeg);
@@ -170,8 +171,9 @@ const ritual = createRitual({
   onViewSignal: (echo) => author.viewSignal(echo),
   vibrate,
 });
-const waves = createWaves({ sky, audio, rig, wantsReducedMotion });
 const skymap = createSkyMap({ canvas: hud.mapCanvas(), sky, rig, wantsReducedMotion });
+// The Symphonie Collective: the sky as an instrument, heard in space.
+const symphony = createSymphony({ sky, audio, hud, rig, camera });
 
 // ── The Seuil ──────────────────────────────────────────────────────────
 // Three rules, one door: the first gesture also wakes the sound.
@@ -201,6 +203,8 @@ function toggleGate(gate) {
     setMapVisible(!mapVisible);
   } else if (gate === 'sound') {
     hud.setSoundMuted(audio.toggleMute());
+  } else if (gate === 'waves' && !symphonyFailed) {
+    symphony.toggle();
   }
 }
 hud.onGate(toggleGate);
@@ -219,6 +223,7 @@ window.addEventListener('keydown', (event) => {
   else if (ritual.phase === 'lecture') ritual.closeLecture();
   else if (ritual.phase === 'reception') ritual.closeReception();
   else if (mapVisible) setMapVisible(false);
+  else if (symphony.open) symphony.setOpen(false);
   else ritual.leave();
 });
 
@@ -257,6 +262,16 @@ const actions = {
   },
   orbitBy(dX, dY) {
     if (skyIsFree()) rig.orbitBy(dX, dY);
+  },
+  // The Symphonie's hand: only on a sky no sheet is speaking over.
+  symphonyPress(x, y) {
+    return !symphonyFailed && skyIsFree() && symphony.press(x, y);
+  },
+  symphonyDrag(x, y) {
+    symphony.drag(x, y);
+  },
+  symphonyRelease() {
+    symphony.release();
   },
   toggleStance() {
     setStance(currentStance() === 'sky' ? 'oblique' : 'sky');
@@ -329,11 +344,13 @@ function guardBloom(wallMs) {
 window.__sky3d = {
   stats,
   rig,
+  camera,
   sky,
   hud,
   audio,
   ritual,
   author,
+  symphony,
   post,
   enter,
   setMapVisible,
@@ -364,7 +381,17 @@ function frame(wallMs) {
   ritual.update(wallMs);
   author.update();
   if (entered) {
-    waves.update(wallMs);
+    // Sound is half the experience, never a point of failure: if the
+    // Symphonie throws, it falls silent for the session — the sky goes on.
+    if (!symphonyFailed) {
+      try {
+        symphony.update(wallMs);
+      } catch (error) {
+        symphonyFailed = true;
+        hud.setSymphonyOpen(false);
+        console.error('The Symphonie fell silent.', error);
+      }
+    }
     updateMeteors(wallMs);
   }
   // The drone thins as the eye leaves the heart (audio_controller.dart).
@@ -384,6 +411,7 @@ function frame(wallMs) {
     hud.setActiveStance(stance);
   }
   hud.setGateActive('mirror', author.mirrorOpen);
+  hud.setGateActive('waves', !symphonyFailed && symphony.open);
   hud.labels(sky.bodySights);
 
   renderer.info.reset();

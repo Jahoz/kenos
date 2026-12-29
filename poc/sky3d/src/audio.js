@@ -7,6 +7,7 @@
 // silence.
 
 import { StableRandom } from './laws.js';
+import { createInstruments } from './instruments.js';
 
 // audio_controller.dart: _droneVolume, the one-shot cap and its 1/√n chord.
 const DRONE_VOLUME = 0.32;
@@ -41,12 +42,7 @@ export const PENTATONIC = Object.freeze([
   65.41, 73.42, 82.41, 98.0, 110.0, 130.81, 146.83, 164.81, 196.0, 220.0, 261.63, 293.66, 329.63,
   392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0,
 ]);
-// gen_audio.py: the nebula envelope — 1.2 s swell, 2.4 s presence, 2.4 s exhale.
-const WAVE_ATTACK = 1.2;
-const WAVE_SUSTAIN = 2.4;
-const WAVE_RELEASE_TAU = 2.4 / 2.6;
-const WAVE_TAIL = 4;
-
+// The nebula note itself lives in instruments.js — placed, held, glided.
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
 }
@@ -55,9 +51,11 @@ export function createAudio() {
   let context = null;
   let master = null;
   let drone = null;
+  let instruments = null;
   let muted = false;
   let depth = 1;
   let pitch = 1;
+  let modeCents = 0;
   let lastPitch = 1;
   let lastPitchAtMs = -Infinity;
   let oneShots = 0;
@@ -81,7 +79,9 @@ export function createAudio() {
     lfo(swell.gain, 0.85, 0.15, 1 / LOOP_SECONDS);
     swell.connect(breath).connect(mix);
 
-    drone = { oscillators: [], gain: context.createGain() };
+    // The drone comes from the heart of the sky: the Gouffre speaks
+    // from where it stands, the ear hears the way back.
+    drone = { oscillators: [], gain: context.createGain(), panner: context.createStereoPanner() };
     for (const [freq, amplitude] of DRONE_VOICES) {
       const osc = context.createOscillator();
       osc.type = 'sine';
@@ -112,7 +112,7 @@ export function createAudio() {
     noise.start();
 
       drone.gain.gain.value = 0;
-      mix.connect(drone.gain).connect(master);
+      mix.connect(drone.gain).connect(drone.panner).connect(master);
       drone.gain.gain.linearRampToValueAtTime(DRONE_VOLUME * depth, context.currentTime + 1.5);
       // Some browsers hand over a suspended context even inside the gesture.
       if (context.state === 'suspended') context.resume().catch(() => {});
@@ -132,9 +132,19 @@ export function createAudio() {
       master.gain.value = 1;
       master.connect(context.destination);
       buildDrone();
+      instruments = createInstruments(context, master);
     } catch {
       context = null;
+      instruments = null;
     }
+  }
+
+  // The hold's coupling and the territory's mode both ride the drone's
+  // detune: cents add.
+  function applyDroneDetune() {
+    if (drone === null) return;
+    const cents = (1200 * Math.log2(pitch)) + modeCents;
+    for (const osc of drone.oscillators) osc.detune.setTargetAtTime(cents, context.currentTime, 0.05);
   }
 
   function setDronePitch(value) {
@@ -146,8 +156,22 @@ export function createAudio() {
     lastPitch = value;
     lastPitchAtMs = nowMs;
     pitch = value;
-    const cents = 1200 * Math.log2(value);
-    for (const osc of drone.oscillators) osc.detune.setTargetAtTime(cents, context.currentTime, 0.05);
+    applyDroneDetune();
+  }
+
+  // The mode follows the territory; the drift between two modes is slow
+  // — the sky changes key the way it changes light.
+  function setDroneMode(cents) {
+    if (drone === null || cents === modeCents) return;
+    modeCents = cents;
+    const now = context.currentTime;
+    const target = (1200 * Math.log2(pitch)) + modeCents;
+    for (const osc of drone.oscillators) osc.detune.setTargetAtTime(target, now, 2.6);
+  }
+
+  function setDronePan(pan) {
+    if (drone === null) return;
+    drone.panner.pan.setTargetAtTime(clamp(pan, -1, 1), context.currentTime, 0.4);
   }
 
   function setDroneDepth(factor) {
@@ -205,50 +229,26 @@ export function createAudio() {
     }
   }
 
-  // The Symphonie Collective's nebula note.
-  function wave(noteIndex, pan, loudness) {
-    if (context === null || muted) return;
-    try {
-      const freq = PENTATONIC[clamp(noteIndex, 0, PENTATONIC.length - 1)];
-      const t0 = context.currentTime;
-      const gain = voiceThrough(pan);
-      const total = WAVE_ATTACK + WAVE_SUSTAIN + WAVE_RELEASE_TAU * WAVE_TAIL;
-      for (const [ratio, amplitude] of [[1, 1], [2, 0.28], [3, 0.12]]) {
-        const osc = context.createOscillator();
-        osc.type = 'sine';
-        osc.frequency.value = freq * ratio;
-        const partial = context.createGain();
-        partial.gain.value = amplitude;
-        osc.connect(partial).connect(gain);
-        osc.start(t0);
-        osc.stop(t0 + total);
-      }
-      const peak = 0.5 * 0.42 * loudness * chordScale();
-      gain.gain.setValueAtTime(0, t0);
-      gain.gain.linearRampToValueAtTime(peak, t0 + WAVE_ATTACK);
-      gain.gain.setValueAtTime(peak, t0 + WAVE_ATTACK + WAVE_SUSTAIN);
-      gain.gain.setTargetAtTime(0, t0 + WAVE_ATTACK + WAVE_SUSTAIN, WAVE_RELEASE_TAU);
-      releaseAfter(total);
-    } catch {
-      // Silence.
-    }
-  }
-
   function toggleMute() {
     muted = !muted;
     if (drone !== null) {
       drone.gain.gain.setTargetAtTime(muted ? 0 : DRONE_VOLUME * depth, context.currentTime, 0.2);
     }
+    if (instruments !== null) instruments.setMuted(muted);
     return muted;
   }
 
   return {
     ensureStarted,
     setDronePitch,
+    setDroneMode,
+    setDronePan,
     setDroneDepth,
     bell,
-    wave,
     toggleMute,
+    get instruments() {
+      return instruments;
+    },
     get muted() {
       return muted;
     },

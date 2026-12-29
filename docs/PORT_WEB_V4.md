@@ -25,6 +25,7 @@ Par défaut, réversibles tant que la phase 1 n'est pas commencée.
 | D5 | **Les clés locales sont lues dans leur format actuel** (localStorage, chiffrement du plugin Flutter), puis réécrites au format du client. | Sans cela chaque voyageur perd ses échos scellés, ses cicatrices, son reliquaire et son pacte. |
 | D6 | **Un hachage stable pour les orbites** (FNV-1a 32 bits sur l'id), à la place de `String.hashCode`. | Voir dérive 1 : le hash Dart change d'un appareil à l'autre. |
 | D7 | **Les garde-fous lisent le client neuf** : `smoke_prod`, `check-schema-drift`, `Makefile` suivent. | Ils dérivent aujourd'hui leurs listes du Dart. |
+| D8 | **La Symphonie se joue à sa place dans le ciel** (Symphonie V4 du POC, 29/12) : HRTF, l'oreille sous l'œil, quatre timbres, tenue, phrase, jonction, accord de l'éther, pupitre. La chorale de fantômes du POC est un leurre de démo, jamais une feature : elle part quand le réseau arrive. | Posé par Hugo le 29/12 (« passer un niveau »). Sur le réseau, la moitié dépend du backend : §9. |
 
 ## 1. Ce qui existe — l'inventaire en une page
 
@@ -142,7 +143,7 @@ capture datée.
 | Constellations | `constellation_sheets.dart`, `constellation_repository.dart`, `corpse_screen.dart` | semis, lien de salon montré une fois, contribution (140, peek, refus `KENOS_*`), chanson (pad, 1 – 8 notes), lecture refermée, garder (7), signaler | — |
 | Salons | `salon_claim_screen.dart`, `salon_anchor_store.dart` | 6 états, ancre ember, TTL 7 j, retrait de clé | — |
 | Vestiges | `vestige.dart`, `vestige_library_sheet.dart`, `artifact_memory.dart` | rotation quotidienne (~2/3), panneau, « LE GARDER DANS MON CIEL », bibliothèque (appui long sur CARTE) | — |
-| Symphonie | `frequencies_screen.dart`, `wave_controller.dart`, `spatial_wave_audio.dart` | tap = position, ≤ 24 ondes, poll 2 s, rayon 0,35, pan et gain, budget 6 voix | — |
+| Symphonie | `frequencies_screen.dart`, `wave_controller.dart`, `spatial_wave_audio.dart` | la Symphonie V4 du POC : HRTF, l'oreille sous l'œil, quatre timbres, tenue, phrase, jonction, accord de l'éther, pupitre ; budget 10 voix, rayon 0,35, ≤ 24 ondes ; sur le réseau, `emit_frequency` et `fetch_nearby_frequencies` — le poll de 2 s et la limite à 3 ondes / 5 s sont levés en §9 | spécifiée et vérifiée dans le POC ; le réseau et la vague backend : phase 3, §9 |
 | Impact et Braise | `impact_screen.dart`, `braise_*.dart` | 4 compteurs, friction 20 s, forge (ballot ≤ 8 ancres), lien `/#/pass/…`, QR ≤ 2 900, claim, extinction, « RESTER ENCORE » | — |
 | Observatoire | `observatory_screen.dart`, `guardian_gate_sheet.dart`, `vestige_module_screen.dart` | seuil du gardien (second client), registre 90 j, signalements, CSV, semeur d'éclats | — |
 | HUD et portes | `map_screen.dart`, `hud.dart` | ligne une et deux, SON / ONDES / IMPACT / CARTE (+ bibliothèque) / RECALIBRER, galet ÉCRIRE, deux portes, nœud d'origine (appui long), souffles, murmures de territoire et de molette | — |
@@ -273,8 +274,9 @@ signalement, aperçu Spotify, rivage. DoD : un écho image et un écho
 son lancés du V4 se lisent dans le Flutter.
 
 **Phase 3 — La culture.** Constellations, salons, vestiges et
-bibliothèque, Symphonie (Web Audio spatialisé), Braise (forge, claim,
-extinction, QR), Observatoire. DoD : idem, ligne par ligne.
+bibliothèque, Symphonie V4 sur le réseau (spatialisée ; jonction, tenue
+et phrase selon §9), Braise (forge, claim, extinction, QR),
+Observatoire. DoD : idem, ligne par ligne.
 
 **Phase 4 — La porte de parité.** La liste §3 fermée en entier ; le
 smoke prod, `check-schema-drift` et le `Makefile` lisent le client
@@ -298,3 +300,43 @@ et quitte `main`. **Chaque geste de cette phase attend le oui d'Hugo**
 3. **Les dérives 1, 2, 6, 13** (§4) : hash stable, comètes en réel,
    mémoire d'artefacts à l'extinction, liste « jamais traduit ».
 4. **Le déploiement de prévisualisation** de la phase 0.
+5. **La Symphonie sur le réseau** (§9) : poll ou temps réel ; et le go
+   à la vague backend qui porte jonction, tenue et phrase — sans elle,
+   le port livre la Symphonie V4 **sans** ces trois gestes entre
+   voyageurs (ils restent jouables en solo, la chorale en moins).
+
+## 9. Roadmap+ — la Symphonie sur le réseau
+
+Ce que le POC joue en solo, avec sa chorale de fantômes, demande trois
+choses au backend (`supabase/migrations/0005_frequencies.sql`, lu le
+29/12) pour devenir vrai entre voyageurs. Rien n'est exécuté : D4 tiens,
+c'est une vague séparée, avec ses pgTAP.
+
+**Ce qui existe.** `kenos_frequencies` (auteur, `x` et `y` dans
+`[0, 1]`, note 0 – 19, teinte 0 – 3) ; `emit_frequency` — authentifié,
+**3 ondes au plus par 5 s** par émetteur (`KENOS_RATE_LIMIT`) ;
+`fetch_nearby_frequencies` (rayon 0,35, 50 au plus, **jamais les siennes**) ;
+purge au-delà de 60 s ; aucun Realtime — le Flutter interroge toutes
+les 2 s. Un autre voyageur n'apprend jamais qui a joué.
+
+**Ce qu'il manque.**
+
+| Geste du POC | Ce que le réseau doit porter | Pourquoi |
+|---|---|---|
+| Tenir la note | `hold_ms` sur l'onde (0 – 9000), écrite au relâchement | L'autre entend une note tenue, pas une pluie de coups. |
+| Glisser une phrase | `path` (jsonb : points et notes, 24 au plus) sur la même onde | 24 appels `.rpc` prendraient `KENOS_RATE_LIMIT` au troisième. |
+| Rejoindre une onde | `parent_id` (uuid, nul par défaut), contrôlé par le serveur : l'onde rejointe existe, a moins de 14 s, et est à moins de 0,045 | Le fil de lumière entre deux ondes — et jamais un nom. |
+| L'accord de l'éther | rien : il se calcule chez chacun, sur les ondes reçues | Trois ondes de deux mains en 5,2 s. |
+| Vite | une décision : **poll** (2 s → 0,5 s, aucune surface nouvelle) ou **Realtime** (`postgres_changes` sur les inserts, il faut alors une politique SELECT — la table est RPC-only) | Une onde rejointe à 14 s, un accord à 5,2 s : à 2 s de poll, l'autre a souvent fini de sonner. |
+
+**Dépendance.** La dérive 7 (trois domaines de coordonnées) : le POC
+joue sur `[−0,2, 1,2]`, la table refuse hors de `[0, 1]`. Tant que la
+vague SQL n'élargit pas la contrainte, le client resserre la Symphonie
+au carré du dépôt — au nord (`y < 0`) et au sud (`y > 1`), le ciel est
+alors muet.
+
+**Gardes à garder en portant.** La limite par émetteur devient **une
+onde par appel**, la phrase comprise ; un `path` est validé point par
+point (bornes, 24 points, notes 0 – 19) ; `parent_id` n'expose jamais
+`author_id` ; le client ne fait confiance ni au rayon ni à l'âge
+d'une onde — le serveur les vérifie.
