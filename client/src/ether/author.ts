@@ -1,35 +1,28 @@
-import {
-  DEMO_TRACES,
-  ECHO_MAX_CHARS,
-  LAUNCH_CADENCE_MS,
-  makeLaunchedEcho,
-} from './demo';
+import { ECHO_MAX_CHARS, LAUNCH_CADENCE_MS } from './demo';
 import { CARE_MOMENT, HELP_LINES, PII_WARNING, careThemes, carriesIdentity } from '../guards/care';
 import { THEMES } from '../sky/tokens';
-import { StableRandom, clamp, driftLabel } from '../sky/laws';
+import { clamp, driftLabel, launchCoords } from '../sky/laws';
 import type { Echo } from './echo';
 import type { Guards } from '../guards/guards';
 import type { Hud } from '../app/hud';
 import type { MirrorSide } from './mirror';
+import type { EtherRepository, Reception } from './repository';
+import { launchFailureMessage } from './wire';
 
 // The author's side of the loop (the Mirror — mirror_screen.dart,
-// seal_echo.dart — and the demo ether's receptions): write a thought,
-// choose its intention, let one thing travel with it — an image, a
-// voice, a cultural door — name its origin if you will, seal and launch
-// it; then, a while later, the signal that someone read it. The signal
-// exists once: BRÛLER is the only way it leaves.
+// seal_echo.dart; map_controller.dart, sendEcho; reception_controller):
+// write a thought, choose its intention, let one thing travel with it —
+// an image, a voice, a cultural door — name its origin if you will, seal
+// and launch it; then, a while later, the signal that someone read it.
+// The signal exists once: BRÛLER is the only way it leaves. The ether is
+// whichever the page opened — the production one or the demo — behind
+// one contract.
 
-// local_echo_repository.dart: _scheduleReception — 12 to 30 s in demo,
-// a trace about two times in three.
-const RECEPTION_MIN_MS = 12000;
-const RECEPTION_SPAN_MS = 18000;
-const TRACE_CHANCE = 0.65;
-const DRIFT_MIN_SECONDS = 7200;
-const DRIFT_SPAN_SECONDS = 252000;
+// mirror_screen.dart: the send's bell, then half a second before the
+// sheet leaves.
+const SEND_LINGER_MS = 500;
 // The speed of the void, poetics: the distance a thought travelled.
 const LIGHT_YEARS_PER_HOUR = 0.37;
-// Scenery only: the demo's dice are the same on every reload.
-const dice = new StableRandom(7);
 
 // The sky (sky.ts), as the author seeds and signals it.
 export interface AuthorSky {
@@ -44,12 +37,12 @@ export interface AuthorAudio {
 }
 
 // The author's wiring: the sky, the HUD, the bells, the Mirror's side,
-// the guards — and who is told of a launch or a reception.
+// the guards, the ether — and who is told of a launch or a reception.
 export interface AuthorOptions {
   readonly sky: AuthorSky;
   readonly hud: Hud;
   readonly audio: AuthorAudio;
-  readonly skyNowMs: () => number;
+  readonly ether: EtherRepository;
   readonly mirrorSide: MirrorSide;
   readonly guards?: Guards | undefined;
   readonly onLaunched?: ((echo: Echo) => void) | undefined;
@@ -70,13 +63,17 @@ export interface Author {
   readonly mirrorOpen: boolean;
   readonly waitingSignals: number;
   submit(): Promise<void>;
+  // The phoenix is one's own sealed star too: the sky shows it.
   addRebound(rebound: Echo): boolean;
+  // A signal landed for one of the author's echoes (the demo's
+  // simulation, or the poll of the production ether).
+  receive(reception: Reception): void;
   viewSignal(echo: Echo, options: SignalOptions): boolean;
   burnSignal(echo: Echo): void;
   update(): void;
 }
 
-export function createAuthor({ sky, hud, audio, skyNowMs, mirrorSide, guards, onLaunched, onReception }: AuthorOptions): Author {
+export function createAuthor({ sky, hud, audio, ether, mirrorSide, guards, onLaunched, onReception }: AuthorOptions): Author {
   let sealing = false;
   let lastLaunchAtMs = -Infinity;
   let shownCooldown = -1;
@@ -86,18 +83,6 @@ export function createAuthor({ sky, hud, audio, skyNowMs, mirrorSide, guards, on
   let identityAcknowledged = false;
   let careAcknowledged = false;
   const receptions = new Map<string, { driftSeconds: number; reply: string | null }>(); // echo id → { driftSeconds, reply }
-
-  function scheduleReception(echoId: string): void {
-    const driftSeconds = DRIFT_MIN_SECONDS + Math.floor(dice.next() * DRIFT_SPAN_SECONDS);
-    const reply = dice.next() < TRACE_CHANCE ? DEMO_TRACES[Math.floor(dice.next() * DEMO_TRACES.length)]! : null;
-    setTimeout(() => {
-      receptions.set(echoId, { driftSeconds, reply });
-      // The star sealed on this device pulses ember: a signal waits.
-      sky.signal(echoId);
-      // Counted when it lands, never when it is seen (reception_controller).
-      if (onReception !== undefined) onReception();
-    }, RECEPTION_MIN_MS + Math.floor(dice.next() * RECEPTION_SPAN_MS));
-  }
 
   return {
     open(): void {
@@ -164,26 +149,46 @@ export function createAuthor({ sky, hud, audio, skyNowMs, mirrorSide, guards, on
       // The seal's own bell rings during the theatre, without delaying it.
       audio.bell('seal');
       await hud.mirrorScramble(text);
-      // mirror_screen.dart: the intention is free — teal when none was chosen.
-      const echo = makeLaunchedEcho({
-        text,
-        theme: THEMES[theme],
-        nowMs: skyNowMs(),
-        excerpt: attachments.excerpt,
-        origin: attachments.origin,
-        media: attachments.media,
-      });
-      sky.addEcho(echo);
-      scheduleReception(echo.id);
-      audio.bell('send');
-      lastLaunchAtMs = performance.now();
-      shownCooldown = -1;
-      hud.closeMirror();
-      sealing = false;
-      hud.machineWhisper('SCELLÉE — MÊME TU NE LA RELIRAS PLUS');
-      // The launch reached the ether: the ledger counts it, the device
-      // remembers its star.
-      if (onLaunched !== undefined) onLaunched(echo);
+      // map_controller.dart, sendEcho — V3.28: the thought is born where
+      // it will drift, its intent body's neighbourhood, against the
+      // camera. mirror_screen.dart: the intention is free — teal when
+      // none was chosen. The ether's clock, never the sky's: a slowed
+      // sky must not date a thought.
+      const intention = THEMES[theme];
+      const born = launchCoords(intention.planetIndex, Date.now(), Math.random);
+      try {
+        const echo = await ether.sendEcho({
+          text,
+          coordX: born.x,
+          coordY: born.y,
+          coordZ: 1,
+          theme: intention,
+          media: attachments.media,
+          excerpt: attachments.excerpt,
+          origin: attachments.origin,
+        });
+        // The launch reached the ether: the sky shows one's own star at
+        // once — the map never returns it — the ledger counts it, the
+        // device remembers it.
+        sky.addEcho(echo);
+        audio.bell('send');
+        lastLaunchAtMs = performance.now();
+        shownCooldown = -1;
+        await new Promise((resolve) => window.setTimeout(resolve, SEND_LINGER_MS));
+        hud.closeMirror();
+        sealing = false;
+        hud.machineWhisper('SCELLÉE — MÊME TU NE LA RELIRAS PLUS');
+        if (onLaunched !== undefined) onLaunched(echo);
+      } catch (error) {
+        // The ether refused (mirror_screen.dart): the sheet stays, the
+        // thought is given back, and the HUD says why.
+        sealing = false;
+        mirrorSide.setSealing(false);
+        shownCooldown = -1;
+        hud.setMirrorBusy({ sealing: false, cooldownSeconds: 0 });
+        hud.restoreMirrorDraft(text);
+        hud.machineWhisper(launchFailureMessage(error));
+      }
     },
 
     // The phoenix: the demo ether seals it as one's own star — and, as
@@ -191,6 +196,14 @@ export function createAuthor({ sky, hud, audio, skyNowMs, mirrorSide, guards, on
     addRebound(rebound: Echo): boolean {
       sky.addEcho(rebound);
       return true;
+    },
+
+    // A signal landed: the star sealed on this device pulses ember.
+    // Counted when it lands, never when it is seen (reception_controller).
+    receive(reception: Reception): void {
+      receptions.set(reception.echoId, { driftSeconds: reception.driftSeconds, reply: reception.reply });
+      sky.signal(reception.echoId);
+      if (onReception !== undefined) onReception();
     },
 
     // Touching one's pulsing sealed star: the signal shows. Seeing it is
@@ -214,10 +227,14 @@ export function createAuthor({ sky, hud, audio, skyNowMs, mirrorSide, guards, on
       return true;
     },
 
-    // By the hand: the signal exists once — burning it lets it go for good.
+    // By the hand: the signal exists once — burning it lets it go for
+    // good, on the device and on the ether alike.
     burnSignal(echo: Echo): void {
       receptions.delete(echo.id);
       sky.unsignal(echo.id);
+      void ether.burnReception(echo.id).catch(() => {
+        // The ether will hear of it at the next poll; the page has let go.
+      });
     },
 
     // The cadence, told: one echo every twenty seconds (launch_echo).

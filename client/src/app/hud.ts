@@ -189,6 +189,8 @@ export interface Hud {
   closeMirror(): void;
   readonly mirrorOpen: boolean;
   mirrorScramble(text: string): Promise<void>;
+  // A refused launch: the draft returns to the page.
+  restoreMirrorDraft(text: string): void;
   openReveal(options: RevealOptions): void;
   revealText(text: string, instant: boolean): Promise<void>;
   revealAttachments(echo: ReadEcho, options: RevealExtraOptions): void;
@@ -823,6 +825,13 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
       mirrorText.value = '';
       mirrorText.dispatchEvent(new Event('input'));
       return scramble(mirrorTale, text, 'out');
+    },
+
+    // The ether refused the thought: the page gives it back whole — the
+    // product's own controller never let it go (mirror_screen.dart).
+    restoreMirrorDraft(text: string): void {
+      mirrorText.value = text;
+      mirrorText.dispatchEvent(new Event('input'));
     },
 
     // ── The reveal: reading, then fate, then the trace ───────────────
