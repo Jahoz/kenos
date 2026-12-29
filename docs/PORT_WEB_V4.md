@@ -245,6 +245,12 @@ Ce que le port ajoute :
    la fiche `portfolio-os/vault/fiches/kenos.md`. On corrige là, on
    relance le sync pour `kenos`, on commite les fichiers régénérés.
    Tant qu'ils disent cela, toute session d'agent refuse le chantier.
+   **Fait le 29/12 au soir** : la source corrigée dans portfolio-os
+   (branche `chantier/kenos-frontiere-web-v4`, `9c843a1` — locale, à
+   pousser et merger : tant qu'elle n'est pas sur `main`, un sync lancé
+   depuis l'ancienne source réécrirait les cinq fichiers), le sync
+   relancé pour kenos seul, les cinq fichiers commités (`5a25d15`). La
+   fiche du vault se rafraîchira au rituel de la vague.
 2. **CSP stricte** (`vercel.json`) : `self`, l'origine Supabase, rien
    d'autre — sauf le mot d'Hugo sur le rivage (dérive 15 : au plus deux
    hôtes nommés dans `connect-src`, ou pas de rivage) ; `script-src` sans `unsafe-inline` (Vite hash ses modules) ;
@@ -302,6 +308,20 @@ strict, pnpm, lockfile), CI (lint, typecheck, test, build), CSP dans
 vert, budget tenu, mimosa profond sur `client/` rendu. Stop : un mot
 d'Hugo sur D1/D2.
 
+> **Rendu le 29/12 au soir** (« Go » d'Hugo sur D1/D2), branche locale
+> `poc/web-client` (`5a25d15`, `f2f0e51`) : `client/` existe —
+> TypeScript 6.0 strict (7.1 est publié, `typescript-eslint` ne le lit
+> pas encore), Vite 8 sur Rolldown, three.js 0.188 en morceau propre,
+> Vitest 5, ESLint 10 + `no-unsanitized` (le filet DOM est prouvé sur
+> le lint du dossier), `pnpm-lock.yaml` ; la CI locale (`pnpm check`)
+> verte de bout en bout ; `client/vercel.json` porte la CSP stricte ;
+> `.github/workflows/client.yml` porte les cinq pas. DoD : `pnpm build`
+> vert, budget tenu (0,5 Ko gz au chargement, plafond 350), scan mimosa
+> profond rendu sur `client/` — 0 constat, 0 hypothèse, 11 paquets
+> scannés, 0 avis associé (preuve statique seule). Restent, et
+> attendent un mot : pousser la branche, la PR, le déploiement de
+> prévisualisation. Détails dans `client/README.md`.
+
 **Phase 1 — Le ciel et la boucle, sur l'éther réel.** Le ciel V4 en TS
 avec le hash stable et la réduction qui calme (dérive 14) ; Seuil, Aube
 et pacte, HUD et ses murmures, portes, nœud d'origine, plaque céleste,
@@ -346,9 +366,11 @@ et quitte `main`. **Chaque geste de cette phase attend le oui d'Hugo**
 
 ## 8. Ce qui attend un mot d'Hugo
 
-1. **Pousser la branche `poc/sky3d`** (dépôt public) et ouvrir la PR du
-   ciel V4 — rien n'est poussé à ce jour.
-2. **D1 / D2** — TypeScript + Vite sans framework, dossier `client/`.
+1. **Ouvrir la PR du ciel V4** — la branche `poc/sky3d` est poussée
+   depuis le 29/12 au soir (`056cec3`, 19 commits) ; `poc/web-client`
+   (phase 0) et la branche portfolio-os de la frontière sont locales.
+2. **D1 / D2** — TypeScript + Vite sans framework, dossier `client/` :
+   dit « Go » le 29/12 au soir ; la phase 0 est rendue (§7).
 3. **Les dérives 1, 2, 6, 13** (§4) : hash stable, comètes en réel,
    mémoire d'artefacts à l'extinction, liste « jamais traduit ».
 4. **Le déploiement de prévisualisation** de la phase 0.
