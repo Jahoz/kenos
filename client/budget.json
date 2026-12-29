@@ -1,0 +1,4 @@
+{
+  "$comment": "docs/PORT_WEB_V4.md §6 — under 350 Ko gzipped at first load (three.js about 170 Ko, the rest split by route). 1 Ko = 1000 bytes, the stricter reading.",
+  "initialGzipBytes": 350000
+}
