@@ -45,6 +45,7 @@
 
   <nav id="gates" aria-label="Portes">
     <button type="button" data-gate="mirror">Miroir</button>
+    <button type="button" data-gate="sow">Constellation</button>
     <button type="button" data-gate="map">Carte du ciel</button>
     <button type="button" data-gate="impact" aria-pressed="false">Impact</button>
     <button type="button" data-gate="waves" aria-pressed="false">Ondes</button>
@@ -195,6 +196,73 @@
     </div>
   </section>
 
+  <!-- The Exquisite Corpse — sowing a ring (corpse_screen.dart): a poem
+       or a song, written blind by strangers, one line each. -->
+  <section id="sow" class="sheet corpse" role="dialog" aria-labelledby="sow-name">
+    <header class="sheet-head">
+      <span class="kicker is-indigo" id="sow-name">CONSTELLATION</span>
+      <button type="button" id="sow-renounce" class="door ghost small">Renoncer</button>
+    </header>
+    <p class="corpse-title">Un poème à l’aveugle</p>
+    <p class="corpse-tale">Des inconnus y écriront une ligne chacun,<br>chacun voyant seulement la ligne qui le précède — ou une phrase de notes, au rythme des doigts qui la jouent.<br>Refermé, le poème devient un artefact : lisible par tous.</p>
+    <p class="mono-label is-center">POUR QUI CET ANNEAU</p>
+    <div class="corpse-audience" role="radiogroup" aria-label="Pour qui cet anneau">
+      <button type="button" role="radio" aria-checked="true" class="audience is-on" data-audience="ether">Dans le vide</button>
+      <button type="button" role="radio" aria-checked="false" class="audience" data-audience="salon" disabled title="Les salons ne sont pas encore portés dans cette version">En salon — les miens</button>
+    </div>
+    <p class="mono-hint">L’ANNEAU NAÎTRA PRÈS DE LÀ OÙ REPOSE TON REGARD</p>
+    <div class="doors">
+      <button type="button" id="sow-poem" class="door">Semer un poème</button>
+      <button type="button" id="sow-song" class="door">Semer une chanson</button>
+    </div>
+    <p class="mono-hint is-dim">TU LE LIRAS REFERMÉ — JAMAIS EN TRAIN DE SE FAIRE</p>
+  </section>
+
+  <!-- The contribution (constellation_sheets.dart): one line, to the
+       blind — the measure, the tail of the poem, the hand's own line. -->
+  <section id="ring-write" class="sheet corpse" role="dialog" aria-labelledby="ring-write-name">
+    <p class="kicker is-teal is-center" id="ring-write-name">UNE LIGNE, À L’AVEUGLE</p>
+    <p id="ring-measure" class="ring-measure" aria-hidden="true"></p>
+    <p id="ring-measure-line" class="mono-hint"></p>
+    <p id="ring-state" class="corpse-tale"></p>
+    <p id="ring-countdown" class="mono-hint is-dim"></p>
+    <div id="ring-dead" hidden>
+      <p id="ring-dead-reason" class="serif-sub"></p>
+      <button type="button" id="ring-dead-back" class="door ghost">Retourner au vide</button>
+    </div>
+    <div id="ring-live">
+      <p id="ring-previous-label" class="mono-label is-teal is-center" hidden></p>
+      <p id="ring-previous" class="ring-previous" hidden></p>
+      <button type="button" id="ring-listen" class="quiet" hidden>Écouter</button>
+      <p id="ring-first" class="mono-hint is-teal"></p>
+      <div id="ring-pad" class="ring-pad" hidden aria-label="Le pad — touche pour jouer une note">
+        <svg id="ring-thread" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <p class="pad-empty">TOUCHE — LA HAUTEUR EST LA NOTE,<br>LE RYTHME EST TON GESTE</p>
+      </div>
+      <div id="ring-phrase-acts" class="phrase-acts" hidden>
+        <button type="button" id="ring-hear" class="quiet">Écouter ma phrase</button>
+        <button type="button" id="ring-erase" class="quiet">Effacer</button>
+      </div>
+      <input id="ring-line" maxlength="140" placeholder="une ligne, puis le vide" autocomplete="off" aria-label="Ta ligne">
+      <button type="button" id="ring-give" class="door">Donner la ligne</button>
+    </div>
+    <button type="button" id="ring-silence" class="quiet">Garder son silence</button>
+  </section>
+
+  <!-- The closed artifact: readable by everyone, again and again. A
+       song plays its phrases, one at a time, at their stations. -->
+  <section id="ring-read" class="sheet corpse" role="dialog" aria-labelledby="ring-read-name">
+    <p id="ring-read-name" class="kicker is-teal is-center">CONSTELLATION REFERMÉE</p>
+    <canvas id="ring-figure" width="208" height="208" aria-hidden="true"></canvas>
+    <p id="ring-song-state" class="mono-hint" hidden></p>
+    <div id="ring-lines"></div>
+    <button type="button" id="ring-replay" class="quiet" hidden>Rejouer la chanson</button>
+    <p id="ring-foot" class="mono-hint is-dim"></p>
+    <button type="button" id="ring-keep" class="quiet">Le garder dans mon ciel</button>
+    <p id="ring-keep-ack" class="mono-hint is-ember" hidden></p>
+    <button type="button" id="ring-read-back" class="door ghost">Retourner au vide</button>
+  </section>
+
   <!-- The impact: anonymous, local observations of what has resonated
        (impact_screen.dart). -->
   <section id="impact" class="sheet" role="dialog" aria-label="Ton impact">
@@ -272,6 +340,17 @@
       </div>
       <button type="button" id="aube-enter" class="door" hidden>J'accepte — je rentre</button>
       <p id="aube-touch" class="aube-touch" hidden>Touche le vide pour entrer</p>
+    </div>
+  </section>
+
+  <!-- The rings explain themselves once (map_screen.dart, the corpse
+       guide) — then the sky stays quiet about them. -->
+  <section id="guide" role="dialog" aria-label="Les constellations" hidden>
+    <div class="aube-inner guide-inner">
+      <p class="aube-name is-indigo">LES CONSTELLATIONS</p>
+      <p class="aube-line">Les anneaux pâles sont des poèmes à l’aveugle.</p>
+      <p class="guide-body">Touche-en un pour donner une ligne, à la suite de celle qui te précède — sans jamais voir le tout. Les tout vides sont des anneaux plantés : la première ligne est à toi. Les stations creuses disent ce qui reste — la dernière ligne referme le poème de lui-même, en artefact indigo lisible par tous.</p>
+      <button type="button" id="guide-enter" class="door">Toucher pour entrer</button>
     </div>
   </section>
 

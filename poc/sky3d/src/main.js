@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { createAudio } from './audio.js';
 import { createAuthor } from './author.js';
 import { CARE_MOMENT, HELP_LINES } from './care.js';
+import { createCorpseStore } from './corpse.js';
+import { CORPSE_WORDS, createCorpseSheets } from './corpse-sheets.js';
 import { createCursor } from './cursor.js';
 import { buildDemoEther } from './ether.js';
 import { createGuards } from './guards.js';
@@ -82,6 +84,14 @@ function demoScenery() {
 const ether = buildDemoEther(epochMs, 7, demoScenery());
 const sky = new Sky({ ether, flatCourts: options.flatCourts, renderer, epochMs });
 scene.add(sky.group);
+
+// The Exquisite Corpse: its rings rest in serene real estate, laid after
+// the vestiges and the artifacts — never stacked on another body.
+const corpses = createCorpseStore({
+  storage: window.localStorage,
+  occupied: [...ether.vestiges, ...ether.artifacts].map((body) => body.at),
+});
+sky.setConstellations(corpses);
 
 // The frame goes through a composer: the sky, then its bloom. The
 // counters read the whole pipeline, not the last pass.
@@ -232,11 +242,43 @@ const ritual = createRitual({
     }),
   onRead: () => ledger.recordEchoRead(),
   onTrace: () => ledger.recordTraceLeft(),
+  // A tap on a ring of the Exquisite Corpse opens it.
+  onConstellation: (ring) => corpse.touch(ring),
   vibrate,
 });
 const skymap = createSkyMap({ canvas: hud.mapCanvas(), sky, rig, wantsReducedMotion });
 // The Symphonie Collective: the sky as an instrument, heard in space.
 const symphony = createSymphony({ sky, audio, hud, rig, camera });
+
+// V3.45 — a corpse these hands helped write has closed: told ONCE, then
+// the ember orbit and the souffle carry it. A poem already lived with
+// (read, kept) is remembered without a word.
+function tellClosure(ring) {
+  if (ring === null) return;
+  const memory = corpses.memory;
+  if (memory === null || !memory.contributedTo(ring.id) || memory.closureTold(ring.id)) return;
+  memory.markClosureTold(ring.id);
+  if (memory.isRead(ring.id) || memory.isKept(ring.id)) return;
+  hud.territoryWhisper(CORPSE_WORDS.closureTitle, CORPSE_WORDS.closureLine);
+}
+
+// The rings' sheets: sowing, the blind line, the reading of what closed.
+const corpse = createCorpseSheets(document.body, {
+  store: corpses,
+  storage: window.localStorage,
+  audio,
+  guards,
+  hud,
+  rig,
+  vibrate,
+  wantsReducedMotion,
+  // A line accepted: one constellation touched — and a closure of these
+  // hands is told at once.
+  onGiven: (ring, result) => {
+    ledger.recordConstellationTouched();
+    if (result.closed) tellClosure(ring);
+  },
+});
 
 // The hand: what the reticle frames — the light under the pointer, its
 // reach and its hue — but only while the page is free to hold it.
@@ -245,13 +287,15 @@ const cursor = createCursor(document.documentElement, {
   wantsReducedMotion,
   probe(x, y) {
     if (!skyIsFree() || mapVisible || hud.impactOpen) return null;
-    const target = sky.pick(x, y, PICK_SCALE);
-    if (target === null) return null;
-    return {
-      reach: target.reach,
-      inRange: target.inRange,
-      color: target.kind === 'echo' ? target.echo.theme.halo : PALETTE.pureLight,
-    };
+      const target = sky.pick(x, y, PICK_SCALE);
+      if (target === null) return null;
+      // A thought wears its theme's halo; a ring its own colour.
+      const picked = /** @type {any} */ (target);
+      return {
+        reach: target.reach,
+        inRange: target.inRange,
+        color: picked.kind === 'echo' ? picked.echo.theme.halo : picked.kind === 'constellation' ? picked.color : PALETTE.pureLight,
+      };
   },
 });
 
@@ -289,9 +333,27 @@ function showAube() {
 function crossTheSeuil() {
   enter();
   ledger.recordOnboarded();
-  showAube();
+  afterTheAube();
 }
 hud.onEnter(crossTheSeuil);
+
+// The rings explain themselves once, after the Aube has spoken — never
+// over it (map_screen.dart, the corpse guide).
+let guideAsked = false;
+function showGuideOnce() {
+  if (guideAsked || !entered || aubeSpeaking) return;
+  guideAsked = true;
+  if (!corpse.hasSeenGuide()) corpse.showGuide();
+}
+
+let aubeSpeaking = false;
+function afterTheAube() {
+  aubeSpeaking = true;
+  return showAube().finally(() => {
+    aubeSpeaking = false;
+    showGuideOnce();
+  });
+}
 
 // ── The gates ──────────────────────────────────────────────────────────
 function setMapVisible(visible) {
@@ -304,6 +366,10 @@ function toggleGate(gate) {
   if (gate === 'mirror') {
     if (author.mirrorOpen) author.close();
     else author.open();
+  } else if (gate === 'sow') {
+    // The seed's sheet stands on a free sky; a second touch takes it back.
+    if (corpse.open) corpse.close();
+    else if (skyIsFree()) corpse.openSeed();
   } else if (gate === 'map') {
     setMapVisible(!mapVisible);
   } else if (gate === 'sound') {
@@ -352,15 +418,18 @@ hud.onStance((name) => setStance(name));
 hud.onRecenter(() => rig.recenter());
 hud.onLectureClose(() => ritual.closeLecture());
 
-// Échap closes what is open — the page, the lecture, the signal, the map,
-// or the sheet of a fate not yet decided (it leaves, carrying its event).
+// Échap closes what is open — the page, a ring's sheet, the lecture, the
+// signal, the map, or the sheet of a fate not yet decided (it leaves,
+// carrying its event).
 window.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;
   if (guards.open) guards.takeBack();
   else if (mirrorSide.escape()) {
     // The door's dialog closed empty.
   } else if (author.mirrorOpen) author.close();
-  else if (ritual.phase === 'lecture') ritual.closeLecture();
+  else if (corpse.escape()) {
+    // The ring's sheet closed — a song in the air with it.
+  } else if (ritual.phase === 'lecture') ritual.closeLecture();
   else if (ritual.phase === 'reception') ritual.closeReception();
   else if (mapVisible) setMapVisible(false);
   else if (hud.impactOpen) hud.closeImpact();
@@ -369,8 +438,9 @@ window.addEventListener('keydown', (event) => {
 });
 
 // ── Gestures ───────────────────────────────────────────────────────────
-// While a sheet speaks, the sky listens but does not travel.
-const skyIsFree = () => ritual.phase === 'idle' && !author.mirrorOpen;
+// While a sheet speaks — the reading, the Mirror, a ring's — the sky
+// listens but does not travel.
+const skyIsFree = () => ritual.phase === 'idle' && !author.mirrorOpen && !corpse.open;
 
 const actions = {
   holdStart(x, y) {
@@ -497,6 +567,8 @@ window.__sky3d = {
   ritual,
   author,
   symphony,
+  corpses,
+  corpse,
   post,
   enter,
   setMapVisible,
@@ -547,6 +619,11 @@ function frame(wallMs) {
     }
     updateMeteors(wallMs);
   }
+  // The ether's clock: the purge, and the ghosts' lines — a corpse these
+  // hands helped write that just closed is told, once.
+  for (const event of corpses.tick()) {
+    if (event.type === 'line' && event.closed) tellClosure(event.ring);
+  }
   // The drone thins as the eye leaves the heart (audio_controller.dart).
   audio.setDroneDepth(droneFactor(Math.hypot(rig.x - 0.5, rig.y - 0.5)));
   watchTerritory();
@@ -558,12 +635,14 @@ function frame(wallMs) {
     territory: TERRITORIES[rig.territory].hud,
     zoom: rig.zoom,
     stance: stance === 'sky' ? 'VUE DU CIEL' : 'VUE OBLIQUE',
+    constellations: corpses.shown().length,
   });
   if (stance !== lastStanceShown) {
     lastStanceShown = stance;
     hud.setActiveStance(stance);
   }
   hud.setGateActive('mirror', author.mirrorOpen);
+  hud.setGateActive('sow', corpse.open);
   hud.setGateActive('impact', hud.impactOpen);
   hud.setGateActive('waves', !symphonyFailed && symphony.open);
   // A trace waits at home: the origin's ember says where.
@@ -590,7 +669,16 @@ if (returning) {
   hud.skipSeuil();
   window.addEventListener('pointerdown', () => enter(), { capture: true, once: true });
   window.addEventListener('keydown', () => enter(), { once: true });
-  showAube();
+  // The Aube waits at the threshold if it has anything to tell; the
+  // guide to the rings follows it — or the first gesture, whichever.
+  afterTheAube();
+  window.addEventListener(
+    'pointerdown',
+    () => {
+      setTimeout(showGuideOnce, 900);
+    },
+    { once: true },
+  );
 }
 
 requestAnimationFrame(frame);

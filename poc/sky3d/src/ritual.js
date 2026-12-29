@@ -51,6 +51,7 @@ export function createRitual({
   onViewSignal,
   onRead,
   onTrace,
+  onConstellation,
   vibrate,
 }) {
   // idle | holding | reading | fate | trace | sent | rebounded | refused
@@ -74,11 +75,12 @@ export function createRitual({
     return target.kind === 'artifact' ? target.station : sky.vestigeSights[target.index];
   }
 
-  // Only what the eye reaches arms the hold.
+  // Only what the eye reaches arms the hold — and never a ring of the
+  // Exquisite Corpse: a tap opens it (map_screen.dart).
   function holdStart(x, y) {
     if (phase !== 'idle') return false;
     const target = sky.pick(x, y, touchScale());
-    if (target === null || !target.inRange) return false;
+    if (target === null || !target.inRange || target.kind === 'constellation') return false;
     hold = { target, startMs: performance.now(), frozenAt: skyNowMs(), x, y };
     phase = 'holding';
     vibrate(PULSE.arm);
@@ -308,11 +310,18 @@ export function createRitual({
       if (phase === 'reading') reading.endMs += ms;
     },
 
-    // A tap on a light beyond the field says so, once.
+    // A tap on a light beyond the field says so, once. A tap on a ring
+    // of the Exquisite Corpse opens it — open, it takes a line; closed,
+    // it is read.
     tap(x, y) {
-      if (phase !== 'idle' || farWhispered) return;
+      if (phase !== 'idle') return;
       const target = sky.pick(x, y, touchScale());
-      if (target !== null && target.kind === 'echo' && !target.inRange) {
+      if (target === null) return;
+      if (target.kind === 'constellation') {
+        if (onConstellation !== undefined) onConstellation(target.ring);
+        return;
+      }
+      if (target.kind === 'echo' && !target.inRange && !farWhispered) {
         farWhispered = true;
         hud.machineWhisper('TROP LOIN. RAPPROCHE-TOI.');
       }

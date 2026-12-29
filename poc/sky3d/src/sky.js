@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { BillboardCloud } from './billboards.js';
 import { createBodies } from './bodies.js';
 import { createBlackHole } from './blackhole.js';
+import { GENRES, starAt } from './corpse.js';
 import { createNebula } from './nebula.js';
 import { liftOf, PHRASE_MAX, WAVE_FADE_MS } from './symphony.js';
 import { SHAPE } from './shapes.js';
@@ -46,6 +47,16 @@ const SCAR_CAP = 80; // CLAUDE.md: cicatrices, cap 80
 const GOLDEN_ANGLE = (137.5 * Math.PI) / 180;
 const STATION_RADIUS_BASE = 0.016;
 const STATION_RADIUS_STEP = 0.012;
+// V3.29 — a constellation's gate: 68 CSS px, grown by the eye's
+// approach (V3.17: zoom^0.6, ParallaxMath.zoomScale). The painter keeps
+// three pixels of air inside it.
+const RING_BOX_PX = 68;
+const RING_INSET_PX = 3;
+const GATE_ZOOM_POWER = 0.6;
+const GATE_DISPLAY_FLOOR = 0.8;
+// A ring's figure never counts more stations than the ether sows (4..7);
+// the line's buffer holds one more, for the hand that reads the law.
+const RING_STATIONS_MAX = 8;
 // The Symphonie's nebula: six seconds of presence (V3.1), then the
 // note's light fades with its release.
 const WAVE_LIFE_MS = 6000;
@@ -348,6 +359,13 @@ export class Sky {
       );
     });
     this.group.add(...this.artifactLines);
+
+    // The constellations (src/corpse.js): each ring's drawn stars joined
+    // by a faint polyline on the plane — rebuilt when the store says so.
+    this.corpses = null;
+    this.ringVersion = -1;
+    /** @type {Array<{ ring: any, line: THREE.Line, sight: { onScreen: boolean, sx: number, sy: number, reach: number, color: number } }>} */
+    this.ringDraws = [];
   }
 
   setResolution(width, height, pixelRatio) {
@@ -358,6 +376,41 @@ export class Sky {
   // Where each named body stands on screen — the labels follow.
   get bodySights() {
     return this.bodies.sights;
+  }
+
+  // The Exquisite Corpse: the sky draws what the store knows — nothing
+  // of its own. The version is the store's; a change rebuilds the lines.
+  setConstellations(store) {
+    this.corpses = store;
+    this.ringVersion = -1;
+  }
+
+  syncRings() {
+    for (const draw of this.ringDraws) {
+      this.group.remove(draw.line);
+      draw.line.geometry.dispose();
+      draw.line.material.dispose();
+    }
+    this.ringDraws = [];
+    const store = this.corpses;
+    for (const ring of store.shown()) {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(RING_STATIONS_MAX * 3), 3));
+      const material = new THREE.LineBasicMaterial({
+        color: PALETTE.indigo,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const line = new THREE.Line(geometry, material);
+      line.frustumCulled = false;
+      line.renderOrder = 1;
+      line.visible = false;
+      this.group.add(line);
+      this.ringDraws.push({ ring, line, sight: { onScreen: false, sx: 0, sy: 0, reach: 0, color: 0 } });
+    }
+    this.ringVersion = store.version;
   }
 
   // ── What the loop asks of the sky ───────────────────────────────────
@@ -436,6 +489,16 @@ export class Sky {
       }
     });
     if (best !== null) return best;
+    // A ring of the Exquisite Corpse: its whole gate is the target — a
+    // tap, never a hold (map_screen.dart, _onConstellationTap).
+    for (const draw of this.ringDraws) {
+      if (!draw.sight.onScreen) continue;
+      const distance = Math.hypot(draw.sight.sx - screenX, draw.sight.sy - screenY);
+      if (distance <= draw.sight.reach * touchScale && (best === null || distance < best.distance)) {
+        best = { kind: 'constellation', ring: draw.ring, color: draw.sight.color, distance, reach: draw.sight.reach * touchScale, inRange: true };
+      }
+    }
+    if (best !== null) return best;
     this.stations.forEach((station) => {
       if (!station.onScreen) return;
       const distance = Math.hypot(station.sx - screenX, station.sy - screenY);
@@ -499,6 +562,7 @@ export class Sky {
     this.bodies.update(nowMs, ctx, this.glow);
     this.paintEchoes(nowMs, ctx);
     this.paintResting(nowMs, ctx);
+    this.paintConstellations(nowMs, ctx);
     this.paintScars(ctx);
     this.paintWaves(wallMs, ctx);
     this.paintMeteors(wallMs, ctx);
@@ -664,6 +728,78 @@ export class Sky {
       toScreen(x, 0, z, camera, ctx.width, ctx.height, station);
       if (!station.onScreen) continue;
       this.glow.push(x, 0, z, 3.4 * dScale * CORE_TO_QUAD * perspectiveAt(x, z), COLOR.indigo, 0.9, SHAPE.glow);
+    }
+  }
+
+  // The constellations (map_screen.dart, _ConstellationPainter): a seed,
+  // the strangers' segments, filled stars for the lines given and hollow
+  // stations for those still owed. Closed = an indigo artifact; an open
+  // song reads cyan, an open poem white; kept = ember; these hands' line
+  // = a thin ember orbit. A read artifact opens its stars into rings.
+  // The figure's radius is a count of pixels at the ring's own depth —
+  // so it holds its measure whatever the eye's stance.
+  paintConstellations(nowMs, ctx) {
+    const store = this.corpses;
+    if (store === null) return;
+    if (store.version !== this.ringVersion) this.syncRings();
+    const { camera, dScale } = ctx;
+    const memory = store.memory;
+    for (const draw of this.ringDraws) {
+      const ring = draw.ring;
+      const x = ring.at.x - 0.5;
+      const z = ring.at.y - 0.5;
+      const dist = camera.position.distanceTo(_point.set(x, 0, z));
+      // V3.17 — the gate grows with the eye (ParallaxMath.zoomScale), and,
+      // in the 3D sky, with its own depth like every resting body. On a
+      // narrow phone the display scale is floored (V3.29): the rings were
+      // the smallest things in their own sky.
+      const scale = Math.max(dScale, GATE_DISPLAY_FLOOR) * clamp(ctx.dEye / dist, 0.5, 2) * Math.pow(ctx.rig.zoom, GATE_ZOOM_POWER);
+      const closed = ring.state === 'CLOSED';
+      const kept = memory !== null && memory.isKept(ring.id);
+      const mine = memory !== null && memory.contributedTo(ring.id);
+      const read = memory !== null && memory.isRead(ring.id) && !kept;
+      const color = closed ? COLOR.indigo : ring.kind === GENRES.MELODY ? COLOR.cyan : COLOR.light;
+      const ink = kept ? COLOR.ember : color;
+      const t = Math.max(2, Math.min(7, ring.target));
+      const drawn = Math.max(0, Math.min(ring.lines.length, t));
+      toScreen(x, 0, z, camera, ctx.width, ctx.height, draw.sight);
+      draw.sight.reach = (RING_BOX_PX / 2) * scale;
+      draw.sight.color = color.getHex();
+      if (!draw.sight.onScreen) {
+        draw.line.visible = false;
+        continue;
+      }
+      // A pale presence: the ring is seen before it is read — and an
+      // artifact, its figure complete, glows.
+      this.glow.push(x, 0, z, 22 * scale, color, closed ? 0.24 : 0.16, SHAPE.soft);
+      // The seed: where the first stranger planted the corpse.
+      this.glow.push(x, 0, z, (kept ? 2.1 : 1.5) * scale, ink, closed ? 0.9 : 0.55, SHAPE.disc);
+      if (mine) this.glow.push(x, 0, z, ((kept ? 6.5 : 5.5) / 0.64) * scale, COLOR.ember, kept ? 0.9 : 0.8, SHAPE.ring);
+      // The stations, on the figure the id signs. The segments lie where
+      // the stars stand — on the plane itself, never a hair above.
+      const radiusPx = (RING_BOX_PX / 2 - RING_INSET_PX) * scale;
+      const radiusWorld = radiusPx / ctx.pxPerWorld(x, 0, z);
+      const positions = draw.line.geometry.attributes.position;
+      for (let k = 0; k < t; k += 1) {
+        const unit = starAt(k, t, ring.id);
+        const wx = x + unit.x * radiusWorld;
+        const wz = z + unit.y * radiusWorld;
+        if (k < drawn) positions.setXYZ(k, wx, 0, wz);
+        if (k < drawn && !read) {
+          this.glow.push(wx, 0, wz, (closed ? 2.6 : 2.4) * scale, color, closed ? 0.9 : 0.6, SHAPE.disc);
+        } else {
+          // Hollow: on the void's own light, a hair more than the
+          // painter's 0.16 — the additive sky would swallow it.
+          this.glow.push(wx, 0, wz, (1.8 / 0.64) * scale, color, 0.3, SHAPE.ring);
+        }
+      }
+      draw.line.visible = drawn >= 2;
+      if (drawn >= 2) {
+        positions.needsUpdate = true;
+        draw.line.geometry.setDrawRange(0, drawn);
+        draw.line.material.color.copy(ink);
+        draw.line.material.opacity = closed ? (kept ? 0.6 : 0.5) : 0.34;
+      }
     }
   }
 

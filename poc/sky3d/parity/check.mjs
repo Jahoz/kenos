@@ -1,8 +1,10 @@
 #!/usr/bin/env node
-// sky3d parity check: replays the Dart probe's inputs through src/laws.js
-// and src/rig.js and refuses any drift. Reads the probe's output on stdin
-// (flutter test … | node poc/sky3d/parity/check.mjs). Exit 1 on drift.
+// sky3d parity check: replays the Dart probe's inputs through src/laws.js,
+// src/rig.js and src/corpse.js and refuses any drift. Reads the probe's
+// output on stdin (flutter test … | node poc/sky3d/parity/check.mjs).
+// Exit 1 on drift.
 
+import { noteForY, parsePhrase, starAt } from '../src/corpse.js';
 import { THEMES } from '../src/tokens.js';
 import {
   BLACK_HOLE,
@@ -82,6 +84,22 @@ function replay(reference) {
     drone: [droneFactor(0.1), droneFactor(0.45), droneFactor(0.9)],
     spatial: [panFor(0.6, 0.5), panFor(1.0, 0.5), gainFor(0.1), gainFor(0.5)],
     dust: deepFieldDust(0).slice(0, 3).map((mote) => [mote.x, mote.y, mote.radius, mote.alpha]),
+    figure: reference.echoes.flatMap((probe) =>
+      [4, 6, 7].map((target) =>
+        Array.from({ length: target }, (_, k) => pair(starAt(k, target, probe.id))),
+      ),
+    ),
+    notes: [0, 0.049, 0.05, 0.5, 0.999, 1].map((y) => noteForY(y)),
+    phrases: [
+      '{"n":[3,7,12,19],"d":[500,300.5,119,4001]}',
+      '{"n":[0],"d":[]}',
+      '{"n":[2,4],"d":["x",null]}',
+      '{"n":[],"d":[]}',
+      '{"n":[20],"d":[]}',
+      '{"n":[1,2,3,4,5,6,7,8,9],"d":[]}',
+      '{"d":[1]}',
+      'une ligne de poème',
+    ].map((raw) => parsePhrase(raw)?.holds ?? [-1]),
   };
 }
 

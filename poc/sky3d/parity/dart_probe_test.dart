@@ -8,12 +8,15 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kenos/core/heavens/heavens.dart';
 import 'package:kenos/core/utils/parallax_math.dart';
+import 'package:kenos/features/constellations/domain/constellation_figure.dart';
+import 'package:kenos/features/constellations/domain/note_phrase.dart';
 import 'package:kenos/features/cosmic_map/application/deep_field.dart';
 import 'package:kenos/features/cosmic_map/application/kenos_system.dart';
 import 'package:kenos/features/cosmic_map/application/travel_camera.dart';
 import 'package:kenos/features/cosmic_map/application/void_territories.dart';
 import 'package:kenos/features/echo/domain/echo.dart';
 import 'package:kenos/features/echo/domain/echo_color_theme.dart';
+import 'package:kenos/features/frequencies/domain/kenos_wave.dart';
 import 'package:kenos/features/frequencies/domain/spatial_wave_math.dart';
 
 void main() {
@@ -105,6 +108,31 @@ void main() {
       ],
       'dust': [
         for (final mote in deepFieldDust(0).take(3)) [mote.at.dx, mote.at.dy, mote.radius, mote.alpha],
+      ],
+      // The Exquisite Corpse: the figure the id signs, and the phrase.
+      'figure': [
+        for (final (id, _, _, _) in probes)
+          for (final target in const [4, 6, 7])
+            [
+              for (var k = 0; k < target; k++)
+                ConstellationFigure.starAt(k, target: target, id: id).pair,
+            ],
+      ],
+      'notes': [
+        for (final y in const [0.0, 0.049, 0.05, 0.5, 0.999, 1.0]) WaveMath.noteForY(y),
+      ],
+      'phrases': [
+        for (final raw in const [
+          '{"n":[3,7,12,19],"d":[500,300.5,119,4001]}',
+          '{"n":[0],"d":[]}',
+          '{"n":[2,4],"d":["x",null]}',
+          '{"n":[],"d":[]}',
+          '{"n":[20],"d":[]}',
+          '{"n":[1,2,3,4,5,6,7,8,9],"d":[]}',
+          '{"d":[1]}',
+          'une ligne de poème',
+        ])
+          NotePhrase.tryParse(raw)?.holds ?? const [-1],
       ],
     };
     // ignore: avoid_print

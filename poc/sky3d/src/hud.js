@@ -240,8 +240,21 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
 
   return {
     // ── The sky's readout ────────────────────────────────────────────
-    setReadout({ drift, territory, zoom, stance }) {
-      driftLine.textContent = `DÉRIVE ${drift} · ${territory}`;
+    // The count of rings (map_screen.dart, _readableSilent) folds away on
+    // a narrow phone — the inventory waits for a wider sky (V3.44).
+    setReadout({ drift, territory, zoom, stance, constellations = 0 }) {
+      const line = `DÉRIVE ${drift} · ${territory}`;
+      const rings = constellations > 0 ? ` · ${constellations} CONSTELLATIONS` : '';
+      if (driftLine.dataset.line !== line + rings) {
+        driftLine.dataset.line = line + rings;
+        driftLine.replaceChildren(document.createTextNode(line));
+        if (rings !== '') {
+          const count = document.createElement('span');
+          count.className = 'wide-only';
+          count.textContent = rings;
+          driftLine.appendChild(count);
+        }
+      }
       stanceLine.textContent = `ZOOM ×${zoom.toFixed(1)} · ${stance}`;
     },
 

@@ -1861,6 +1861,362 @@ body.is-guard #hint {
   background: var(--teal);
 }
 
+/* ── The Exquisite Corpse (corpse_screen.dart, constellation_sheets.dart) ──
+   Sowing a ring, giving a blind line, reading what closed. The machine
+   speaks in Space Mono, the poem in the serif — centred, like the
+   product's own panels. */
+body.is-corpse #hint {
+  opacity: 0;
+}
+
+.sheet.corpse {
+  width: min(540px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  text-align: center;
+}
+
+.kicker.is-indigo {
+  color: rgba(99, 102, 241, 0.75);
+}
+
+.kicker.is-teal {
+  color: rgba(20, 184, 166, 0.85);
+}
+
+.kicker.is-center,
+.mono-label.is-center {
+  text-align: center;
+}
+
+.mono-hint.is-dim {
+  letter-spacing: 2px;
+  color: rgba(244, 244, 246, 0.3);
+}
+
+.mono-hint.is-teal {
+  letter-spacing: 2px;
+  color: rgba(20, 184, 166, 0.6);
+}
+
+.mono-hint.is-ember {
+  letter-spacing: 1.5px;
+  color: rgba(245, 158, 11, 0.75);
+}
+
+#sow .sheet-head {
+  justify-content: space-between;
+}
+
+#sow .sheet-head .kicker {
+  letter-spacing: 4px;
+  color: rgba(99, 102, 241, 0.6);
+}
+
+.corpse-title {
+  margin: 26px 0 0;
+  font-family: var(--serif);
+  font-size: 26px;
+  font-style: italic;
+  line-height: 1.5;
+  color: rgba(244, 244, 246, 0.92);
+}
+
+.corpse-tale {
+  margin: 16px 0 0;
+  font-family: var(--serif);
+  font-size: 16px;
+  font-style: italic;
+  line-height: 1.9;
+  white-space: pre-line;
+  color: rgba(244, 244, 246, 0.62);
+}
+
+/* WHO the ring waits for: the void, or a salon — outlined, in its colour. */
+.corpse-audience {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 14px;
+  margin-top: 14px;
+}
+
+.audience {
+  --aud: var(--indigo);
+  padding: 10px 16px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--aud) 55%, transparent);
+  background: var(--void);
+  border: 1px solid color-mix(in srgb, var(--aud) 35%, transparent);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color 550ms ease, border-color 550ms ease;
+}
+
+.audience[data-audience="salon"] {
+  --aud: var(--ember);
+}
+
+.audience.is-on {
+  color: color-mix(in srgb, var(--aud) 95%, transparent);
+  border: 1.4px solid color-mix(in srgb, var(--aud) 85%, transparent);
+}
+
+.audience:disabled {
+  border-style: dashed;
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+#sow .mono-hint {
+  margin-top: 22px;
+}
+
+#sow .doors {
+  margin-top: 20px;
+}
+
+/* The contribution: the measure (full for the lines given, hollow for
+   those still owed), the tail of the poem, the hand's own line. */
+#ring-write .kicker {
+  letter-spacing: 4px;
+}
+
+.ring-measure {
+  margin: 14px 0 0;
+  font-size: 10px;
+  letter-spacing: 7px;
+  color: rgba(244, 244, 246, 0.45);
+}
+
+.ring-measure .is-drawn {
+  color: var(--teal);
+}
+
+#ring-measure-line {
+  margin-top: 6px;
+  font-size: 8.5px;
+  letter-spacing: 2px;
+  color: rgba(244, 244, 246, 0.55);
+}
+
+#ring-state {
+  margin-top: 22px;
+}
+
+#ring-countdown {
+  margin-top: 0;
+  margin-bottom: 4px;
+  font-size: 8.5px;
+  letter-spacing: 2.5px;
+  color: rgba(244, 244, 246, 0.38);
+}
+
+#ring-dead-reason {
+  margin: 16px 0 22px;
+  font-size: 17px;
+  line-height: 1.8;
+  color: rgba(244, 244, 246, 0.82);
+}
+
+.ring-previous {
+  margin: 10px 0 0;
+  font-family: var(--serif);
+  font-size: 17px;
+  font-style: italic;
+  line-height: 1.6;
+  color: rgba(244, 244, 246, 0.88);
+}
+
+#ring-live > .mono-label,
+#ring-live > .mono-hint {
+  margin-top: 22px;
+}
+
+#ring-listen {
+  margin-top: 4px;
+}
+
+#ring-line {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 18px 0 4px;
+  padding: 12px 14px;
+  text-align: center;
+  font-family: var(--serif);
+  font-size: 17px;
+  font-style: italic;
+  caret-color: var(--teal);
+  color: var(--light);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+  transition: border-color 550ms ease;
+}
+
+#ring-line::placeholder {
+  font-size: 16px;
+  color: rgba(244, 244, 246, 0.2);
+}
+
+#ring-line:focus {
+  border-bottom-color: rgba(20, 184, 166, 0.35);
+}
+
+#ring-give {
+  margin-top: 20px;
+}
+
+/* The composer's pad: touch the void — the height is the note, the
+   time the finger's own rhythm. The dot lands where the finger fell. */
+.ring-pad {
+  position: relative;
+  box-sizing: border-box;
+  width: 260px;
+  height: 170px;
+  margin: 20px auto 0;
+  overflow: hidden;
+  touch-action: none;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  cursor: crosshair;
+}
+
+#ring-thread {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#ring-thread polyline {
+  fill: none;
+  stroke: rgba(244, 244, 246, 0.18);
+  stroke-width: 0.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pad-dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.pad-empty {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-size: 7.5px;
+  letter-spacing: 2px;
+  line-height: 1.9;
+  color: rgba(244, 244, 246, 0.25);
+  pointer-events: none;
+}
+
+.phrase-acts {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
+/* The closed artifact: the figure above the poem, the lines emerging
+   one after the other, the song travelling phrase by phrase. */
+#ring-figure {
+  display: block;
+  width: 104px;
+  height: 104px;
+  margin: 18px auto 0;
+}
+
+#ring-song-state {
+  margin-top: 18px;
+  letter-spacing: 3px;
+  color: rgba(244, 244, 246, 0.4);
+  transition: color 550ms ease;
+}
+
+#ring-song-state.is-singing {
+  color: rgba(34, 211, 238, 0.85);
+}
+
+#ring-lines {
+  margin-top: 22px;
+}
+
+.ring-line {
+  margin: 0 0 10px;
+  font-family: var(--serif);
+  font-size: 17px;
+  font-style: italic;
+  line-height: 1.9;
+  opacity: 0;
+  transition: opacity 600ms ease;
+}
+
+.ring-line.is-in {
+  opacity: 1;
+}
+
+#ring-foot {
+  margin-top: 16px;
+}
+
+#ring-keep-ack {
+  margin-top: 12px;
+}
+
+#ring-read-back {
+  margin-top: 12px;
+}
+
+/* The guide to the rings: once, over the sky — the Aube's own stage. */
+#guide {
+  position: fixed;
+  inset: 0;
+  z-index: 11;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  cursor: pointer;
+  background:
+    radial-gradient(ellipse at 50% 38%, rgba(99, 102, 241, 0.09), transparent 55%),
+    rgba(3, 5, 8, 0.96);
+}
+
+.aube-name.is-indigo {
+  color: rgba(99, 102, 241, 0.85);
+}
+
+.guide-body {
+  margin: 22px 0 0;
+  font-family: var(--serif);
+  font-size: 16px;
+  font-style: italic;
+  line-height: 1.8;
+  color: rgba(244, 244, 246, 0.7);
+}
+
+#guide-enter {
+  margin-top: 30px;
+}
+
+/* On a narrow phone the counts fold away (V3.44). */
+@media (max-width: 640px) {
+  .wide-only {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   #cursor,
   #cursor .cursor-ring,
@@ -1877,7 +2233,10 @@ body.is-guard #hint {
   .sheet,
   #seuil,
   .door,
-  #intentions button {
+  #intentions button,
+  .audience,
+  .ring-line,
+  #ring-song-state {
     transition: none;
   }
 

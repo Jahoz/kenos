@@ -6,7 +6,9 @@
 > bloom) et en **Symphonie V4** le même jour (son spatialisé,
 > compositeur à quatre timbres, les autres), puis portant sa **couche
 > statistiques**, sa **main** (un réticule dessiné) et ramenée à **la
-> loi du produit** (les corrections de parité) le même jour. Jugement
+> loi du produit** (les corrections de parité), puis ses
+> **constellations** (le cadavre exquis : poèmes et chansons écrits à
+> l'aveugle) le même jour. Jugement
 > rendu le 29/12 :
 > cette piste devient le client web qui **remplace** l'app Flutter — le
 > plan est dans `docs/PORT_WEB_V4.md`. Dossier `poc/` : le marquage
@@ -99,6 +101,14 @@ Dedans :
   teinte (en pointillés si elle est trop loin), devient teal sur une
   porte, s'efface pendant la tenue ; un champ garde son caret, un écran
   tactile ne le voit jamais ;
+- **les constellations** — le cadavre exquis du produit : des anneaux
+  semés dans le vide que des inconnus remplissent une ligne à la fois,
+  chacun ne voyant que la précédente, et qui se referment tout seuls en
+  artefacts ; la figure que l'id signe (angle d'or), un tap — pas une
+  tenue —, le semis et ses deux gardes, la feuille de contribution
+  (ligne ou pad de notes), la lecture refermée et la chanson rejouée,
+  le reliquaire (`kenos.artifact_memory`), le guide une fois (voir plus
+  bas) ;
 - **le voyage** — glisser puis inertie, molette ou pince, deux postures
   (oblique, vue du ciel), l'inclinaison à deux doigts ou Maj + glisser,
   la parallaxe d'inclinaison ;
@@ -108,11 +118,13 @@ Dedans :
   le ciel ralentit au cinquième — il se calme, ne se fige jamais),
   Échap.
 
-Pas dedans : backend, Ether Seal, salons et constellations (le cadavre
-exquis vient à la passe suivante), Braise (forge, claim — l'extinction
-du corps, elle, est là), le signalement, Observatoire et son registre du
-gardien — et l'aperçu Spotify de la porte (« ÉCOUTER UN FRAGMENT », qui
-demande l'Edge `door-preview` : sans backend, il n'a rien à jouer).
+Pas dedans : backend, Ether Seal, les salons des constellations (V3.19 :
+un anneau derrière une clé, un lien à partager — la puce « En salon »
+reste grisée), le signalement d'un poème au gardien (V3.51), Braise
+(forge, claim — l'extinction du corps, elle, est là), Observatoire et
+son registre du gardien — et l'aperçu Spotify de la porte (« ÉCOUTER UN
+FRAGMENT », qui demande l'Edge `door-preview` : sans backend, il n'a
+rien à jouer).
 La réception de démo est simulée (`src/author.js`), les traces ne partent
 nulle part ; comme dans le dépôt de démo du produit, un phénix ne
 reçoit pas de signal.
@@ -381,6 +393,87 @@ attend dans le noir pendant le Seuil et l'Aube, et la légende de la
 CARTE DU CIEL se tient à droite du hublot, au-dessus du nœud d'origine —
 elle s'empilait dessus, et sur le conseil.
 
+## Les constellations (29/12/2026)
+
+Le cadavre exquis du produit (V3.8 → V3.55) : des anneaux semés dans le
+vide que des inconnus remplissent une ligne à la fois, chacun ne voyant
+que la ligne qui le précède — et qui se referment tout seuls en
+artefacts, lisibles par tous, relisibles. Dans la démo du produit il
+n'y a aucun anneau (la feature y dort) ; ici le ciel en porte cinq, et
+des fantômes écrivent pour qu'ils se referment. Trois pièces :
+`src/corpse.js` (la loi et l'éther de démo), `src/corpse-sheets.js` (les
+feuilles), la figure dans `src/sky.js`.
+
+- **La figure** (`constellation_figure.dart`) : chaque ligne donnée est
+  une étoile à la station suivante de l'angle d'or autour de la graine ;
+  l'id signe la figure — FNV-1a sur 31 bits, en rotation, sens et rayon
+  intérieur —, déterministe : tous les clients voient la même. Fermé =
+  indigo (l'artefact) ; chanson ouverte = cyan ; poème ouvert = blanc ;
+  gardé = braise ; une ligne de ma main = une fine orbite braise ; lu
+  dans la semaine = les étoiles pleines s'ouvrent en anneaux. La porte
+  fait 68 px (V3.29), plancher 0,8 sur téléphone, grandit avec l'œil
+  (zoom^0,6, V3.17) et, en 3D, avec sa propre profondeur ; en posture
+  oblique la figure se tasse en profondeur — les étoiles restent rondes,
+  les segments restent au sol, sous elles.
+- **Un tap, pas une tenue** (`map_screen.dart`, `_onConstellationTap`) :
+  ouvert, il prend une ligne ; fermé, il se lit. Une main qui a déjà
+  donné n'est plus sollicitée : « TA LIGNE EST DÉJÀ DANS CE CORPS. »
+- **Le semis** (`corpse_screen.dart`) : la porte CONSTELLATION — « Un
+  poème à l'aveugle », POUR QUI CET ANNEAU, SEMER UN POÈME / SEMER UNE
+  CHANSON. La graine tombe à ±0,06 de l'œil, en immobilier serein
+  (`resolveResting` : jamais sur le gouffre, une voie, le phare, un autre
+  corps). Les deux gardes de l'éther (trigger `kenos_seed_guard`) sont
+  joués par le dépôt : une semaison toutes les deux minutes, cinq
+  anneaux ouverts à la fois — chacun avec son remède en mots.
+- **La feuille de contribution** (`constellation_sheets.dart`) : « UNE
+  LIGNE, À L'AVEUGLE » ; la mesure (● / ○, « LIGNE n SUR t — LA DERNIÈRE
+  REFERME LE POÈME ») ; l'état vrai de l'anneau — un anneau vierge dit
+  qu'il est planté ; le compte à rebours de la semaine ; la ligne qui
+  précède (ou ÉCOUTER, pour une phrase) — ou « TU OUVRES LE POÈME — LA
+  PREMIÈRE LIGNE EST À TOI. » ; le champ (140) ou le pad ; DONNER LA
+  LIGNE / DONNER LA PHRASE, GARDER SON SILENCE. Les gardes du Miroir
+  lisent la ligne du poème — anonymat puis soin, « DONNER QUAND MÊME »
+  / « REPRENDRE MA LIGNE » —, jamais une chanson : des notes, anonymes
+  par construction.
+- **Le pad** (260 × 170) : la hauteur est la note (le bas grave, le haut
+  cristallin, `noteForY`), le temps le rythme de la main ; le point tombe
+  où le doigt est tombé, un fil joint les touchers, la teinte suit la
+  bande du temps (purple → cyan) ; huit notes au plus, la neuvième est
+  ignorée ; ÉCOUTER MA PHRASE, EFFACER.
+- **La phrase de notes** (`note_phrase.dart`) : `{"n":[…],"d":[…]}` ;
+  chaque durée tenue bornée 120 – 4000 ms, la dernière 1400. Jouée par
+  les instruments de la Symphonie — le timbre selon la bande du temps de
+  la note —, chaque note tenue exactement comme l'étranger l'a tenue.
+- **La lecture refermée** : « CONSTELLATION REFERMÉE » / « CHANSON
+  REFERMÉE » ; la figure complète (104 px) ; les lignes émergent sur
+  2 400 ms — de la dernière à la première, comme le produit les révèle ;
+  la chanson joue phrase après phrase, chacune à sa station (700 ms, puis
+  600 ms d'air), « PHRASE i / n », la station qui chante respire cyan ;
+  REJOUER LA CHANSON ; LE GARDER DANS MON CIEL — le reliquaire : sept
+  objets, le plus ancien retourne au ciel ; RETOURNER AU VIDE.
+- **La mémoire** (`artifact_memory.dart`, `kenos.artifact_memory`) : lu
+  (s'efface au bout de sept jours), gardé, contribué, fermetures
+  racontées — jamais un octet au réseau. « Éteindre ce corps » l'efface,
+  avec le guide.
+- **Le souffle de fermeture** (V3.45) : un poème de ma main qui se
+  referme est dit une fois — « UN POÈME DE TA MAIN S'EST REFERMÉ » —,
+  puis l'orbite braise le porte.
+- **Le guide** (`kenos.corpse_guide`) : « LES CONSTELLATIONS », une
+  fois, après l'Aube — jamais par-dessus.
+- **Le registre** : une ligne acceptée compte (`constellationsTouched`) ;
+  l'Aube le dit (« Ta main porte des poèmes d'étrangers. ») ; la ligne du
+  HUD compte (« N CONSTELLATIONS », replié sur téléphone, V3.44).
+- **L'éther de démo** : cinq anneaux déterministes (un poème refermé, un
+  poème à moitié écrit, un anneau planté, une chanson refermée, une
+  chanson en train de se jouer), posés hors de la ligne de visée les uns
+  des autres depuis la posture d'ouverture ; la purge oublie un anneau
+  ouvert au bout de sept jours ; des fantômes écrivent — le premier à
+  28 s, puis toutes les 18 à 40 s — en laissant à la main qui sème 45 s
+  pour sa première ligne, et jamais sur une feuille ouverte.
+
+Non portés, dits dans la feuille : les salons (la puce « En salon »
+reste grisée) et le signalement d'un poème.
+
 ## Lois
 
 ### Portées telles quelles — et prouvées
@@ -397,6 +490,8 @@ elle s'empilait dessus, et sur le conseil.
 | Œil : zoom 0,9 – 8, marge 0,7, plancher selon la diagonale, glisse 0,94 | `travel_camera.dart` | `src/rig.js` |
 | Poussière déterministe (LCG de Lehmer) | `deep_field.dart` | `deepFieldDust` |
 | Palette, thèmes, durées, tailles des astres | `app_colors.dart`, `echo_color_theme.dart`, `system_painter.dart` | `src/tokens.js` |
+| La figure des constellations : signature FNV-1a (31 bits), angle d'or | `constellation_figure.dart` | `starAt`, `figureSignature` (`src/corpse.js`) |
+| La phrase de notes : la hauteur est la note, les tenues bornées | `note_phrase.dart`, `kenos_wave.dart` | `parsePhrase`, `phraseHolds`, `noteForY` |
 
 La preuve, depuis la racine du dépôt :
 
@@ -409,6 +504,9 @@ lunes, échos liés, compagnons de lune, comètes, aphélie, excentricité,
 repos, réception, territoires, présence, plancher de zoom, poussière,
 dérive de profondeur, drone. Le `String.hashCode` de Dart y est
 reproduit bit à bit : même id, même étoile, sur le ciel Flutter et ici.
+Le 29/12, la sonde s'est enrichie de la figure (six ids × trois mesures)
+et des phrases de notes (cas valides, bornes, payloads invalides) :
+**324 valeurs, pire écart 1,11e-16, 0 dérive**.
 
 ### Ajoutées pour passer en 3D — quatre, à arbitrer
 
@@ -764,6 +862,64 @@ Web Audio), une vraie galerie, le lien réel ouvert chez Spotify ou
 YouTube, et la CSP du port (dérive 15 : `connect-src` devra nommer les
 deux rives).
 
+### Les constellations — vérifiées le 29/12, même navigateur
+
+- **La parité, d'abord** : la sonde compare désormais la figure (six
+  ids × trois mesures — 204 valeurs) et les phrases de notes (cas
+  valides, bornes, payloads invalides) — 324 valeurs, 0 dérive.
+- **Le seuil, sur un profil vierge** : Seuil → Aube (le pacte) → le
+  guide « LES CONSTELLATIONS » → le ciel ; `kenos.corpse_guide` posée,
+  le guide ne revient plus.
+- **Cinq anneaux au chargement**, tous à l'écran dans les deux postures,
+  aucune erreur console ; « 5 CONSTELLATIONS » sur la ligne du HUD,
+  repliée à 390 px.
+- **Semer un poème** : « LIGNE 1 SUR 7 », l'anneau vierge dit qu'il est
+  planté, « L'ÉTHER L'OUBLIERA DANS 7 J » ; la ligne donnée → « LIGNE
+  DONNÉE — LE POÈME GRANDIT. », `constellationsTouched` 1, six anneaux,
+  la main notée contributive ; le reprendre → « TA LIGNE EST DÉJÀ DANS
+  CE CORPS. », pas de feuille.
+- **Un vrai appui** (souris) sur le poème à moitié écrit : ●●●○○○,
+  « LIGNE 4 SUR 6 », « … DANS 4 J », « j'y allume une fenêtre pour
+  personne » en précédente — sans tenue armée.
+- **Les gardes du semis** : cinq anneaux ouverts → « TA MAIN TIENT DÉJÀ
+  CINQ POÈMES OUVERTS. » ; un second semis à moins de deux minutes → « LE
+  CIEL SOUFFLE — DEUX MINUTES ENTRE DEUX ANNEAUX. » ; la feuille reste.
+- **La chanson** : quatre touchers sur le pad → quatre points dans leur
+  bande, le fil les joint (un oubli de `viewBox` trouvé et corrigé) ; un
+  neuvième ignoré ; « PHRASE DONNÉE — LA CHANSON GRANDIT. », payload
+  `{"n":[3,7,12,16],…}` du grave à l'aigu, le rythme mesuré.
+- **Les gardes de la ligne** : un mail → « TON ANONYMAT EST LE CONTRAT »
+  (le corps de la ligne, « Donner quand même » / « Reprendre ma ligne »),
+  la ligne reste au champ ; « j'ai envie de mourir » → l'instant de soin
+  et ses cinq lignes ; « donner quand même » donne.
+- **La lecture** : « CONSTELLATION REFERMÉE », quatre lignes émergent en
+  2,4 s (la dernière d'abord — la loi du produit), « UN POÈME
+  D'ÉTRANGERS — IL RESTE, REFERMÉ » ; garder → « GARDÉ DANS TON CIEL »,
+  l'anneau passe braise au ciel (trait 0,6) ; « CHANSON REFERMÉE » :
+  PHRASE 1/4 → 4/4, la station qui chante, puis « LA FIGURE CHANTE —
+  CHAQUE PHRASE À SA STATION » (un double délai de 700 ms trouvé et
+  corrigé).
+- **La fermeture de ma main** : ma ligne referme le poème → « LIGNE
+  DONNÉE — LA CONSTELLATION S'EST REFERMÉE. », puis le souffle « UN POÈME
+  DE TA MAIN S'EST REFERMÉ » ; `closureTold` posé ; l'anneau est indigo,
+  son orbite braise ; relu entier.
+- **Les fantômes** : trois lignes en 93 s, jamais sur l'anneau semé
+  depuis moins de 45 s (puis oui).
+- **Mobile** (390×844 à 2×, toucher) : la porte fait 55 à 70 px ; un
+  toucher sur un anneau refermé l'ouvre ; le pad répond au doigt.
+- **« réduire les animations »** : les lignes viennent d'un bloc, la
+  chanson joue pareil. **Échap** ferme la feuille d'un anneau (et sa
+  chanson) ; la porte CONSTELLATION la reprend ; pendant qu'elle parle,
+  un glisser ne voyage pas.
+- `node --check` sur les trente-deux modules ; `tsc --checkJs` sans
+  erreur nouvelle.
+
+Non vérifié : le son à l'oreille (la phrase a été jouée sur un
+`AudioContext` `running`, en headless), la purge à sept jours (non
+déclenchable en une session), un anneau refermé ailleurs pendant qu'une
+feuille est ouverte (les fantômes n'écrivent jamais sur une feuille
+tenue).
+
 ## Les quatre questions — protocole de jugement
 
 Ouvrir la preuve en posture oblique, puis `make dev` à côté.
@@ -849,9 +1005,12 @@ basse (30°) aplatit les lointains et mérite un garde-fou si on continue.
 - Les couleurs se mélangent comme sur un canvas 2D (aucun espace
   linéaire) : la loi du ciel Flutter, gardée.
 - `window.__sky3d` expose le compteur de frames, l'œil, le ciel, le son,
-  le rituel, la Symphonie et le registre (`ledger`) pour le jugement —
+  le rituel, la Symphonie, le registre (`ledger`), le dépôt des
+  constellations (`corpses`) et ses feuilles (`corpse`) pour le jugement —
   rien ne quitte la page ; le registre seul reste sur l'appareil
-  (`localStorage`, les clés du produit), et « Éteindre ce corps » l'efface.
+  (`localStorage`, les clés du produit — `kenos.user_stats`,
+  `kenos.aube_pact`, `kenos.onboarded`, `kenos.artifact_memory`,
+  `kenos.corpse_guide`), et « Éteindre ce corps » efface tout.
 - La chorale de fantômes tient dans `CHOIR` (`src/symphony.js`) : une
   simulation de l'éther, pas une feature. Au port, elle cède la place au
   canal temps réel — ce que le backend doit apporter est noté dans

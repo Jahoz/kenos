@@ -12,6 +12,10 @@ export const PACT_KEY = 'kenos.aube_pact';
 export const ONBOARDED_KEY = 'kenos.onboarded';
 // app_meta.dart: kAubePactVersion.
 export const PACT_VERSION = 'pact-1';
+// artifact_memory.dart and local_echo_store.dart: what the Exquisite
+// Corpse keeps on the device — erased with the body.
+const ARTIFACT_MEMORY_KEY = 'kenos.artifact_memory';
+const CORPSE_GUIDE_KEY = 'kenos.corpse_guide';
 
 const DATE_FIELDS = Object.freeze(['lastEchoSentAt', 'lastVisitAt']);
 
@@ -226,10 +230,11 @@ export function createLedger(storage) {
     },
 
     // « ÉTEINDRE CE CORPS »: everything this device kept goes — the
-    // ledger, the pact, the crossing of the Seuil. Returns how many
-    // keys left, for the one who asked.
+    // ledger, the pact, the crossing of the Seuil, the memory of
+    // artifacts and the guide to the rings. Returns how many keys left,
+    // for the one who asked.
     eraseAll() {
-      const keys = [STATS_KEY, PACT_KEY, ONBOARDED_KEY];
+      const keys = [STATS_KEY, PACT_KEY, ONBOARDED_KEY, ARTIFACT_MEMORY_KEY, CORPSE_GUIDE_KEY];
       const kept = keys.filter((key) => read(key) !== null);
       for (const key of keys) remove(key);
       stats = emptyStats();
