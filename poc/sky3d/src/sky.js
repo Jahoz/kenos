@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { BillboardCloud } from './billboards.js';
-import { PALETTE, THEMES, BODIES, WANDERERS, WORLD_RADIUS, DURATIONS } from './tokens.js';
+import { createBodies } from './bodies.js';
+import { createBlackHole } from './blackhole.js';
+import { createNebula } from './nebula.js';
+import { SHAPE } from './shapes.js';
+import { PALETTE, THEMES, WORLD_RADIUS, DURATIONS } from './tokens.js';
 import {
   TAU,
   RECEPTION_RADIUS,
@@ -15,19 +19,7 @@ import {
   hash31,
   planetPosition,
   receptionIntensity,
-  wandererPosition,
 } from './laws.js';
-
-export const SHAPE = Object.freeze({
-  glow: 0,
-  ring: 1,
-  disc: 2,
-  diamond: 3,
-  crescent: 4,
-  flare: 5,
-  horizon: 6,
-  soft: 7,
-});
 
 // ── The laws the proof ADDS to go 3D (everything else is ported) ──────
 // Court inclination: each bound echo's ellipse is tilted around its body
@@ -38,11 +30,16 @@ const COURT_INCLINATION = (15 * Math.PI) / 180;
 const DEPTH_LIFT = 0.08;
 // A star's light is a quad ~2.4× its core radius (the halo lives there).
 const CORE_TO_QUAD = 2.4;
-// A comet's tail: the path it travelled over the last ~12 s.
-const TAIL_STEPS = 14;
-const TAIL_STEP_MS = 900;
+// A comet's tail: the path it travelled over the last ~12 s, drawn as
+// one continuous wake.
+const TAIL_STEPS = 22;
+const TAIL_STEP_MS = 560;
 const BURST_COUNT = 90;
 const BACKDROP_COUNT = 420;
+// The near void: motes floating above the plane, around the eye. They
+// pass close to the camera and slide fast — the depth is felt, not told.
+const NEAR_MOTE_COUNT = 64;
+const NEAR_MOTE_BOX = 1.3;
 const SCAR_CAP = 80; // CLAUDE.md: cicatrices, cap 80
 // V3.11b — the figure emerges at the golden angle, station after station.
 const GOLDEN_ANGLE = (137.5 * Math.PI) / 180;
@@ -66,6 +63,7 @@ const COLOR = {
   roseText: new THREE.Color(PALETTE.roseText),
   scar: new THREE.Color(0x8f98ab),
   dust: new THREE.Color(0xc9cfdd),
+  warm: new THREE.Color(0xf3ddba),
   wanderer: new THREE.Color(0x9aa3b8),
 };
 const CORE = Object.fromEntries(Object.values(THEMES).map((t) => [t.wire, new THREE.Color(t.core)]));
@@ -164,56 +162,36 @@ function buildReceptionField() {
       }`,
     transparent: true,
     depthWrite: false,
+    // A guide, not a thing: the eye's reach is drawn whole, over the
+    // hole itself — never half-swallowed by its shadow.
+    depthTest: false,
     blending: THREE.AdditiveBlending,
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.y = 0.003;
-  mesh.renderOrder = 1;
-  mesh.frustumCulled = false;
-  return mesh;
-}
-
-// system_painter.dart: the accretion ring — the destruction colour's only
-// celestial object. It lies IN the plane: the hole swallows its far half.
-function buildAccretionRing() {
-  const outer = WORLD_RADIUS.hole * 0.96;
-  const geometry = new THREE.RingGeometry(WORLD_RADIUS.hole * 0.88, outer, 128, 1);
-  const material = new THREE.ShaderMaterial({
-    uniforms: { uColor: { value: new THREE.Color(PALETTE.roseText) } },
-    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: /* glsl */ `
-      precision highp float;
-      uniform vec3 uColor;
-      varying vec2 vUv;
-      void main() {
-        float angle = atan(vUv.y - 0.5, vUv.x - 0.5);
-        float sweep = 0.5 + 0.5 * sin(angle * 2.0 + 1.3);
-        gl_FragColor = vec4(uColor, 0.10 + 0.22 * sweep);
-      }`,
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-  });
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.rotation.x = -Math.PI / 2;
-  mesh.renderOrder = 1;
+  mesh.renderOrder = 4;
   mesh.frustumCulled = false;
   return mesh;
 }
 
 // The fixed far sky: a screen-anchored backdrop in the 2D sky, a very
-// distant layer here — barely any parallax, exactly its role.
+// distant layer here — barely any parallax, exactly its role. Each star
+// carries its phase and warmth: they breathe, slowly, never together.
 function buildBackdrop() {
   const cloud = new BillboardCloud({ capacity: BACKDROP_COUNT, additive: true, name: 'backdrop' });
   const rng = new StableRandom(4242);
-  cloud.begin();
-  for (let n = 0; n < BACKDROP_COUNT; n += 1) {
-    cloud.push(rng.next() * 18 - 9, -6, rng.next() * 18 - 9, 0.5 + rng.next() * 0.8, COLOR.light, 0.08 + rng.next() * 0.2, SHAPE.glow);
-  }
-  cloud.end();
+  const stars = Array.from({ length: BACKDROP_COUNT }, () => ({
+    x: rng.next() * 18 - 9,
+    z: rng.next() * 18 - 9,
+    radius: 0.9 + rng.next() * rng.next() * 1.9,
+    alpha: 0.08 + rng.next() * 0.22,
+    phase: rng.next() * TAU,
+    rate: 0.0003 + rng.next() * 0.0006,
+    warm: rng.next() < 0.22,
+  }));
   cloud.mesh.renderOrder = 0;
-  return cloud;
+  return { cloud, stars };
 }
 
 // The Symphonie's nebula rings: a pool of in-plane circles, one per wave.
@@ -233,9 +211,10 @@ function newSight() {
 }
 
 export class Sky {
-  constructor({ ether, flatCourts = false }) {
+  constructor({ ether, flatCourts = false, renderer, epochMs = 0 }) {
     this.ether = ether;
     this.flatCourts = flatCourts;
+    this.epochMs = epochMs;
     this.consumed = new Set();
     // Own echoes whose reception waits to be seen: the star pulses ember.
     this.signalled = new Set();
@@ -252,20 +231,35 @@ export class Sky {
     this.backdrop = buildBackdrop();
     this.guides = buildGuides();
     this.field = buildReceptionField();
-    this.ring = buildAccretionRing();
     this.waveRings = buildWaveRings();
+    this.nebula = createNebula(renderer);
+    this.bodies = createBodies();
+    this.blackHole = createBlackHole();
     this.group.add(
+      this.nebula.mesh,
+      this.bodies.group,
+      this.blackHole.group,
       this.solid.mesh,
       this.glow.mesh,
-      this.backdrop.mesh,
+      this.backdrop.cloud.mesh,
       this.guides.root,
       this.field,
-      this.ring,
       ...this.waveRings,
     );
-    this.clouds = [this.glow, this.solid, this.backdrop];
+    this.clouds = [this.glow, this.solid, this.backdrop.cloud];
 
     this.dust = [...deepFieldDust(0), ...deepFieldDust(1)];
+    // The near void: motes placed once, in the stable LCG, around the
+    // eye — they wrap as the eye travels, so the near field never empties.
+    const moteRng = new StableRandom(6464);
+    this.nearMotes = Array.from({ length: NEAR_MOTE_COUNT }, () => ({
+      u: moteRng.next(),
+      v: moteRng.next(),
+      lift: 0.14 + moteRng.next() * 0.5,
+      radius: 3 + moteRng.next() * 6,
+      alpha: 0.025 + moteRng.next() * 0.04,
+      phase: moteRng.next() * TAU,
+    }));
     this.sights = ether.echoes.map(() => newSight());
     this.vestigeSights = ether.vestiges.map(() => ({ onScreen: false, sx: 0, sy: 0 }));
 
@@ -289,14 +283,16 @@ export class Sky {
       );
     });
     this.group.add(...this.artifactLines);
-
-    this.bodySights = [...BODIES.map((body) => ({ name: body.name })), ...WANDERERS.map((name) => ({ name }))].map(
-      (sight) => ({ ...sight, onScreen: false, sx: 0, sy: 0 }),
-    );
   }
 
-  setResolution(width, height) {
-    for (const cloud of this.clouds) cloud.setResolution(width, height);
+  setResolution(width, height, pixelRatio) {
+    for (const cloud of this.clouds) cloud.setResolution(width, height, pixelRatio);
+    this.nebula.setSize(width, height);
+  }
+
+  // Where each named body stands on screen — the labels follow.
+  get bodySights() {
+    return this.bodies.sights;
   }
 
   // ── What the loop asks of the sky ───────────────────────────────────
@@ -390,6 +386,14 @@ export class Sky {
     const { camera, rig } = view;
     this.glow.begin();
     this.solid.begin();
+    this.backdrop.cloud.begin();
+    // The shaders' clock starts at zero at load. A float32 fed the epoch
+    // (1.8e12 ms) loses its fractions — and the noise its continuity.
+    // Under « reduce animations » the sky's clock is the epoch: zero,
+    // frozen.
+    const shaderMs = Math.max(0, nowMs - this.epochMs);
+    this.glow.setTime(shaderMs);
+    this.backdrop.cloud.setTime(shaderMs);
     _eye.set(rig.x - 0.5, 0, rig.y - 0.5);
     const dEye = camera.position.distanceTo(_eye);
     const ctx = {
@@ -404,15 +408,21 @@ export class Sky {
       heldId: view.heldId,
       frozenAt: view.frozenAt,
       presence: view.presence,
+      // CSS pixels per world unit, at that point's own depth.
       pxPerWorld: (x, y, z) =>
-        (view.heightPx * 0.5) / (view.tanHalfFov * camera.position.distanceTo(_point.set(x, y, z))),
+        (view.height * 0.5) / (view.tanHalfFov * camera.position.distanceTo(_point.set(x, y, z))),
       // system_painter.dart: bodies RECEDE with distance from the eye.
       far: (skyX, skyY) => clamp(1 - Math.hypot(skyX - rig.x, skyY - rig.y) * 0.5, 0.3, 1),
     };
-    this.paintBodies(nowMs, ctx);
+    this.nebula.update(shaderMs, ctx);
+    this.paintBackdrop(nowMs, ctx);
     this.paintGuides(nowMs);
     this.field.position.set(_eye.x, 0.003, _eye.z);
     this.paintDust(ctx);
+    this.paintNearMotes(nowMs, ctx);
+    // system_painter.dart: hierarchy is world law — hole > worlds > wanderers.
+    this.blackHole.update(shaderMs, ctx, this.solid, this.glow);
+    this.bodies.update(nowMs, ctx, this.glow);
     this.paintEchoes(nowMs, ctx);
     this.paintResting(nowMs, ctx);
     this.paintScars(ctx);
@@ -421,47 +431,35 @@ export class Sky {
     this.paintTransients(wallMs, ctx);
     this.glow.end();
     this.solid.end();
+    this.backdrop.cloud.end();
   }
 
-  // system_painter.dart: hierarchy is world law — hole > worlds > wanderers.
-  paintBodies(nowMs, ctx) {
-    const { pxPerWorld, far } = ctx;
-    const holeRadius = WORLD_RADIUS.hole * pxPerWorld(0, 0, 0) * far(0.5, 0.5);
-    this.solid.push(0, 0, 0, holeRadius, COLOR.black, 1, SHAPE.horizon);
-    this.glow.push(0, 0, 0, holeRadius * 1.35, COLOR.rose, 0.07, SHAPE.soft);
+  // The far stars breathe — slowly, each on its own clock; a few carry
+  // a warm light. Frozen under « reduce animations ».
+  paintBackdrop(nowMs, ctx) {
+    for (const star of this.backdrop.stars) {
+      const twinkle = ctx.reducedMotion ? 1 : 0.72 + 0.28 * Math.sin(nowMs * star.rate + star.phase);
+      _color.copy(star.warm ? COLOR.warm : COLOR.light);
+      this.backdrop.cloud.push(star.x, -6, star.z, star.radius, _color, star.alpha * twinkle, SHAPE.glow);
+    }
+  }
 
-    BODIES.forEach((body, index) => {
-      const p = planetPosition(index, nowMs);
-      const x = p.x - 0.5;
-      const z = p.y - 0.5;
-      const r = WORLD_RADIUS.planet * pxPerWorld(x, 0, z) * far(p.x, p.y);
-      const core = CORE[body.theme.wire];
-      const halo = HALO[body.theme.wire];
-      if (body.shape === 'crescent') {
-        this.solid.push(x, 0, z, r, core, 1, SHAPE.crescent);
-        this.glow.push(x, 0, z, r * 2.6, halo, 0.12, SHAPE.soft);
-      } else if (body.shape === 'rings') {
-        this.solid.push(x, 0, z, r, core, 0.9, SHAPE.disc);
-        this.glow.push(x, 0, z, r * 1.5, halo, 0.4, SHAPE.ring);
-        this.glow.push(x, 0, z, r * 2, halo, 0.22, SHAPE.ring);
-        this.glow.push(x, 0, z, r * 2.8, halo, 0.1, SHAPE.soft);
-      } else {
-        // The fixed beacon: pointed, never blinding.
-        this.glow.push(x, 0, z, r * 2.8, core, 0.85, SHAPE.flare);
-        this.glow.push(x, 0, z, r * 3.4, halo, 0.06, SHAPE.soft);
-      }
-      toScreen(x, 0, z, ctx.camera, ctx.width, ctx.height, this.bodySights[index]);
-    });
-
-    WANDERERS.forEach((_, index) => {
-      const p = wandererPosition(index, nowMs);
-      const x = p.x - 0.5;
-      const z = p.y - 0.5;
-      const r = WORLD_RADIUS.wanderer * pxPerWorld(x, 0, z) * far(p.x, p.y);
-      this.solid.push(x, 0, z, r, COLOR.wanderer, 0.85, SHAPE.disc);
-      this.glow.push(x, 0, z, r * 2.4, COLOR.light, 0.08, SHAPE.soft);
-      toScreen(x, 0, z, ctx.camera, ctx.width, ctx.height, this.bodySights[BODIES.length + index]);
-    });
+  // The near void: motes that pass close to the eye. They wrap around
+  // the traveller, so the near field is never empty, and drift a hair.
+  paintNearMotes(nowMs, ctx) {
+    const { rig, camera, reducedMotion } = ctx;
+    const half = NEAR_MOTE_BOX / 2;
+    for (const mote of this.nearMotes) {
+      const sway = reducedMotion ? 0 : Math.sin(nowMs * 0.00022 + mote.phase) * 0.04;
+      const dx = ((((mote.u - 0.5) * NEAR_MOTE_BOX - (rig.x - 0.5) + half + sway) % NEAR_MOTE_BOX) + NEAR_MOTE_BOX) % NEAR_MOTE_BOX - half;
+      const dz = ((((mote.v - 0.5) * NEAR_MOTE_BOX - (rig.y - 0.5) + half) % NEAR_MOTE_BOX) + NEAR_MOTE_BOX) % NEAR_MOTE_BOX - half;
+      const x = rig.x - 0.5 + dx;
+      const z = rig.y - 0.5 + dz;
+      const dist = camera.position.distanceTo(_point.set(x, mote.lift, z));
+      const perspective = clamp(ctx.dEye / dist, 0.2, 6);
+      const radius = Math.min(38, mote.radius * ctx.dScale * Math.pow(perspective, 1.3));
+      this.glow.push(x, mote.lift, z, radius, COLOR.dust, mote.alpha * (0.45 + 0.55 / perspective), SHAPE.soft);
+    }
   }
 
   paintGuides(nowMs) {
@@ -519,11 +517,14 @@ export class Sky {
       const halo = HALO[echo.theme.wire];
 
       if (echo.momentum > 0) {
+        // One continuous wake: the path over the last ~12 s, thinning out.
         for (let step = TAIL_STEPS; step >= 1; step -= 1) {
           const q = cometPositionAt(echo, at - step * TAIL_STEP_MS);
           const fade = 1 - step / (TAIL_STEPS + 1);
-          this.glow.push(q.x - 0.5, 0, q.y - 0.5, corePx * (0.5 + 0.5 * fade) * CORE_TO_QUAD, halo, 0.3 * fade, SHAPE.soft);
+          this.glow.push(q.x - 0.5, 0, q.y - 0.5, corePx * CORE_TO_QUAD * (0.4 + 0.6 * fade), halo, 0.15 * fade, SHAPE.soft);
         }
+        // The coma around the head.
+        this.glow.push(x, y, z, corePx * 3.4, halo, 0.2, SHAPE.soft);
       }
 
       if (echo.isMine) {
@@ -637,17 +638,18 @@ export class Sky {
       const headX = meteor.x - 0.5 + dx * travel;
       const headZ = meteor.y - 0.5 + dz * travel;
       const dist = ctx.camera.position.distanceTo(_point.set(headX, 0.05, headZ));
-      const size = 2.2 * ctx.dScale * CORE_TO_QUAD * clamp(ctx.dEye / dist, 0.5, 2);
+      // One continuous streak: a bright head, a tail that thins out.
+      const size = 1.7 * ctx.dScale * CORE_TO_QUAD * clamp(ctx.dEye / dist, 0.5, 2);
       const fade = Math.sin(t * Math.PI);
-      for (let step = 0; step < 7; step += 1) {
-        const back = step * 0.022;
+      for (let step = 0; step < 12; step += 1) {
+        const back = step * 0.014;
         this.glow.push(
           headX - dx * back,
           0.05 + step * 0.001,
           headZ - dz * back,
-          size * (1 - step / 9),
+          step === 0 ? size : size * 0.8 * (1 - step / 14),
           COLOR.light,
-          fade * 0.75 * (1 - step / 7),
+          fade * (step === 0 ? 0.85 : 0.34) * (1 - step / 12),
           step === 0 ? SHAPE.glow : SHAPE.soft,
         );
       }
@@ -665,10 +667,10 @@ export class Sky {
           burst.x + dir.x * travel,
           burst.y + dir.y * travel,
           burst.z + dir.z * travel,
-          (1.4 + 2.6 * (1 - t)) * ctx.dScale * CORE_TO_QUAD * 0.35,
+          (1.3 + 1.9 * (1 - t)) * ctx.dScale * CORE_TO_QUAD,
           _color,
           (1 - t) * 0.8,
-          SHAPE.soft,
+          SHAPE.glow,
         );
       }
     }

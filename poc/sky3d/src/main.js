@@ -4,6 +4,7 @@ import { createAuthor } from './author.js';
 import { buildDemoEther } from './ether.js';
 import { createHud } from './hud.js';
 import { createInput } from './input.js';
+import { createPost } from './post.js';
 import { createRitual } from './ritual.js';
 import { TravelRig, BASE_DISTANCE, MAX_ZOOM, MIN_ZOOM, degToRad } from './rig.js';
 import { Sky } from './sky.js';
@@ -19,10 +20,12 @@ import { TERRITORIES, TAU, StableRandom, clamp, displayScale, droneFactor, ether
 //   ?zoom=4        an opening zoom
 //   ?flat=1        every orbit back in the plane (the strict 2D law)
 //   ?motion=reduce forces « reduce animations »
+//   ?bloom=0       the sky without its halo of light
 const params = new URLSearchParams(window.location.search);
 const options = {
   flatCourts: params.get('flat') === '1',
   forcedReducedMotion: params.get('motion') === 'reduce',
+  bloom: params.get('bloom') !== '0',
   pitchDeg: params.has('pitch') ? Number(params.get('pitch')) : STANCE.obliquePitchDeg,
   yawDeg: params.has('yaw') ? Number(params.get('yaw')) : 0,
   zoom: params.has('zoom') ? Number(params.get('zoom')) : 1,
@@ -54,8 +57,14 @@ const tilt = createTilt();
 // Reduce-motion freezes the sky's clock at load: a star chart, not a clockwork.
 const frozenEpochMs = Date.now();
 const ether = buildDemoEther(frozenEpochMs);
-const sky = new Sky({ ether, flatCourts: options.flatCourts });
+const sky = new Sky({ ether, flatCourts: options.flatCourts, renderer, epochMs: frozenEpochMs });
 scene.add(sky.group);
+
+// The frame goes through a composer: the sky, then its bloom. The
+// counters read the whole pipeline, not the last pass.
+renderer.info.autoReset = false;
+const post = createPost(renderer, scene, camera);
+post.bloom.enabled = options.bloom;
 
 const audio = createAudio();
 // Haptics is a comfort, not a law.
@@ -72,7 +81,6 @@ const view = {
   rig,
   width: 1,
   height: 1,
-  heightPx: 1,
   tanHalfFov: 0.25,
   dScale: 1,
   reducedMotion: false,
@@ -96,12 +104,12 @@ function resize() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   renderer.setPixelRatio(dpr);
   renderer.setSize(width, height, false);
+  post.setSize(width, height, dpr);
   camera.aspect = width / height;
   rig.attach(width, height);
-  sky.setResolution(width * dpr, height * dpr);
+  sky.setResolution(width * dpr, height * dpr, dpr);
   view.width = width;
   view.height = height;
-  view.heightPx = height * dpr;
   view.dScale = displayScale(Math.min(width, height));
 }
 
@@ -120,9 +128,9 @@ function placeCamera(sway) {
   view.tanHalfFov = Math.tan(degToRad(camera.fov) / 2);
 
   const calm = parallaxCalm(rig.zoom);
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const pxPerWorldAtEye = (view.heightPx / 2) / (view.tanHalfFov * distance);
-  const swayWorld = (26 * view.dScale * calm * dpr) / pxPerWorldAtEye;
+  // CSS pixels per world unit at the eye.
+  const pxPerWorldAtEye = (view.height * 0.5) / (view.tanHalfFov * distance);
+  const swayWorld = (26 * view.dScale * calm) / pxPerWorldAtEye;
   const swayX = sway.x * swayWorld;
   const swayY = sway.y * swayWorld;
 
@@ -286,7 +294,7 @@ function updateMeteors(wallMs) {
 
 // Frame counter, read by the judgment (window.__sky3d.stats) — nothing
 // leaves the page.
-const stats = { fps: 0, frames: 0, windowStartMs: performance.now() };
+const stats = { fps: 0, frames: 0, windowStartMs: performance.now(), bloom: options.bloom ? 'on' : 'off' };
 function countFrame(wallMs) {
   stats.frames += 1;
   const elapsed = wallMs - stats.windowStartMs;
@@ -296,6 +304,28 @@ function countFrame(wallMs) {
     stats.windowStartMs = wallMs;
   }
 }
+
+// The bloom is a luxury the frame rate grants: under 48 fps for two
+// seconds (after the shaders have warmed), it steps down — the sky
+// itself never does.
+const SLOW_FPS = 48;
+const WARM_UP_MS = 4000;
+const SLOW_HOLD_MS = 2000;
+const statsStartMs = stats.windowStartMs;
+let slowSinceMs = 0;
+function guardBloom(wallMs) {
+  if (!post.bloom.enabled || wallMs - statsStartMs < WARM_UP_MS) return;
+  if (stats.fps > 0 && stats.fps < SLOW_FPS) {
+    if (slowSinceMs === 0) slowSinceMs = wallMs;
+    else if (wallMs - slowSinceMs > SLOW_HOLD_MS) {
+      post.bloom.enabled = false;
+      stats.bloom = 'stepped-down';
+    }
+  } else {
+    slowSinceMs = 0;
+  }
+}
+
 window.__sky3d = {
   stats,
   rig,
@@ -304,6 +334,7 @@ window.__sky3d = {
   audio,
   ritual,
   author,
+  post,
   enter,
   setMapVisible,
   get mapVisible() {
@@ -355,7 +386,9 @@ function frame(wallMs) {
   hud.setGateActive('mirror', author.mirrorOpen);
   hud.labels(sky.bodySights);
 
-  renderer.render(scene, camera);
+  renderer.info.reset();
+  post.render();
+  guardBloom(wallMs);
   countFrame(wallMs);
   requestAnimationFrame(frame);
 }

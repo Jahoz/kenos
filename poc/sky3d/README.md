@@ -1,10 +1,13 @@
-# sky3d — le ciel de KENOS en trois dimensions (POC)
+# sky3d — le ciel de KENOS en trois dimensions
 
 > Preuve de concept posée le 2026-12-28, poussée le même soir en boucle
-> complète (Seuil, son, Miroir, lecture, destin, signal, CARTE). Dossier
-> `poc/` : le marquage « liberté créatrice » de la charte — lisible et
-> relisible, jamais fusionnable tel quel dans `lib/`. Zéro ligne du
-> produit n'a bougé.
+> complète (Seuil, son, Miroir, lecture, destin, signal, CARTE), puis
+> portée en **ciel V4** le 2026-12-29 (astres, trou noir, nébuleuse,
+> bloom). Jugement rendu le 29/12 : cette piste devient le client web
+> qui **remplace** l'app Flutter — le plan est dans
+> `docs/PORT_WEB_V4.md`. Dossier `poc/` : le marquage « liberté
+> créatrice » de la charte — lisible et relisible, jamais fusionnable
+> tel quel dans `lib/`. Zéro ligne du produit n'a bougé.
 
 ## Objectif
 
@@ -73,7 +76,50 @@ navigateur bloque les capteurs : la preuve retombe sur la dérive
 sinusoïdale — la loi du produit sur le web.
 
 Interrupteurs, pour le jugement seulement : `?pitch=90` `?yaw=30`
-`?zoom=4` `?flat=1` `?motion=reduce`.
+`?zoom=4` `?flat=1` `?motion=reduce` `?bloom=0`.
+
+## Le ciel V4 (29/12/2026)
+
+Ce que la 3D apporte que le 2D ne pouvait pas :
+
+- **les astres sont des mondes** (`src/bodies.js`) — sphères éclairées
+  par Polaris (relief par bruit, terminateur doux, bord assombri,
+  atmosphère en liseré), Vénus porte ses anneaux dans le plan, Polaris
+  est un phare (cœur blanc, six pointes, couronne qui respire), chaque
+  voie laisse un sillage ;
+- **le trou noir en trois couches** (`src/blackhole.js`) — l'ombre (un
+  billboard plein, l'absolu : elle avale les lumières derrière elle et
+  la moitié arrière de son propre disque), le disque d'accrétion dans
+  le plan (un liseré blanc au bord de l'horizon, la rose, puis le
+  profond ; filaments en cisaillement képlérien ; plus brillant du côté
+  qui vient vers l'œil), la lentille (anneau de photons qui colle à
+  l'ombre, arc du disque lointain replié au-dessus — épais vu de bord,
+  absent vu du ciel) ; un flux de matière tombe sans fin ;
+- **la profondeur** (`src/nebula.js`) — trois voiles de bruit de
+  gradient repliés l'un par l'autre, peints à demi-résolution, une
+  horloge par voile, une parallax d'un poil ; poussière profonde en
+  deux couches, mottes proches qui enveloppent le voyageur, scintillement
+  du fond, queues de comètes continues, filantes en trait d'un seul tenant ;
+- **la lumière** (`src/post.js`) — bloom sélectif (seuls les cœurs,
+  l'anneau, le phare, les têtes de comète dépassent le seuil), cibles
+  demi-flottant antialiasées, un dernier passe qui dithere : le vide
+  est fait de dégradés à un poil du noir, à 8 bits ils bandent.
+
+Trois lois de rendu trouvées en chemin, à garder pour le client :
+
+1. **Un billboard a un rayon en pixels CSS, à toute profondeur.** Le
+   décalage en espace clip doit suivre `w` (`clip.xy += … * clip.w`) et
+   le nuage convertit par le ratio de pixels. Sans cela un « rayon »
+   vaut `size / w` : 2,2× trop petit à zoom 1, 1,45× trop grand à
+   zoom 3,2 — l'ombre du gouffre débordait sur son disque.
+2. **Les shaders ont une horloge qui part de zéro.** Un `float` de
+   1,8 × 10¹² (l'époque en ms) perd ses fractions : le bruit recevait des
+   coordonnées quantifiées en marches de 0,5 et le fond devenait un quilt
+   de carrés. `Sky` soustrait l'époque de chargement (`shaderMs`).
+3. **Un pli multiplie la pente de ce qu'il plie.** Deux warps de domaine
+   empilés rendent la troisième couche raide au point d'aliaser à
+   demi-résolution. Warps courts (0,9 puis 0,3), fréquences basses,
+   octaves pondérées et tournées dès la première.
 
 ## Lois
 
@@ -200,6 +246,33 @@ Non conduit par le harnais : le ressenti de l'haptique, l'oreille. Le
 tactile a été conduit par émulation (événements de toucher du
 navigateur), pas sur un vrai téléphone.
 
+### Le ciel V4 — vérifié le 29/12, Chromium headless sur le GPU du Mac
+
+Le navigateur de test rend ici via ANGLE Metal sur la puce du Mac (pas
+un émulateur logiciel) : les mesures valent pour l'écran d'Hugo, pas
+pour un téléphone.
+
+- **Trois visées, 60 fps avec le bloom** : 1280×800 à 1×, 1280×800 à
+  2× (canvas 2560×1600, l'écran Retina), 390×844 à 2× (canvas
+  780×1688). 37 appels de dessin.
+- **Aucune erreur console** sur les trois ; le disque, la lentille, les
+  sphères, les anneaux, la nébuleuse compilent.
+- **La loi des billboards, mesurée** : sur un écran à 2× (canvas
+  780×1688), le rayon de l'ombre lu pixel à pixel vaut 245 à 248 px
+  machine pour un `shadowPx` de 124,66 px CSS — la loi exacte (× 2), la
+  même à gauche, à droite, en haut et en bas.
+- **Le trou noir** : ombre noire nette, anneau fin (jamais moins d'un
+  pixel), côté droit plus brillant (Doppler), champ de réception entier
+  par-dessus (guide, jamais à moitié avalé) ; en VUE DU CIEL, un anneau
+  rose propre, sans arc ni trait ; l'œil éloigné du centre replie
+  l'ensemble d'un bloc (la lentille n'est plus mise à l'échelle deux fois).
+- **La nébuleuse à ×5** (pour voir la structure) : nuages, aucun carré ;
+  le dégradé du vide, lu pixel à pixel, ne bande pas (dither).
+- **« réduire les animations »** : deux empreintes du canvas à 1,2 s
+  d'écart sont identiques — le ciel est une carte, pas une horloge.
+- `node --check` sur les vingt et un modules ; `tsc --checkJs` sans
+  identifiant indéfini.
+
 ## Les quatre questions — protocole de jugement
 
 Ouvrir la preuve en posture oblique, puis `make dev` à côté.
@@ -251,21 +324,21 @@ basse (30°) aplatit les lointains et mérite un garde-fou si on continue.
   « réduire les animations » est tenu ; 60 fps sur les deux visées ;
   `flutter analyze` à 0.
 - **Stop condition** : le jugement d'Hugo sur les quatre questions.
-  - Oui → choisir entre (a) un client web three.js complet — plus cher,
-    plus propre, la prod étant la PWA ; la frontière enregistrée du
-    dépôt dit aujourd'hui « Flutter/Dart only » côté app : elle changera
-    — et (b) three.js greffé dans le Flutter web
-    (`HtmlElementView`, web seulement, deux cieux à vie). Portail :
-    ~27 k lignes de Dart, `cosmic_map` en porte ~12 k ; le reste (Ether
-    Seal, salons, braise, gardes, Observatoire, 447 tests) ne gagne
-    rien à la réécriture.
-  - Non → le ciel Flutter reste ; la preuve reste classée ici.
+  - **Rendu le 29/12/2026 — porte (a), et plus loin qu'un client :**
+    la version three.js **remplace** l'app Flutter, en reprenant
+    l'ensemble des fonctionnalités et en les optimisant. Ce ciel est la
+    base du nouveau client ; le plan, la liste de parité et les dérives
+    à trancher vivent dans `docs/PORT_WEB_V4.md`. L'arbre Flutter reste
+    en prod jusqu'à la bascule.
+  - (b) three.js greffé dans le Flutter web (`HtmlElementView`, web
+    seulement, deux cieux à vie) : écartée.
 
 ## Notes
 
-- Les halos, les lissés et la taille des étoiles sont réglés à l'œil,
-  non relevés du peintre Flutter ; les tailles des astres, elles, sont
-  portées (trou 0,10, mondes 0,028, errants 0,010).
+- Les halos et les lissés sont réglés à l'œil ; les tailles, elles,
+  suivent la loi du peintre Flutter **en pixels CSS** depuis le ciel V4
+  (`coreRadius 4,5 + 7·z`, `displayScale`, retrait selon la distance,
+  rayons portés : trou 0,10, mondes 0,028, errants 0,010).
 - Les textes de démo sont les propres graines du produit
   (`local_echo_repository.dart`, `assets/vestiges.json`,
   `artifact_backlog.sql`). Une coquille du produit voyage telle quelle
