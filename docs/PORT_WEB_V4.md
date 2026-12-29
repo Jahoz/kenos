@@ -318,9 +318,23 @@ d'Hugo sur D1/D2.
 > `.github/workflows/client.yml` porte les cinq pas. DoD : `pnpm build`
 > vert, budget tenu (0,5 Ko gz au chargement, plafond 350), scan mimosa
 > profond rendu sur `client/` — 0 constat, 0 hypothèse, 11 paquets
-> scannés, 0 avis associé (preuve statique seule). Restent, et
-> attendent un mot : pousser la branche, la PR, le déploiement de
-> prévisualisation. Détails dans `client/README.md`.
+> scannés, 0 avis associé (preuve statique seule). Détails dans
+> `client/README.md`.
+>
+> **Poussée le 29/12 à 23 h** sur « Faut aller au bout des choses ! » :
+> `poc/web-client` est sur origin (23 commits au-dessus de `main`) et
+> porte la PR Jahoz/kenos#38 — ciel V4 + plan + phase 0, un seul merge,
+> par Hugo. La frontière source est en PR Jahoz/portfolio-os#4, à
+> merger avant (voir §5.1). La prévisualisation tient sur
+> <https://kenos-web-v4.vercel.app> : projet Vercel `kenos-web-v4`,
+> séparé du projet `kenos` de l'app en prod, racine `client/` — CSP,
+> `Referrer-Policy`, `X-Content-Type-Options` et `Permissions-Policy`
+> vérifiés dans les en-têtes servis, assets en cache immuable, aucune
+> violation en console. (La première pose d'un projet Vercel est sa
+> production à lui : l'URL est donc un domaine de production — pour une
+> page d'échafaudage.) Même soir, par parité avec `care_moment.dart` :
+> le dialogue de soin du lecteur porte le titre du produit, « AVANT QUE
+> ÇA DÉRIVE ».
 
 **Phase 1 — Le ciel et la boucle, sur l'éther réel.** Le ciel V4 en TS
 avec le hash stable et la réduction qui calme (dérive 14) ; Seuil, Aube
@@ -366,14 +380,16 @@ et quitte `main`. **Chaque geste de cette phase attend le oui d'Hugo**
 
 ## 8. Ce qui attend un mot d'Hugo
 
-1. **Ouvrir la PR du ciel V4** — la branche `poc/sky3d` est poussée
-   depuis le 29/12 au soir (`056cec3`, 19 commits) ; `poc/web-client`
-   (phase 0) et la branche portfolio-os de la frontière sont locales.
+1. **Merger les deux PR, dans cet ordre** — Jahoz/portfolio-os#4 (la
+   frontière, à la source), puis Jahoz/kenos#38 (ciel V4 + plan + phase
+   0 : branche `poc/web-client`, poussée le 29/12 à 23 h, 23 commits
+   au-dessus de `main`). L'ordre compte : voir §5.1.
 2. **D1 / D2** — TypeScript + Vite sans framework, dossier `client/` :
    dit « Go » le 29/12 au soir ; la phase 0 est rendue (§7).
 3. **Les dérives 1, 2, 6, 13** (§4) : hash stable, comètes en réel,
    mémoire d'artefacts à l'extinction, liste « jamais traduit ».
-4. **Le déploiement de prévisualisation** de la phase 0.
+4. **Le déploiement de prévisualisation** de la phase 0 — posé le
+   29/12 à 23 h : <https://kenos-web-v4.vercel.app> (§7).
 5. **La Symphonie sur le réseau** (§9) : poll ou temps réel ; et le go
    à la vague backend qui porte jonction, tenue et phrase — sans elle,
    le port livre la Symphonie V4 **sans** ces trois gestes entre
