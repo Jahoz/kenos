@@ -12,6 +12,7 @@
 
 import { PENTATONIC } from './audio.js';
 import { StableRandom, resolveResting } from './laws.js';
+import { createReportLedger } from './report.js';
 
 export const GENRES = Object.freeze({ POEM: 'POEM', MELODY: 'MELODY' });
 export const LINE_MAX = 140;
@@ -36,6 +37,7 @@ export const REFUSAL = Object.freeze({
   closed: 'KENOS_CLOSED',
   notFound: 'KENOS_NOT_FOUND',
   invalidLength: 'KENOS_INVALID_LENGTH',
+  invalidState: 'KENOS_INVALID_STATE',
   seedCap: 'KENOS_SEED_CAP',
 });
 
@@ -71,6 +73,19 @@ export function seedRefusalMessage(error) {
       return 'TA MAIN TIENT DÉJÀ CINQ POÈMES OUVERTS.';
     default:
       return 'L\'ÉTHER A REFUSÉ LA CONSTELLATION.';
+  }
+}
+
+// A refused artifact report (V3.51): the reader who judges a poem worthy
+// of the guardian's eye deserves the reason of every refusal.
+export function reportRefusalMessage(error) {
+  switch (error !== null && typeof error === 'object' ? error.message : '') {
+    case REFUSAL.invalidState:
+      return 'RIEN N\'EST LISIBLE DANS CET ANNEAU.';
+    case REFUSAL.notFound:
+      return 'CET ARTEFACT A RETOURNÉ AU VIDE.';
+    default:
+      return 'L\'ÉTHER A REFUSÉ LE SIGNALEMENT.';
   }
 }
 
@@ -416,6 +431,9 @@ export function createCorpseStore({ storage, occupied = [], now = Date.now }) {
   const rng = new StableRandom(20260103);
   const rings = seedDemo(now(), rng, occupied.slice());
   const held = new Set();
+  // The hands that already flagged, per artifact (LocalConstellationRepository,
+  // `_reported`) — parity with the one-report-per-hand PK (V3.51).
+  const reports = createReportLedger();
   let version = 0;
   let lastSeedAt = -Infinity;
   let nextGhostAt = now() + GHOST_FIRST_MS;
@@ -579,6 +597,22 @@ export function createCorpseStore({ storage, occupied = [], now = Date.now }) {
       const released = memory === null ? null : memory.keep(artifact);
       version += 1;
       return released;
+    },
+
+    // SIGNALER CE POÈME (V3.51): only a CLOSED artifact is readable,
+    // only a readable thing can be judged. One demo device, one hand: a
+    // second report is "already flagged". Returns whether it was recorded.
+    report(id) {
+      const ring = ringById(id);
+      if (ring === null) throw new CorpseRefusal(REFUSAL.notFound);
+      if (ring.state !== 'CLOSED' || ring.lines.length === 0) throw new CorpseRefusal(REFUSAL.invalidState);
+      return reports.file(id);
+    },
+
+    // A kept relic re-read from the reliquaire is a private memory:
+    // nothing to report, nothing the guardian could reach.
+    reportable(id) {
+      return ringById(id) !== null;
     },
 
     // The ether's clock: the purge, and the ghosts. Returns what changed

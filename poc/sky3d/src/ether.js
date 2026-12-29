@@ -89,7 +89,10 @@ export const ARTIFACTS = Object.freeze([
 ]);
 
 // local_echo_repository.dart: _demoTraces — not every stranger leaves a
-// trace; silence is also an answer.
+// trace; silence is also an answer. The last one is the POC's own: a
+// line that carries weight, so the author's quiet door under the trace
+// (reception_sheet.dart, V3.88) can be met — in the product's demo pool,
+// every trace is light and the door never stands.
 export const DEMO_TRACES = Object.freeze([
   'Reçu. Respiré. Merci.',
   'Tu n’es pas seul dans le noir.',
@@ -99,6 +102,7 @@ export const DEMO_TRACES = Object.freeze([
   'Lu deux fois. Brûlé une seule.',
   'J’aurais voulu l’écrire moi-même.',
   'Garde le cap. Je le garde avec toi.',
+  'Moi aussi j’ai eu envie d’en finir, un hiver. Le printemps est revenu quand même.',
 ]);
 
 function uuidFrom(rng) {

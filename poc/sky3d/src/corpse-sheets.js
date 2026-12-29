@@ -18,11 +18,13 @@ import {
   encodePhrase,
   noteForY,
   parsePhrase,
+  reportRefusalMessage,
   seedRefusalMessage,
   starAt,
 } from './corpse.js';
 import { liftOf } from './symphony.js';
 import { PALETTE } from './tokens.js';
+import { REPORT_REASONS, REPORT_WORDS } from './report.js';
 
 const DAY_MS = 24 * 3600 * 1000;
 const OPEN_TTL_DAYS = 7;
@@ -153,6 +155,7 @@ export function createCorpseSheets(root, { store, storage, audio, guards, hud, r
   const foot = byId('ring-foot');
   const keepButton = byId('ring-keep');
   const keepAck = byId('ring-keep-ack');
+  const reportButton = byId('ring-report');
   const readBack = byId('ring-read-back');
   const deadBack = byId('ring-dead-back');
   const guide = byId('guide');
@@ -164,6 +167,7 @@ export function createCorpseSheets(root, { store, storage, audio, guards, hud, r
   let previous = null;
   let sowing = false;
   let sending = false;
+  let reporting = false;
   let identityOk = false;
   let careOk = false;
   // The composer's draft: every touch, its note and its instant.
@@ -654,6 +658,10 @@ export function createCorpseSheets(root, { store, storage, audio, guards, hud, r
     replayButton.hidden = !song;
     songState.hidden = true;
     songState.classList.remove('is-singing');
+    // A live-ether reading may be flagged for the guardian (V3.51); a
+    // kept relic re-read from the reliquaire may not.
+    reportButton.hidden = !store.reportable(target.id);
+    reportButton.textContent = REPORT_WORDS.poemDoor;
     keepButton.hidden = store.memory === null || store.memory.isKept(target.id);
     keepAck.hidden = true;
     keepAck.textContent = '';
@@ -699,6 +707,35 @@ export function createCorpseSheets(root, { store, storage, audio, guards, hud, r
   };
 
   readBack.onclick = close;
+
+  // SIGNALER CE POÈME (constellation_sheets.dart, _reportArtifact): the
+  // quiet civic gesture — the closed poem is the only user content the
+  // ether shows in clear to everyone; the guardian reads it, never a
+  // name. One report per hand.
+  reportButton.onclick = async () => {
+    if (ring === null || reporting || which !== 'read') return;
+    reporting = true;
+    reportButton.textContent = REPORT_WORDS.sending;
+    const reason = await guards.choose({
+      title: REPORT_WORDS.poemTitle,
+      body: REPORT_WORDS.poemBody,
+      choices: REPORT_REASONS,
+      cancelLabel: REPORT_WORDS.cancel,
+    });
+    reporting = false;
+    reportButton.textContent = REPORT_WORDS.poemDoor;
+    // The reading may have left while the question stood.
+    if (which !== 'read' || ring === null) return;
+    if (typeof reason !== 'string') return;
+    let recorded = false;
+    try {
+      recorded = store.report(ring.id);
+    } catch (error) {
+      hud.machineWhisper(reportRefusalMessage(error));
+      return;
+    }
+    hud.machineWhisper(recorded ? REPORT_WORDS.poemFiled : REPORT_WORDS.poemAlready);
+  };
 
   // A tap on a ring: closed, it is read — an artifact, by anyone, again
   // and again; open, it takes a line (map_screen.dart, _onConstellationTap).

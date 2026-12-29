@@ -87,9 +87,14 @@ export const CARE_MOMENT = Object.freeze({
   readerBody: 'Ce que tu viens de recevoir peut peser lourd.\n\nSi ces mots résonnent, tu n\'es pas obligé·e de les porter seul·e — ces lignes écoutent :',
 });
 
-// anonymity_warning.dart
+// anonymity_warning.dart — one shared grammar everywhere a thought that
+// seems to carry personal data is about to drift: the Mirror's seal, the
+// reader's trace, a corpse's line. WARN, never block.
 export const PII_WARNING = Object.freeze({
   title: 'TON ANONYMAT EST LE CONTRAT',
   mirrorBody: 'Ce que tu t\'apprêtes à sceller semble porter des données personnelles.\n\nUn seul inconnu les lira — mais il suffit : l\'anonymat, lui, ne revient pas.',
+  // reveal_sheet.dart, _warnAnonymity: the reader's trace.
+  traceBody: 'Ce que tu t\'apprêtes à laisser semble porter des données personnelles.\n\nElles dériveront avec ta trace, lisibles par un inconnu — et l\'anonymat, lui, ne revient pas.',
   lineBody: 'Cette ligne semble porter des données personnelles.\n\nElle dérivera scellée avec le poème — lisible, un jour, par ses auteurs. L\'anonymat, lui, ne revient pas.',
+  confirm: 'Laisser quand même',
 });

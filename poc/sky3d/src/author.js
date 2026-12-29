@@ -146,7 +146,7 @@ export function createAuthor({ sky, hud, audio, skyNowMs, mirrorSide, guards, on
     // Touching one's pulsing sealed star: the signal shows. Seeing it is
     // not burning it — BRÛLER is, and PLUS TARD leaves the star pulsing
     // (reception_sheet.dart).
-    viewSignal(echo, { onBurn, onLater }) {
+    viewSignal(echo, { onBurn, onLater, onCare }) {
       const reception = receptions.get(echo.id);
       if (reception === undefined) return false;
       // The speed of the void, poetics: the distance a thought travelled.
@@ -155,8 +155,10 @@ export function createAuthor({ sky, hud, audio, skyNowMs, mirrorSide, guards, on
         drift: driftLabel(reception.driftSeconds),
         distance: travelled,
         trace: reception.reply ?? 'Aucune trace. Le silence est aussi une réponse.',
+        hasTrace: reception.reply !== null,
         onBurn,
         onLater,
+        onCare,
       });
       audio.bell('seal');
       return true;

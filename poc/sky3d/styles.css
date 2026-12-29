@@ -555,6 +555,20 @@ body.is-symphony #hint {
   font-size: 9px;
 }
 
+/* A finger needs more door than an eye: on touch, the quiet hands grow
+   in height and keep their ink. Their lines break on two feet. */
+@media (pointer: coarse) {
+  .quiet {
+    padding-top: 13px;
+    padding-bottom: 13px;
+  }
+}
+
+#reception-care,
+#reception-later {
+  text-wrap: balance;
+}
+
 /* The fate's rail (reveal_sheet.dart, _SlingRail): the phoenix outlined,
    the rest as a line of text under it. */
 .sling {
@@ -1080,6 +1094,8 @@ body.is-symphony #hint {
   margin: 0;
   font-size: 11px;
   letter-spacing: 4px;
+  /* A sentence of a title breaks on its two feet, never short and long. */
+  text-wrap: balance;
   color: var(--ember);
 }
 
@@ -1108,6 +1124,36 @@ body.is-symphony #hint {
 
 .sheet.guard .sling {
   margin-top: 22px;
+}
+
+/* The reports' question (reveal_sheet.dart, constellation_sheets.dart):
+   the reasons as quiet doors, one under the other, a way back. */
+.guard-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.guard-options:empty {
+  display: none;
+}
+
+/* The civic gesture stays quiet — muted by design: a duty available,
+   never a suggestion. */
+.quiet.small.is-muted {
+  font-size: 8.5px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: rgba(244, 244, 246, 0.4);
+}
+
+.quiet.small.is-muted:hover {
+  color: rgba(244, 244, 246, 0.78);
+}
+
+#ring-report {
+  margin-top: 10px;
 }
 
 #door-input {

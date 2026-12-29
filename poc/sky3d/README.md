@@ -79,10 +79,12 @@ Dedans :
   (flou qui s'amincit, champ de points), le fragment sonore (« Écouter
   le fragment »), la porte (« OUVRIR LA PORTE », hors du vide) ; si les
   mots portent un thème, « SI CES MOTS PÈSENT — UN SOUTIEN EXISTE »
-  retient la fenêtre le temps d'écouter → brûlis 10 s, dissolution,
+  retient la fenêtre le temps d'écouter ; « Signaler », discret sous la
+  lecture, demande son motif (voir la modération) → brûlis 10 s,
+  dissolution,
   cicatrice → « L'ÉCHO S'EST DISSOUS. / son destin t'appartient » →
   RELANCER (le phénix, momentum + 1 : verdict 1,7 s, pas d'offre de
-  trace), REPOSER (l'offre de trace → verdict 1,6 s) ou REPARTIR SANS
+  trace), REPOSER (l'offre de trace → ses deux gardes → verdict 1,6 s) ou REPARTIR SANS
   RIEN ; le geste par glissé (haut = phénix, bas = repos) ; la chute ou
   la trainée part quand le rideau se lève (V3.86) ; au-delà de dix
   minutes, l'éther refuse le rebond ;
@@ -90,7 +92,9 @@ Dedans :
   braise ; la tenir ouvre la feuille du signal
   (`reception_sheet.dart`) : BRÛLER LE SIGNAL — pour de bon, une fois —
   ou PLUS TARD — l'étoile continue de pulser ; la voir n'est pas la
-  brûler, et Échap vaut PLUS TARD ;
+  brûler, et Échap vaut PLUS TARD ; si la trace reçue pèse, « Si ces
+  mots pèsent — un soutien existe » ouvre les lignes qui écoutent (voir
+  la modération) ;
 - **ce qui ne brûle pas** — tenir un vestige ou une station de poème
   l'ouvre en lecture (source, note) ;
 - **la CARTE DU CIEL** — le système d'un coup d'œil, l'œil et son champ,
@@ -118,16 +122,21 @@ Dedans :
   le ciel ralentit au cinquième — il se calme, ne se fige jamais),
   Échap.
 
-Pas dedans : backend, Ether Seal, les salons des constellations (V3.19 :
+Pas dedans : backend, Ether Seal, le Trace Guard serveur
+(`supabase/functions/trace-guard` : la base le déclenche à chaque trace,
+jamais le client — sans backend, rien ne l'appelle ; voir la
+modération), les salons des constellations (V3.19 :
 un anneau derrière une clé, un lien à partager — la puce « En salon »
-reste grisée), le signalement d'un poème au gardien (V3.51), Braise
+reste grisée), Braise
 (forge, claim — l'extinction du corps, elle, est là), Observatoire et
 son registre du gardien — et l'aperçu Spotify de la porte (« ÉCOUTER UN
 FRAGMENT », qui demande l'Edge `door-preview` : sans backend, il n'a
 rien à jouer).
 La réception de démo est simulée (`src/author.js`), les traces ne partent
 nulle part ; comme dans le dépôt de démo du produit, un phénix ne
-reçoit pas de signal.
+reçoit pas de signal. Le pool de traces de démo porte une ligne lourde
+que la démo du produit n'a pas — sans elle, la porte de soin de l'auteur
+ne se rencontre jamais : elle arrive aux 5ᵉ, 6ᵉ et 12ᵉ lancements.
 
 ## Lancer
 
@@ -472,7 +481,69 @@ feuilles), la figure dans `src/sky.js`.
   pour sa première ligne, et jamais sur une feuille ouverte.
 
 Non portés, dits dans la feuille : les salons (la puce « En salon »
-reste grisée) et le signalement d'un poème.
+reste grisée). Le signalement d'un poème est porté — voir la modération.
+
+## La modération et le soin (29/12/2026)
+
+La loi du produit tient en trois gestes, tous sur l'appareil, sans qu'un
+mot parte : les gardes avant d'écrire, les portes de soin après avoir
+lu, le signalement. Le Trace Guard serveur, lui, reste au backend. Trois
+pièces ici : `src/care.js` (ce qui pèse), `src/guards.js` (le dialogue —
+le soin, l'anonymat, le signalement : une seule scène), `src/report.js`
+(les motifs, le registre).
+
+- **La loi** (V3.88 — `care_guard.dart`, `pii_guard.dart`) : les gardes
+  préviennent, ne bloquent jamais, ne citent jamais les mots de l'auteur
+  et n'appellent aucun réseau. L'anonymat d'abord — `carriesIdentity` :
+  téléphone français, international, courriel —, puis le soin —
+  `careThemes` : quatre thèmes, accents et apostrophes repliés. Les cinq
+  lignes qui écoutent (3114, 15 ou 112, 3919, 0 800 05 123 4, 119)
+  s'affichent toutes, quels que soient les thèmes reconnus : le produit
+  montre chaque porte.
+- **Avant chaque texte en clair** — la pensée du Miroir et une ligne de
+  poème (voir plus haut), et **la trace** (`reveal_sheet.dart`,
+  `_sendTrace`) : « TON ANONYMAT EST LE CONTRAT » avec
+  le corps de la trace (« Ce que tu t'apprêtes à laisser semble porter
+  des données personnelles. Elles dériveront avec ta trace, lisibles par
+  un inconnu — et l'anonymat, lui, ne revient pas. » — LAISSER QUAND
+  MÊME / REPRENDRE MA LIGNE), puis « AVANT QUE ÇA DÉRIVE » (LAISSER LA
+  TRACE / REPRENDRE MA LIGNE) ; chacune une fois par offre de trace ;
+  REPRENDRE rend la ligne intacte, la feuille reste.
+- **Les portes de soin du lecteur** (`care_moment.dart`, variante
+  `reader`) : passives, une ligne discrète — sous la lecture si les mots
+  portent un thème ; dans la feuille du signal, pour l'auteur, si la
+  trace reçue en porte un (`reception_sheet.dart`) ; jamais devant une
+  trace légère ni un silence. Une seule porte,
+  REVENIR AU VIDE : rien de soi ne va dériver. **La fenêtre attend** :
+  tant qu'un soin ou le signalement se tient à côté de la lecture, le
+  brûlis ne compte plus, et le temps écoulé lui est rendu à la fermeture.
+- **Signaler** (`echo_repository.dart`, `EchoReportReason`, tables
+  `kenos_echo_reports` et `kenos_constellation_reports` — un motif,
+  jamais un texte) : « Signaler » sous la lecture
+  (`_reportEcho`) ; « Signaler ce poème » dans une lecture refermée de
+  l'éther vivant — jamais sur une relique du reliquaire
+  (`constellation_sheets.dart`, `_reportArtifact`) ; « SIGNALER L'ÉCHO »
+  / « SIGNALER CE POÈME — Le gardien lira le poème, jamais ton nom. »,
+  quatre motifs fixes (contenu inapproprié, spam, danger immédiat, autre
+  motif), ANNULER, Échap ; une fois par main et par objet : « SIGNALEMENT
+  TRANSMIS. » puis « CET ÉCHO A DÉJÀ ÉTÉ SIGNALÉ. », « SIGNALEMENT TRANSMIS
+  AU GARDIEN. » puis « TU AS DÉJÀ SIGNALÉ CE POÈME. » Un signalement ne
+  porte ni nom ni texte : un motif, l'objet, la main. Le plafond serveur
+  (dix poèmes signalés par jour et par main, `KENOS_RATE_LIMIT`) est au
+  backend — il ne se joue pas ici.
+- **Ce qui reste au backend** : le Trace Guard
+  (`supabase/functions/trace-guard`, V3.88, migration
+  `20260929120000_trace_guard.sql`) — un webhook de la base
+  (`kenos_trace_guard_notify`, pg_net) à chaque trace déposée, Llama
+  Guard 4 (`meta-llama/llama-guard-4-12b`, Groq), et pour seul plancher
+  l'illégal — S3B1, S3B2, S4 — : `admin_burn_reception`. Il s'ouvre en
+  cas de panne (fail-open) et le client ne l'appelle jamais ; ici, sans
+  backend, rien ne le déclenche. La modération de la V3.15 (Mistral,
+  depuis le client) n'existe plus.
+
+Une divergence, à trancher : le dialogue du lecteur prend pour titre la
+ligne de sa porte (« SI CES MOTS PÈSENT — UN SOUTIEN EXISTE ») ; le
+produit y répète « AVANT QUE ÇA DÉRIVE ».
 
 ## Lois
 
@@ -920,6 +991,42 @@ déclenchable en une session), un anneau refermé ailleurs pendant qu'une
 feuille est ouverte (les fantômes n'écrivent jamais sur une feuille
 tenue).
 
+### La modération et le soin — vérifiée le 29/12, même navigateur
+
+- **La trace et ses gardes** : « As-tu été touché ? » → un numéro de
+  téléphone → « TON ANONYMAT EST LE CONTRAT », le corps de la trace,
+  « Laisser quand même » / « Reprendre ma ligne » ; reprendre garde la
+  ligne au champ et la phase ; l'envoi redemande ; « j'ai envie de
+  mourir ce soir » → « AVANT QUE ÇA DÉRIVE », les cinq lignes, « Laisser
+  la trace » / « Reprendre ma ligne » ; reprendre, renvoyer, laisser →
+  « trace larguée dans le vide », le registre compte.
+- **La porte de l'auteur, par le vrai chemin** : cinq lancements à la
+  cadence de 20 s ; le cinquième reçoit la ligne lourde — la feuille du
+  signal montre « Si ces mots pèsent — un soutien existe » ; la porte
+  ouvre « SI CES MOTS PÈSENT — UN SOUTIEN EXISTE », les cinq lignes, une
+  seule porte, « Revenir au vide » ; la feuille du signal reste. Le
+  premier lancement, trace légère : pas de porte.
+- **Signaler l'écho** : sous la lecture, « Signaler » → « SIGNALER
+  L'ÉCHO », quatre motifs, Annuler ; un motif → « SIGNALEMENT TRANSMIS. »,
+  puis « CET ÉCHO A DÉJÀ ÉTÉ SIGNALÉ. »
+- **Signaler ce poème** : « CONSTELLATION REFERMÉE », « Signaler ce
+  poème » → « SIGNALER CE POÈME » ; un motif → « SIGNALEMENT TRANSMIS AU
+  GARDIEN. » ; Annuler ne dit rien ; un second motif → « TU AS DÉJÀ
+  SIGNALÉ CE POÈME. » ; Échap ferme la lecture.
+- **La fenêtre attend** : le signalement ouvert 11,5 s sur un brûlis de
+  10 s — le compte à rebours figé, la lecture vivante ; à la fermeture,
+  le temps lui est rendu.
+- **Mobile** (390×844 à 2×, toucher) : la porte de l'auteur (296 × 47
+  px), « Signaler ce poème » (149 × 36), le dialogue et ses quatre
+  motifs (38 px chacun) tiennent dans l'écran ; le signalement passe au
+  doigt. Les mains discrètes grandissent ainsi sur écran tactile, sans
+  gagner un pixel d'encre.
+- `node --check` sur les trente-trois modules ; `tsc --checkJs` sans
+  erreur nouvelle ; la parité reste à 324 valeurs, 0 dérive.
+
+Non vérifié : « Signaler ce poème » caché sur une relique du
+reliquaire (aucun anneau du ciel de démo n'a encore disparu de l'éther).
+
 ## Les quatre questions — protocole de jugement
 
 Ouvrir la preuve en posture oblique, puis `make dev` à côté.
@@ -1006,7 +1113,8 @@ basse (30°) aplatit les lointains et mérite un garde-fou si on continue.
   linéaire) : la loi du ciel Flutter, gardée.
 - `window.__sky3d` expose le compteur de frames, l'œil, le ciel, le son,
   le rituel, la Symphonie, le registre (`ledger`), le dépôt des
-  constellations (`corpses`) et ses feuilles (`corpse`) pour le jugement —
+  constellations (`corpses`) et ses feuilles (`corpse`), le dialogue des
+  gardes (`guards`) pour le jugement —
   rien ne quitte la page ; le registre seul reste sur l'appareil
   (`localStorage`, les clés du produit — `kenos.user_stats`,
   `kenos.aube_pact`, `kenos.onboarded`, `kenos.artifact_memory`,

@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { CARE_MOMENT, HELP_LINES, PII_WARNING, careThemes, carriesIdentity } from './care.js';
+import { REPORT_REASONS, REPORT_WORDS } from './report.js';
 import { DURATIONS } from './tokens.js';
 import { makeRebound } from './ether.js';
 import { driftLabel } from './laws.js';
@@ -8,6 +10,11 @@ import { driftLabel } from './laws.js';
 // the fate (V3.91): RELANCER (the phoenix), REPOSER (the trace offer) or
 // REPARTIR SANS RIEN. What never burns — a vestige, a poem — and the
 // signal of a reception open through the same hold.
+//
+// Before a trace drifts in clear, the two guards of the device stand
+// (V3.88): the anonymity look, then the care moment — WARN, never block.
+// And under the reading, the reader's SIGNALER: contentless, one per
+// hand, the guardian's entry into the ether.
 
 // A sealed heart is drawn as a ring ~1.9× its core radius (sky.js).
 const OWN_RING_GROW = 1.9;
@@ -52,6 +59,8 @@ export function createRitual({
   onRead,
   onTrace,
   onConstellation,
+  onReport,
+  guards,
   vibrate,
 }) {
   // idle | holding | reading | fate | trace | sent | rebounded | refused
@@ -66,6 +75,12 @@ export function createRitual({
   let curtainTimer = 0;
   let slinging = false;
   let farWhispered = false;
+  // The trace's guards ask once per writing (reveal_sheet.dart:
+  // _piiAcknowledged, _careAcknowledged); a report is in the air or not.
+  let traceIdentityOk = false;
+  let traceCareOk = false;
+  let traceSending = false;
+  let reporting = false;
 
   const touchScale = () => 0.9;
 
@@ -198,8 +213,75 @@ export function createRitual({
   // REPOSER: the burn already rang its bell — resting is the silence
   // that follows, and the trace offer.
   function rest() {
-    hud.showTrace({ onDecide: leaveTrace });
+    traceIdentityOk = false;
+    traceCareOk = false;
+    traceSending = false;
+    hud.showTrace({ onDecide: decideTrace });
     phase = 'trace';
+  }
+
+  // The trace's guards (reveal_sheet.dart, _sendTrace): the trace is the
+  // only clear line the ether ever sees, and the device holds it one
+  // moment before it drifts — the anonymity look, then the care moment.
+  // Each asks once; a line taken back stays in its field.
+  async function decideTrace(text) {
+    if (text === null) {
+      closeReveal();
+      return;
+    }
+    if (phase !== 'trace' || traceSending) return;
+    traceSending = true;
+    if (!traceIdentityOk && carriesIdentity(text)) {
+      const goOn = await guards.confirm({
+        title: PII_WARNING.title,
+        body: PII_WARNING.traceBody,
+        confirmLabel: PII_WARNING.confirm,
+        takeBackLabel: 'Reprendre ma ligne',
+      });
+      if (!goOn || phase !== 'trace') {
+        traceSending = false;
+        return;
+      }
+      traceIdentityOk = true;
+    }
+    const themes = traceCareOk ? [] : careThemes(text);
+    if (themes.length > 0) {
+      const goOn = await guards.confirm({
+        title: CARE_MOMENT.title,
+        body: CARE_MOMENT.authorBody,
+        lines: HELP_LINES,
+        confirmLabel: 'Laisser la trace',
+        takeBackLabel: 'Reprendre ma ligne',
+      });
+      if (!goOn || phase !== 'trace') {
+        traceSending = false;
+        return;
+      }
+      traceCareOk = true;
+    }
+    traceSending = false;
+    leaveTrace(text);
+  }
+
+  // SIGNALER (reveal_sheet.dart, _reportEcho): the reader's quiet civic
+  // gesture — contentless, one per hand. The guardian reads the echo,
+  // never a name; four fixed reasons. Returns whether it was recorded.
+  async function report() {
+    if (phase !== 'reading' || reporting || reading === null) return;
+    reporting = true;
+    const openedAt = performance.now();
+    const reason = await guards.choose({
+      title: REPORT_WORDS.echoTitle,
+      body: REPORT_WORDS.echoBody,
+      choices: REPORT_REASONS,
+      cancelLabel: REPORT_WORDS.cancel,
+    });
+    reporting = false;
+    // The question holds the window open, as the care moment does.
+    if (phase === 'reading') extendReading(performance.now() - openedAt);
+    if (typeof reason !== 'string' || phase !== 'reading') return;
+    const recorded = onReport === undefined ? true : onReport(reading.echo, reason) !== false;
+    hud.machineWhisper(recorded ? REPORT_WORDS.echoFiled : REPORT_WORDS.echoAlready);
   }
 
   // true: relaunch · false: rest · null: REPARTIR SANS RIEN.
@@ -249,6 +331,13 @@ export function createRitual({
     audio.setDronePitch(1);
   }
 
+  // A care moment, or the report's question, beside the reading holds
+  // the window open: the time it stood is given back, the ten seconds
+  // wait while the lines listen.
+  function extendReading(ms) {
+    if (phase === 'reading') reading.endMs += ms;
+  }
+
   function holdEnd() {
     if (phase !== 'holding') return;
     hold = null;
@@ -277,6 +366,9 @@ export function createRitual({
       return;
     }
     if (phase === 'reading') {
+      // A question standing beside the reading — the lines that listen,
+      // the report — holds the window: it never ends under the dialog.
+      if (guards !== undefined && guards.open) return;
       const remaining = reading.endMs - wallMs;
       hud.setCountdown(Math.max(0, Math.ceil(remaining / 1000)));
       if (remaining <= 0) endReading(wallMs);
@@ -306,9 +398,10 @@ export function createRitual({
 
     // A care moment beside the reading holds the window open: the ten
     // seconds wait while the lines listen.
-    extendReading(ms) {
-      if (phase === 'reading') reading.endMs += ms;
-    },
+    extendReading,
+
+    // The reader's SIGNALER — under the reading, muted by design.
+    report,
 
     // A tap on a light beyond the field says so, once. A tap on a ring
     // of the Exquisite Corpse opens it — open, it takes a line; closed,

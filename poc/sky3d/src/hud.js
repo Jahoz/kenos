@@ -57,9 +57,11 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
   const revealTrace = byId('reveal-trace');
   const revealExtra = byId('reveal-extra');
   const revealCare = byId('reveal-care');
+  const revealReport = byId('reveal-report');
   const traceInput = byId('trace-input');
   const lecture = byId('lecture');
   const reception = byId('reception');
+  const receptionCare = byId('reception-care');
   const mirror = byId('mirror');
   const mirrorText = byId('mirror-text');
   const mirrorCount = byId('mirror-count');
@@ -148,6 +150,8 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
   // The care line beside the reading (reveal_sheet.dart): shown when the
   // words carry a theme (care_guard.dart), never quoting them.
   let careOpener = null;
+  // The reader's SIGNALER: the ritual knows which echo is being read.
+  let reportOpener = null;
   let veilFrame = 0;
   function showCare(echo) {
     const carries = careThemes(echo.text).length > 0;
@@ -618,6 +622,10 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
       show(revealReading, true);
       show(revealFate, false);
       show(revealTrace, false);
+      // The reading carries no decision furniture — the text, the
+      // countdown, the quiet doors: the care, and SIGNALER (V3.91).
+      show(revealReport, true);
+      revealReport.onclick = () => reportOpener();
       reveal.classList.remove('is-instant');
       reveal.classList.add('is-open');
     },
@@ -758,6 +766,10 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
       careOpener = callback;
     },
 
+    onRevealReport(callback) {
+      reportOpener = callback;
+    },
+
     setCountdown(seconds) {
       revealCount.textContent = `${seconds}`;
     },
@@ -775,6 +787,7 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
       revealExtra.classList.add('is-fate');
       stopPlayback();
       show(revealCare, false);
+      show(revealReport, false);
       byId('fate-relaunch').onclick = () => onDecide(true);
       byId('fate-rest').onclick = () => onDecide(false);
       byId('fate-leave').onclick = () => onDecide(null);
@@ -826,6 +839,7 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
       show(revealTrace, false);
       show(revealExtra, false);
       show(revealCare, false);
+      show(revealReport, false);
       stopPlayback();
       revealText.className = tone === 'teal' ? 'is-italic is-teal' : 'is-italic';
       revealText.dataset.instant = 'no';
@@ -858,17 +872,24 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
     // ── The signal ───────────────────────────────────────────────────
     // reception_sheet.dart: the title, the tale, the two measures, and
     // two ways out — BRÛLER by the hand, or PLUS TARD (the star keeps
-    // pulsing).
-    openReception({ drift, distance, trace, onBurn, onLater }) {
+    // pulsing). V3.88 — the author's quiet door: a stranger's line can
+    // land on a wound; it stands only when the words carried weight,
+    // never in the face of the trace.
+    openReception({ drift, distance, trace, hasTrace, onBurn, onLater, onCare }) {
       byId('reception-meta').textContent = `DÉRIVÉ PENDANT ${drift} · DISTANCE PARCOURUE ≈ ${distance} A.L.`;
       byId('reception-trace').textContent = trace;
       byId('reception-burn').onclick = onBurn;
       byId('reception-later').onclick = onLater;
+      const carries = hasTrace && careThemes(trace).length > 0;
+      show(receptionCare, carries);
+      receptionCare.onclick = carries ? onCare : null;
       reception.classList.add('is-open');
     },
 
     closeReception() {
       reception.classList.remove('is-open');
+      show(receptionCare, false);
+      receptionCare.onclick = null;
     },
 
     // ── The CARTE DU CIEL ────────────────────────────────────────────

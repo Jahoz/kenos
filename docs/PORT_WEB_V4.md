@@ -63,6 +63,23 @@ supprime), `door-preview`, `trace-guard` (Llama Guard, fail-open),
 être appelées par le client — rien à porter : `consume_constellation`,
 `dissolve_body` (le balai du smoke), `fetch_past_moons`.
 
+**La modération, trois étages — deux au client.** (1) Les gardes de
+l'appareil (`pii_guard.dart`, `care_guard.dart`, V3.88) : pur lexique,
+zéro réseau, préviennent sans jamais bloquer — sur chaque texte en
+clair : la pensée du Miroir, une ligne de poème, la trace. Le soin est
+passif chez qui lit : une ligne sous la lecture si les mots portent un
+thème, une porte dans la feuille du signal si la trace reçue en porte
+un. (2) Le signalement : `report_echo`, `report_constellation` — un
+motif (`INAPPROPRIATE`, `SPAM`, `DANGER`, `OTHER`), jamais un texte, une
+fois par main et par objet. (3) Le Trace Guard (`trace-guard`,
+migration `20260929120000_trace_guard.sql`) : `kenos_trace_guard_notify`
+(pg_net) le déclenche à chaque trace déposée, Llama Guard 4 chez Groq la
+lit, et seuls S3B1, S3B2, S4 brûlent la réception
+(`admin_burn_reception`) ; fail-open ; **le client ne l'appelle jamais
+et n'a rien à en porter** — D4 : le backend ne bouge pas. Le POC joue
+les deux premiers étages en démo (README du POC, « La modération et le
+soin »).
+
 **Jamais de vue, jamais de table** : tout par RPC `SECURITY DEFINER`.
 La vue `echoes_map` n'existe plus (retirée par `0004_sector_culling`).
 
@@ -150,11 +167,11 @@ les mots manquants de chaque ligne.
 | Ciel : lois | `heavens.dart`, `kenos_system.dart`, `parallax_math.dart`, `void_territories.dart`, `deep_field.dart`, `constellation_figure.dart`, `note_phrase.dart` | déjà prouvées (324 valeurs, 0 dérive : lois du ciel, figure des constellations, phrases de notes) ; **le hash devient stable (D6)** | porté, à re-prouver |
 | Ciel : rendu | `system_painter.dart`, `background_painters.dart`, `scar_field_painter.dart`, `accretion_painter.dart` | le ciel V4 du POC : mondes, gouffre, nébuleuse, bloom ; cicatrices et chutes en pixels ; étoiles filantes (9 – 22 s), le foyer vu du pays lointain, le glyphe propre à chaque astre | — |
 | Étoiles et tenue | `mindful_hold_star.dart` | 3000 ms, battement 600 ms, drone 1 → 1,5, relâche à 42 px de l'étoile **courante** (28 sans boîte), ESPACE et Tab, anneau de focus, champ de réception, gel de l'orbite de l'étoile tenue, « TROP LOIN. RAPPROCHE-TOI. » une fois, « CET ÉCHO S'EST DISSOUS AILLEURS. » et sa chute, la cicatrice posée à la lecture | — |
-| Lecture | `reveal_sheet.dart` | clarté 3 500 ms, compte armé à 700 ms, fenêtre 10 s, image voilée, « LANCÉ À X A.L. DE TON ŒIL », fragment sonore lisible (« SIGNAL BROUILLÉ… », « Écouter le fragment »), extrait et ses échecs, « PARTI DE… », « DÉRIVÉ PENDANT… », « DESTRUCTION IMMINENTE », soin passif, signalement (4 motifs, « DÉJÀ ÉTÉ SIGNALÉ »), porte culturelle et « LA PORTE EST FERMÉE. » | — |
-| Destin et trace | `reveal_sheet.dart` | glissé > 90 px ou 650 px/s, phénix (momentum + 1, 20 s, 10 min), trace 140, gardes PII et soin, « trace larguée dans le vide », verdicts 1,7 / 1,4 / 1,6 s, dissolution 900 ms | — |
-| Réception | `reception_controller.dart`, `reception_sheet.dart` | poll 30 s (une arrivée : haptique et pastille), l'étoile scellée pulse et un tap délibéré ouvre, feuille entièrement en français, distance parcourue (km·s, UA), soin offert à l'auteur, BRÛLER, « PLUS TARD — L'ÉTOILE CONTINUERA DE PULSER » | — |
+| Lecture | `reveal_sheet.dart` | clarté 3 500 ms, compte armé à 700 ms, fenêtre 10 s, image voilée, « LANCÉ À X A.L. DE TON ŒIL », fragment sonore lisible (« SIGNAL BROUILLÉ… », « Écouter le fragment »), extrait et ses échecs, « PARTI DE… », « DÉRIVÉ PENDANT… », « DESTRUCTION IMMINENTE », soin passif, signalement (4 motifs, « DÉJÀ ÉTÉ SIGNALÉ »), porte culturelle et « LA PORTE EST FERMÉE. » | soin passif et signalement portés et vérifiés dans le POC (29/12) ; le reste : — |
+| Destin et trace | `reveal_sheet.dart` | glissé > 90 px ou 650 px/s, phénix (momentum + 1, 20 s, 10 min), trace 140, gardes PII et soin, « trace larguée dans le vide », verdicts 1,7 / 1,4 / 1,6 s, dissolution 900 ms | les gardes de la trace portées et vérifiées dans le POC (29/12) ; le reste : — |
+| Réception | `reception_controller.dart`, `reception_sheet.dart` | poll 30 s (une arrivée : haptique et pastille), l'étoile scellée pulse et un tap délibéré ouvre, feuille entièrement en français, distance parcourue (km·s, UA), soin offert à l'auteur, BRÛLER, « PLUS TARD — L'ÉTOILE CONTINUERA DE PULSER » | le soin offert à l'auteur porté et vérifié dans le POC (29/12) ; le reste : — |
 | Miroir | `mirror_screen.dart`, `seal_echo.dart`, `echo_excerpt.dart`, `media_draft_preview.dart` | 280, trois intentions **facultatives** (teal par défaut), image (78, 1600 px, 1 Mio, galerie seule), son (AAC, 20 s, 512 Kio), aperçu du brouillon et réécoute de son fragment, une seule pièce par écho, porte (parse souple) et ses verdicts, rivage (dérive 15), garde PII, garde douce, ESC renonce, retour bloqué pendant le scellement, deux colonnes ≥ 1150 px ; la cadence de 20 s est un refus serveur — le port y ajoute le compte à rebours du POC (§10) | — |
-| Constellations | `constellation_sheets.dart`, `constellation_repository.dart`, `corpse_screen.dart` | semis (« DANS LE VIDE » / « EN SALON »), garde de semis (2 min, 5 ouverts), porte intacte (POSER MA LIGNE / TAILLER UNE NOUVELLE CLÉ), contribution (140, peek, refus `KENOS_*` avant toute frappe), compte à rebours de l'anneau, « GARDER SON SILENCE », chanson (pad, 1 – 8 notes, **le rythme scellé avec la phrase**, REJOUER LA CHANSON), lecture refermée, garder (7), signaler, l'offre ne revient pas à une main qui a donné | porté et vérifié dans le POC (29/12), sauf les salons et le signalement ; la figure et les phrases sont à la sonde de parité (README du POC, « Les constellations ») |
+| Constellations | `constellation_sheets.dart`, `constellation_repository.dart`, `corpse_screen.dart` | semis (« DANS LE VIDE » / « EN SALON »), garde de semis (2 min, 5 ouverts), porte intacte (POSER MA LIGNE / TAILLER UNE NOUVELLE CLÉ), contribution (140, peek, refus `KENOS_*` avant toute frappe), compte à rebours de l'anneau, « GARDER SON SILENCE », chanson (pad, 1 – 8 notes, **le rythme scellé avec la phrase**, REJOUER LA CHANSON), lecture refermée, garder (7), signaler, l'offre ne revient pas à une main qui a donné | porté et vérifié dans le POC (29/12), sauf les salons ; la figure et les phrases sont à la sonde de parité (README du POC, « Les constellations ») |
 | Salons | `salon_claim_screen.dart`, `salon_anchor_store.dart` | **7 états**, ancre ember, fauché (« LE SALON S'EST TU. »), TTL 7 j, retrait de clé, lien de salon montré une fois | — |
 | Partager et copier | `salon_share_sheet.dart`, `braise_forge_sheet.dart` | « PARTAGER LE LIEN » (feuille système), « COPIER », « LIEN COPIÉ. », « J'AI PARTAGÉ » / « J'AI TRANSMIS », barrière non fermable | — |
 | Vestiges | `vestige.dart`, `vestige_library_sheet.dart`, `artifact_memory.dart` | rotation quotidienne (~2/3), récent (< 30 j) toujours à la dérive (« TOUT NOUVEAU »), `fetch_vestiges(p_locale)` puis le bundle, panneau, « LE GARDER DANS MON CIEL », reliquaire (7), bibliothèque (appui long sur CARTE), marque « · LU » / « · GARDÉ » | — |

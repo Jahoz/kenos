@@ -83,6 +83,9 @@
         <span id="reveal-count">10</span>
       </div>
     </div>
+    <!-- The reader's civic gesture, muted by design (reveal_sheet.dart):
+         a duty available, never a suggestion. -->
+    <button type="button" id="reveal-report" class="quiet small is-muted" hidden>Signaler</button>
     <div id="reveal-fate" hidden>
       <div class="sling">
         <button type="button" id="fate-relaunch" class="door">↗ Relancer — un autre la lira</button>
@@ -117,6 +120,9 @@
     <div id="reception-meta"></div>
     <p class="mono-hint">TRACE — LECTURE UNIQUE</p>
     <p id="reception-trace"></p>
+    <!-- The author's quiet door (V3.88): a stranger's line can land on
+         a wound — offered only when the words carried weight. -->
+    <button type="button" id="reception-care" class="quiet small" hidden>Si ces mots pèsent — un soutien existe</button>
     <button type="button" id="reception-burn" class="door">Brûler le signal</button>
     <div class="foot"><span>LE SIGNAL N’EXISTE QU’UNE FOIS — LE BRÛLER, C’EST LE LAISSER PARTIR POUR DE BON.</span></div>
     <button type="button" id="reception-later" class="quiet">Plus tard — l’étoile continuera de pulser</button>
@@ -178,6 +184,7 @@
     <p id="guard-title" class="guard-title"></p>
     <p id="guard-body" class="guard-body"></p>
     <ul id="guard-lines" class="guard-lines"></ul>
+    <div id="guard-options" class="guard-options"></div>
     <div class="sling">
       <button type="button" id="guard-go" class="door"></button>
       <button type="button" id="guard-back" class="quiet"></button>
@@ -260,6 +267,7 @@
     <p id="ring-foot" class="mono-hint is-dim"></p>
     <button type="button" id="ring-keep" class="quiet">Le garder dans mon ciel</button>
     <p id="ring-keep-ack" class="mono-hint is-ember" hidden></p>
+    <button type="button" id="ring-report" class="quiet small is-muted">Signaler ce poème</button>
     <button type="button" id="ring-read-back" class="door ghost">Retourner au vide</button>
   </section>
 

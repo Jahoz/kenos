@@ -12,6 +12,7 @@ import { createInput } from './input.js';
 import { makeDemoAudio, makeDemoImage } from './media.js';
 import { createMirrorSide } from './mirror.js';
 import { createPost } from './post.js';
+import { createReportLedger } from './report.js';
 import { createRitual } from './ritual.js';
 import { awakeningLines, createLedger, hasAwakeningToTell, receptionsSinceLastVisit, signalsLine } from './stats.js';
 import { createSymphony } from './symphony.js';
@@ -222,6 +223,7 @@ const author = createAuthor({
   onLaunched: () => ledger.recordEchoSent(),
   onReception: () => ledger.recordReceptionReceived(),
 });
+const reports = createReportLedger();
 const ritual = createRitual({
   sky,
   hud,
@@ -239,11 +241,17 @@ const ritual = createRitual({
         ritual.closeReception();
       },
       onLater: () => ritual.closeReception(),
+      // The author's quiet door under the trace (reception_sheet.dart).
+      onCare: () => offerReaderCare(),
     }),
   onRead: () => ledger.recordEchoRead(),
   onTrace: () => ledger.recordTraceLeft(),
   // A tap on a ring of the Exquisite Corpse opens it.
   onConstellation: (ring) => corpse.touch(ring),
+  // SIGNALER: the demo ether keeps one report per hand and per echo
+  // (LocalEchoRepository, `_reported`).
+  onReport: (echo) => reports.file(echo.id),
+  guards,
   vibrate,
 });
 const skymap = createSkyMap({ canvas: hud.mapCanvas(), sky, rig, wantsReducedMotion });
@@ -384,20 +392,24 @@ hud.onGate(toggleGate);
 hud.onMirrorSubmit(() => author.submit());
 hud.onMirrorRenounce(() => author.close());
 
-// The reader's care moment (reveal_sheet.dart): one door, REVENIR AU
-// VIDE — and the reading's window waits while the lines listen.
-hud.onRevealCare(async () => {
+// The reader's care moment (care_moment.dart, the reader variant): one
+// door, REVENIR AU VIDE — nothing of theirs is about to drift. Beside
+// the reading, the window waits while the lines listen.
+function offerReaderCare() {
   const openedAt = performance.now();
-  await guards.confirm({
-    title: CARE_MOMENT.readerTitle,
-    body: CARE_MOMENT.readerBody,
-    lines: HELP_LINES,
-    confirmLabel: 'Revenir au vide',
-    takeBackLabel: 'Revenir au vide',
-    single: true,
-  });
-  ritual.extendReading(performance.now() - openedAt);
-});
+  return guards
+    .confirm({
+      title: CARE_MOMENT.readerTitle,
+      body: CARE_MOMENT.readerBody,
+      lines: HELP_LINES,
+      confirmLabel: 'Revenir au vide',
+      takeBackLabel: 'Revenir au vide',
+      single: true,
+    })
+    .then(() => ritual.extendReading(performance.now() - openedAt));
+}
+hud.onRevealCare(offerReaderCare);
+hud.onRevealReport(() => ritual.report());
 
 // The ledger, drawn where it lives: the origin node, always; the impact
 // while it is open. Its one destructive gesture asks first, then returns
@@ -569,6 +581,7 @@ window.__sky3d = {
   symphony,
   corpses,
   corpse,
+  guards,
   post,
   enter,
   setMapVisible,
