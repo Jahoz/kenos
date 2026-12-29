@@ -146,6 +146,13 @@ export interface WaveStep {
   readonly atMs: number;
 }
 
+// Where the hand started the phrase — the composer keeps no clock there.
+export interface WaveOrigin {
+  readonly x: number;
+  readonly y: number;
+  readonly note: number;
+}
+
 // A wave of the Symphonie (src/symphony.js): what the sky paints of the
 // composer's object — its place, its note, its colour, its phrase, the
 // wave it joins. The composer owns the voice and the rest.
@@ -161,7 +168,7 @@ export interface SymphonyWave {
   readonly mine: boolean;
   parent: SymphonyWave | null;
   readonly path: WaveStep[];
-  origin?: WaveStep;
+  origin?: WaveOrigin;
   gone: boolean;
 }
 
@@ -558,6 +565,9 @@ export class Sky {
   readonly dust: DustMote[];
   readonly nearMotes: NearMote[];
   readonly sights: EchoSight[];
+  // The id of the echo each sight paints — the list beneath is the
+  // callers', and they rewrite it in place (see alignSights).
+  private sightIds: string[] = [];
   readonly vestigeSights: ScreenSpot[];
 
   readonly stations: ArtifactStation[];
@@ -626,6 +636,7 @@ export class Sky {
       phase: moteRng.next() * TAU,
     }));
     this.sights = ether.echoes.map(() => newSight());
+    this.sightIds = ether.echoes.map((echo) => echo.id);
     this.vestigeSights = ether.vestiges.map(() => ({ onScreen: false, sx: 0, sy: 0 }));
 
     // Artifacts REST: each line of the poem is a station on the golden
@@ -707,6 +718,28 @@ export class Sky {
   addEcho(echo: Echo): void {
     this.ether.echoes.push(echo);
     this.sights.push(newSight());
+    this.sightIds.push(echo.id);
+  }
+
+  // The ether's list is the callers': the sync lands skies in place
+  // (ether/sync.ts), a reading forgets one, the author adds one. The
+  // sights follow it by id, never by rank — a sight is one frame's cache
+  // of one star, so it moves with its echo and a newcomer gets a blank.
+  private alignSights(): void {
+    const echoes = this.ether.echoes;
+    let same = this.sights.length === echoes.length && this.sightIds.length === echoes.length;
+    for (let index = 0; same && index < echoes.length; index += 1) {
+      if (this.sightIds[index] !== echoes[index]?.id) same = false;
+    }
+    if (same) return;
+    const kept = new Map<string, EchoSight>();
+    this.sightIds.forEach((id, index) => {
+      const sight = this.sights[index];
+      if (sight !== undefined) kept.set(id, sight);
+    });
+    const next = echoes.map((echo) => kept.get(echo.id) ?? newSight());
+    this.sights.splice(0, this.sights.length, ...next);
+    this.sightIds = echoes.map((echo) => echo.id);
   }
 
   signal(id: string): void {
@@ -760,6 +793,7 @@ export class Sky {
   // target barely grows — 1.35 keeps the comfort, loses the plague.
   // `reach` comes back with the light: the reticle frames it there.
   pick(screenX: number, screenY: number, touchScale: number): SkyPick | null {
+    this.alignSights();
     let best: SkyPick | null = null;
     this.sights.forEach((sight, index) => {
       if (!sight.alive || !sight.onScreen) return;
@@ -810,6 +844,7 @@ export class Sky {
 
   update(nowMs: number, wallMs: number, view: SkyView): void {
     const { camera, rig } = view;
+    this.alignSights();
     this.glow.begin();
     this.solid.begin();
     this.backdrop.cloud.begin();

@@ -49,6 +49,8 @@ export interface AubeOptions {
   readonly lines: readonly string[];
   readonly signal: string;
   readonly pactPending: boolean;
+  // The step through (awakening_sas.dart, _enter): the page's hand feels it.
+  readonly onEnter?: (() => void) | undefined;
 }
 
 // The seal's state the page reports back between the page and the cadence.
@@ -125,16 +127,16 @@ export interface ReceptionOptions {
 }
 
 // A note on the Symphonie's desk (symphony.ts): an answer glyph, or a
-// played note — height for pitch, hue for timbre.
-export type DeskNote =
-  | { readonly answer: true }
-  | {
-      readonly answer?: undefined;
-      readonly mine?: boolean | undefined;
-      readonly rest?: boolean | undefined;
-      readonly hue: string;
-      readonly note: number;
-    };
+// played note — height for pitch, hue for timbre. The composer owns the
+// entries; the page draws what each carries.
+export interface DeskNote {
+  readonly note?: number | undefined;
+  readonly timbre?: number | undefined;
+  readonly mine?: boolean | undefined;
+  readonly rest?: boolean | undefined;
+  readonly answer?: boolean | undefined;
+  readonly hue?: string | undefined;
+}
 
 // A body's screen sight (sky.ts), as the labels read it.
 export interface LabelSight {
@@ -535,8 +537,8 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
             glyph.className = 'desk-note is-answer';
           } else {
             glyph.className = `desk-note${entry.mine ? ' is-mine' : ''}${entry.rest ? ' is-rest' : ''}`;
-            glyph.style.setProperty('--hue', entry.hue);
-            glyph.style.transform = `translateY(-${Math.round((entry.note / 19) * 34)}px)`;
+            glyph.style.setProperty('--hue', entry.hue ?? '');
+            glyph.style.transform = `translateY(-${Math.round(((entry.note ?? 0) / 19) * 34)}px)`;
           }
           return glyph;
         }),
@@ -719,12 +721,13 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     // What happened during the absence, told once at the threshold; and,
     // for a traveller who never signed it, the pact — a barrier that
     // only the button crosses. Resolves when the traveller enters.
-    showAube({ lines, signal, pactPending }: AubeOptions): Promise<void> {
+    showAube({ lines, signal, pactPending, onEnter }: AubeOptions): Promise<void> {
       return new Promise<void>((resolve) => {
         let open = true;
         const close = (): void => {
           if (!open) return;
           open = false;
+          onEnter?.();
           aube.hidden = true;
           aube.onpointerdown = null;
           aubeEnter.onclick = null;

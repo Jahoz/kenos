@@ -5,8 +5,9 @@
 // `.env.local` never committed): a publishable key is public by design,
 // and nothing else ever reaches the client.
 
+import type { DemoEther as DemoSky } from './demo';
+import type { DemoEther, DemoSkyOptions } from './demo-service';
 import type { EtherRepository } from './repository';
-import type { DemoSkyOptions } from './demo-service';
 
 export interface EtherEnv {
   readonly url: string;
@@ -19,7 +20,10 @@ export type EtherEnvironment = {
 };
 
 export type BootedEther =
-  | { readonly mode: 'demo'; readonly repository: EtherRepository }
+  // The demo: its sky is seeded whole — the confidences sealed, the
+  // shards and the poems at rest.
+  | { readonly mode: 'demo'; readonly repository: DemoEther; readonly sky: DemoSky }
+  // The production ether: the sky arrives through the sync.
   | { readonly mode: 'live'; readonly repository: EtherRepository };
 
 /** The two values, when both are present — else null: the demo's turn. */
@@ -42,5 +46,6 @@ export async function bootEther(env: EtherEnv | null, demo: DemoSkyOptions = {})
     return { mode: 'live', repository: createSupabaseEther(env) };
   }
   const { createDemoEther } = await import('./demo-service');
-  return { mode: 'demo', repository: await createDemoEther(demo) };
+  const opened = await createDemoEther(demo);
+  return { mode: 'demo', repository: opened, sky: opened.sky };
 }

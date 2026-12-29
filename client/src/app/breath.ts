@@ -10,6 +10,7 @@ import { SKY_LAW_STAMP } from '../law/stamp';
 
 // Without a backend the machine says DÉMO; with one, LIAISON.
 export const BOOT_LABEL = 'DÉMO';
+export const LIVE_LABEL = 'LIAISON';
 // A sky with nothing to read: a hand extended, never a tally.
 export const EMPTY_SKY_WORD = 'LE CIEL ATTEND TON ÉCHO';
 // V3.44: below this width the counts fold away — drift, place and the
@@ -31,17 +32,19 @@ export interface HeadlineInput {
   readonly signals: number;
   readonly skyKnown: boolean;
   readonly readable: number;
+  // The mode's label: DÉMO without a backend, LIAISON with one.
+  readonly label?: string;
 }
 
 // The headline, by priority: a signal that waits outranks everything
 // (and the mode's label steps aside); a sky not yet known says the mode
 // alone; an empty sky is spoken to; else the count — always « ÉCHOS »,
 // one or many, as the product pinned it.
-export function headline({ signals, skyKnown, readable }: HeadlineInput): string {
+export function headline({ signals, skyKnown, readable, label = BOOT_LABEL }: HeadlineInput): string {
   if (signals > 0) return signals === 1 ? '1 SIGNAL — KENOS' : `${signals} SIGNAUX — KENOS`;
-  if (!skyKnown) return BOOT_LABEL;
+  if (!skyKnown) return label;
   const sky = readable === 0 ? EMPTY_SKY_WORD : `${readable} ÉCHOS`;
-  return `${sky} — ${BOOT_LABEL}`;
+  return `${sky} — ${label}`;
 }
 
 export interface SilentSegment {

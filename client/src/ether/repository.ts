@@ -53,6 +53,9 @@ export interface Reception {
 }
 
 export interface EtherRepository {
+  // The production ether's anonymous session: silent sign-in, one
+  // attempt at boot, a kept one reused. The demo has none to open.
+  ensureSession(): Promise<void>;
   /** Stellar map metadata — never the text — for a normalized rect, sector-culled (8×8 grid, newest per sector, capped total). */
   fetchStarMapInSector(minX: number, minY: number, maxX: number, maxY: number, maxTotal?: number): Promise<Echo[]>;
   /** Atomic consumption: the content to the winner, null if the echo was just intercepted elsewhere — or if its seal is dead. */

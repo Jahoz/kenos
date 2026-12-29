@@ -147,6 +147,9 @@ export class DemoEther implements EtherRepository {
     });
   }
 
+  // The demo has no session to open: the page is already home.
+  async ensureSession(): Promise<void> {}
+
   async fetchStarMapInSector(minX: number, minY: number, maxX: number, maxY: number, maxTotal = MAX_TOTAL): Promise<Echo[]> {
     await this.wait();
     const visible = this.sky.echoes.filter(

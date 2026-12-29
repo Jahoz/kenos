@@ -461,6 +461,11 @@ export interface CorpseStoreOptions {
   readonly storage: Storage | null;
   readonly occupied?: readonly Vec2[];
   readonly now?: () => number;
+  // The demo's five rings (a closed poem, one half written, a virgin
+  // one planted, a closed song, a song being played). The production
+  // ether brings its own — there, the sky starts bare (docs/PORT_WEB_V4.md,
+  // phase 3).
+  readonly demoSeeds?: boolean | undefined;
 }
 
 export interface CorpseStore {
@@ -543,10 +548,10 @@ function freshRingId(): string {
 // `occupied` are the anchors already taken by what rests (vestiges,
 // artifacts): a ring never stacks on another body. `now` is the wall
 // clock (createdAt counts in real time, not in the sky's).
-export function createCorpseStore({ storage, occupied = [], now = Date.now }: CorpseStoreOptions): CorpseStore {
+export function createCorpseStore({ storage, occupied = [], now = Date.now, demoSeeds = true }: CorpseStoreOptions): CorpseStore {
   const memory: ArtifactMemory | null = storage === null ? null : createArtifactMemory(storage, now);
   const rng = new StableRandom(20260103);
-  const rings: CorpseRing[] = seedDemo(now(), rng, occupied.slice());
+  const rings: CorpseRing[] = demoSeeds ? seedDemo(now(), rng, occupied.slice()) : [];
   const held = new Set<string>();
   // The hands that already flagged, per artifact (LocalConstellationRepository,
   // `_reported`) — parity with the one-report-per-hand PK (V3.51).

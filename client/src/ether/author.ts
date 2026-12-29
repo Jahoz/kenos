@@ -3,6 +3,7 @@ import { CARE_MOMENT, HELP_LINES, PII_WARNING, careThemes, carriesIdentity } fro
 import { THEMES } from '../sky/tokens';
 import { clamp, driftLabel, launchCoords } from '../sky/laws';
 import type { Echo } from './echo';
+import type { KenosPulse } from '../app/haptics';
 import type { Guards } from '../guards/guards';
 import type { Hud } from '../app/hud';
 import type { MirrorSide } from './mirror';
@@ -37,7 +38,8 @@ export interface AuthorAudio {
 }
 
 // The author's wiring: the sky, the HUD, the bells, the Mirror's side,
-// the guards, the ether — and who is told of a launch or a reception.
+// the guards, the ether — the hand's haptics, and who is told of a launch
+// or a reception.
 export interface AuthorOptions {
   readonly sky: AuthorSky;
   readonly hud: Hud;
@@ -47,6 +49,9 @@ export interface AuthorOptions {
   readonly guards?: Guards | undefined;
   readonly onLaunched?: ((echo: Echo) => void) | undefined;
   readonly onReception?: (() => void) | undefined;
+  // The hand's haptic vocabulary (haptics.ts) — the page carries the
+  // device's hand and the rule of calm.
+  readonly pulse?: ((name: KenosPulse) => void) | undefined;
 }
 
 // The signal's two ways out, beside the author's quiet door.
@@ -73,7 +78,7 @@ export interface Author {
   update(): void;
 }
 
-export function createAuthor({ sky, hud, audio, ether, mirrorSide, guards, onLaunched, onReception }: AuthorOptions): Author {
+export function createAuthor({ sky, hud, audio, ether, mirrorSide, guards, onLaunched, onReception, pulse }: AuthorOptions): Author {
   let sealing = false;
   let lastLaunchAtMs = -Infinity;
   let shownCooldown = -1;
@@ -148,6 +153,7 @@ export function createAuthor({ sky, hud, audio, ether, mirrorSide, guards, onLau
       mirrorSide.setSealing(true);
       // The seal's own bell rings during the theatre, without delaying it.
       audio.bell('seal');
+      pulse?.('seal');
       await hud.mirrorScramble(text);
       // map_controller.dart, sendEcho — V3.28: the thought is born where
       // it will drift, its intent body's neighbourhood, against the
@@ -172,6 +178,7 @@ export function createAuthor({ sky, hud, audio, ether, mirrorSide, guards, onLau
         // device remembers it.
         sky.addEcho(echo);
         audio.bell('send');
+        pulse?.('launch');
         lastLaunchAtMs = performance.now();
         shownCooldown = -1;
         await new Promise((resolve) => window.setTimeout(resolve, SEND_LINGER_MS));
@@ -200,7 +207,10 @@ export function createAuthor({ sky, hud, audio, ether, mirrorSide, guards, onLau
 
     // A signal landed: the star sealed on this device pulses ember.
     // Counted when it lands, never when it is seen (reception_controller).
+    // The poll of the ether asks again and again: a signal already kept
+    // is not a new one.
     receive(reception: Reception): void {
+      if (receptions.has(reception.echoId)) return;
       receptions.set(reception.echoId, { driftSeconds: reception.driftSeconds, reply: reception.reply });
       sky.signal(reception.echoId);
       if (onReception !== undefined) onReception();
@@ -232,6 +242,8 @@ export function createAuthor({ sky, hud, audio, ether, mirrorSide, guards, onLau
     burnSignal(echo: Echo): void {
       receptions.delete(echo.id);
       sky.unsignal(echo.id);
+      // BRÛLER: the mourning strike (reception_sheet.dart).
+      pulse?.('burn');
       void ether.burnReception(echo.id).catch(() => {
         // The ether will hear of it at the next poll; the page has let go.
       });
