@@ -17,7 +17,10 @@ export interface EchoMedia {
 
 export interface Echo {
   readonly id: string;
-  readonly text: string;
+  // Sealed on the ether: null until the single read hands it over, and
+  // null again on the author's own copy — even its author never reads
+  // it again. The demo seeds its confidences in clear.
+  readonly text: string | null;
   readonly theme: EchoTheme;
   readonly createdAt: number;
   readonly coordX: number;
