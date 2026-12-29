@@ -192,7 +192,7 @@ recommandation sauf refus.
 | 11 | **`media_kind` n'est plus renvoyé** par la carte ; `Echo.fromJson` lit une colonne absente. | Hors du modèle. |
 | 12 | **Le CSV du registre omet** `vestiges_published`, `braises_passed` ; `salons_open` parsé, jamais affiché. | Corrigé. |
 | 13 | **Voix anglaise partielle** : HUD, souffles, territoires, guide des anneaux, plaques, CARTE, vestiges, réception, « DESTRUCTION IMMINENTE », « SIGNAL BROUILLÉ… » restent en français, même en anglais. | Tout ce qui est voisé passe par la table ; la liste « jamais traduit » reste (loi AGENTS.md). **H** pour la liste exacte. |
-| 14 | **« Réduire les animations » : le produit calme, le POC fige.** V3.73 (`map_screen.dart`, `_onOrbitTick` et le battement) ralentit la dérive — le pas d'orbite de 12 à 48 ms, le battement × 5 — et ne l'arrête jamais : « un ciel figé se lit comme une app cassée » (rapport S25). Le POC, lui, gèle l'horloge du ciel au chargement. | Le port calme, il ne fige pas ; le POC est ramené à la loi (29/12). |
+| 14 | **« Réduire les animations » : le produit calme, le POC fige.** V3.73 (`map_screen.dart`, `_onOrbitTick` et le battement) ralentit la dérive — le pas d'orbite de 12 à 48 ms, le battement × 5 — et ne l'arrête jamais : « un ciel figé se lit comme une app cassée » (rapport S25). Le POC, lui, gèle l'horloge du ciel au chargement. | Le port calme, il ne fige pas ; le POC est ramené à la loi (29/12, vérifié au harnais — 0,20 s de ciel par seconde réelle sous réduction). |
 | 15 | **Le rivage contredit la CSP.** « NOMMER L'ORIGINE » interroge deux tiers directement depuis le navigateur (`origin_whisper.dart` : ipwho.is, puis get.geojs.io en repli) ; la CSP du §5.2 n'admet que `self` et l'origine Supabase. Passer par une Edge ne servirait à rien : le tiers doit voir l'adresse du voyageur pour la nommer. | **H** : (a) `connect-src` admet ces deux hôtes, nommément — recommandé ; (b) le rivage est abandonné. |
 | 16 | **La session anonyme persistée n'est pas une clé de D5.** Le plugin Supabase la garde dans le localStorage ; à la bascule, un voyageur garde une session vivante que le client neuf ne lit pas — il en ouvrirait une seconde. Nom exact de la clé sur le web : à vérifier en phase 1. | D5 la lit (treizième clé) ; à défaut, le client neuf signe la sienne explicitement et l'ancienne meurt avec sa purge. |
 
@@ -342,7 +342,10 @@ et quitte `main`. **Chaque geste de cette phase attend le oui d'Hugo**
 6. **L'iso-features** (audit du 29/12, §3) : la liste est complète à
    date ; elle se referme ligne par ligne, test nommé ou capture datée.
    Trois dérives du même audit attendent un mot : 14 (la réduction
-   calme, jamais ne fige — le POC est ramené à la loi), 15 (le rivage et
+   calme, jamais ne fige — le POC la suit déjà, vérifié le 29/12 : le
+   README du POC, « Les corrections de parité », avec la tenue à 42 px,
+   l'intention facultative et la porte fermée d'une page vide, les deux
+   portes du signal, les filantes de 9 à 22 s), 15 (le rivage et
    la CSP), 16 (la session persistée).
 7. **La couche statistiques** (§10) : trois mots — S3 (le nombre de
    l'Aube), S4 (compter les ondes), S18 (la durée de vie du registre du
