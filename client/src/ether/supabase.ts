@@ -11,14 +11,19 @@
 // The session is anonymous, one attempt at boot, kept by supabase-js
 // under `sb-<reference>-auth-token` — the very key the Flutter plugin
 // wrote: a traveller crossing keeps the same anonymous self (D5).
+//
+// This module is loaded only when the page has an ether to reach: the
+// demo never pays for it.
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { clamp } from '../sky/laws';
-import { THEMES, type EchoTheme } from '../sky/tokens';
+import { THEMES } from '../sky/tokens';
 import type { ReportReason } from '../guards/report';
 import { base64ToBytes, bytesToBase64, randomBytes } from './bytes';
 import type { Echo, EchoMedia } from './echo';
 import { excerptFromRef, excerptRef, type Excerpt } from './excerpt';
+import type { ConsumedEcho, EtherRepository, ReboundInput, Reception, SendEchoInput } from './repository';
+import { MAX_PER_SECTOR, MAX_TOTAL } from './sector-grid';
 import { openBytes, openOrNull, seal, sealBytesWithKey } from './seal';
 import { EtherError, echoFromRow, etherFailure, parseMoment, type ConsumedBundle, type LaunchedRow, type MapSectorRow, type ReceptionRow, type ReboundRow } from './wire';
 
@@ -83,74 +88,6 @@ export interface EtherConfig {
 // service. A door carries a sealed reference, never bytes.
 export const MEDIA_LIMITS = Object.freeze({ image: 1024 * 1024, audio: 512 * 1024 });
 
-/** Result of an atomic interception. Nothing here appears on the map. */
-export interface ConsumedEcho {
-  readonly text: string;
-  readonly media: EchoMedia | null;
-  readonly excerpt: Excerpt | null;
-  // The lineage's rebound count: the reader may re-seal the text as a
-  // phoenix carrying momentum + 1.
-  readonly momentum: number;
-  // The shore the author chose to name (V3.26): the winner alone learns
-  // where the light was born. Null = an unnamed light.
-  readonly origin: string | null;
-}
-
-export interface SendEchoInput {
-  readonly text: string;
-  readonly coordX: number;
-  readonly coordY: number;
-  readonly coordZ: number;
-  readonly theme: EchoTheme;
-  // At most ONE attachment: a media fragment OR a cultural door — the
-  // ether's media slot is single.
-  readonly media: EchoMedia | null;
-  readonly excerpt: Excerpt | null;
-  readonly origin: string;
-}
-
-export interface ReboundInput {
-  readonly sourceId: string;
-  readonly parentMomentum: number;
-  readonly text: string;
-  readonly coordX: number;
-  readonly coordY: number;
-  readonly coordZ: number;
-}
-
-/** The author's signal: one of their echoes was read (reception.dart). */
-export interface Reception {
-  readonly echoId: string;
-  readonly readAt: number;
-  readonly driftSeconds: number;
-  readonly reply: string | null;
-}
-
-export interface EtherRepository {
-  /** Anonymous session: silent sign-in, one attempt; a kept one is reused. */
-  ensureSession(): Promise<void>;
-  /** The map's lights, never the text. Normalized rect, sector-culled server-side. */
-  fetchStarMapInSector(minX: number, minY: number, maxX: number, maxY: number, maxTotal?: number): Promise<Echo[]>;
-  /** Atomic consumption: the content to the winner, null if the echo was intercepted elsewhere or its seal is dead. */
-  consumeEcho(id: string): Promise<ConsumedEcho | null>;
-  /** Seals and launches an echo. Returns the echo — without text: even its author never reads it again. */
-  sendEcho(input: SendEchoInput): Promise<Echo>;
-  /** The Sling-Shot: re-seal the just-read text for ONE new reader, momentum + 1. */
-  reboundEcho(input: ReboundInput): Promise<Echo>;
-  /** The reader's one-line trace. False if a trace was already left. */
-  leaveTrace(echoId: string, text: string): Promise<boolean>;
-  /** One contentless moderation report. */
-  reportEcho(echoId: string, reason: ReportReason): Promise<boolean>;
-  /** The author's unseen receptions. */
-  fetchReceptions(): Promise<Reception[]>;
-  /** Marks a reception as seen — the signal itself burns. */
-  burnReception(echoId: string): Promise<void>;
-}
-
-// sector_grid.dart: the map's budget — 8×8, newest per sector, capped total.
-const MAX_PER_SECTOR = 24;
-const MAX_TOTAL = 400;
-
 // echo_media.dart: playbackAudioMime — web recordings arrive as
 // webm/opus (EBML magic 0x1A45DFA3), native ones as mp4 (ftyp box at
 // offset 4). Anything unrecognized falls back to the wire kind's mp4.
@@ -200,6 +137,7 @@ export class SupabaseEther implements EtherRepository {
     });
   }
 
+  /** Anonymous session: silent sign-in, one attempt; a kept one is reused. */
   async ensureSession(): Promise<void> {
     try {
       const { data } = await this.client.auth.getSession();
