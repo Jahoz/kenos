@@ -1,0 +1,2652 @@
+/* KENOS — Cosmic Zen / Dark Introspection. Tokens mirrored in src/sky/tokens.ts;
+   the registry entry `kenos` is the law. No design is imported. */
+
+:root {
+  --void: #030508;
+  --void-deep: #07090f;
+  --light: #f4f4f6;
+  --cyan: #22d3ee;
+  --teal: #14b8a6;
+  --indigo: #6366f1;
+  --purple: #8b5cf6;
+  --ember: #f59e0b;
+  --rose: #f43f5e;
+  --mono: "Space Mono", ui-monospace, "SF Mono", Menlo, "Courier New", monospace;
+  --serif: "Playfair Display", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--void);
+  overflow: hidden;
+  color: var(--light);
+  font-family: var(--mono);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#sky {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+/* Named bodies: an orientation cue the 2D sky only whispers on hover. */
+#labels {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity 900ms ease;
+}
+
+/* A territory speaks: the names step back for seven seconds. */
+body.is-whispering #labels {
+  opacity: 0.12;
+}
+
+.body-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 14px 0 0 10px;
+  font-size: 9px;
+  letter-spacing: 3px;
+  white-space: nowrap;
+  color: rgba(244, 244, 246, 0.42);
+  transition: opacity 550ms ease;
+}
+
+.body-label.is-off {
+  opacity: 0;
+}
+
+/* The top HUD (map_screen.dart): the headline — the one state that
+   matters, teal when a signal waits —, four pixels, the quiet second
+   line, four, a row of quiet doors. Mono, wide-tracked, left-aligned;
+   the void dominates, the numbers breathe. */
+#hud {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: calc(100vw - 220px);
+  padding: 10px 16px 0 20px;
+  pointer-events: none;
+}
+
+#headline {
+  font-size: 9px;
+  letter-spacing: 3px;
+  line-height: 1.9;
+  color: rgba(34, 211, 238, 0.55);
+  transition: color 550ms ease;
+}
+
+#headline.is-signal {
+  color: var(--teal);
+}
+
+#silence {
+  font-size: 8px;
+  letter-spacing: 3px;
+  line-height: 1.9;
+  color: rgba(244, 244, 246, 0.28);
+}
+
+#hud-doors {
+  display: flex;
+  flex-wrap: wrap;
+  pointer-events: auto;
+}
+
+#hud-doors button {
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgba(244, 244, 246, 0.55);
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: color 550ms ease, background 550ms ease;
+}
+
+/* The row's first label stands where the lines above it begin. */
+#hud-doors button:first-child {
+  margin-left: -8px;
+}
+
+#hud-doors button:hover,
+#hud-doors button.is-active {
+  color: rgba(244, 244, 246, 0.92);
+  background: rgba(244, 244, 246, 0.08);
+}
+
+/* V3.44 — on tablets and desktops the HUD's doors gain a breath of
+   size; phones keep the tuned compact line. */
+@media (min-width: 700px) {
+  #hud-doors button {
+    font-size: 11px;
+  }
+}
+
+/* The keyboard's hand: a stop the size of its light, never in the
+   pointer's way; the ring — teal, a hair — shows only to the focus the
+   keyboard brings (mindful_hold_star.dart). */
+#star-keys {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.star-key {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.star-key:focus {
+  outline: none;
+}
+
+.star-key:focus-visible {
+  outline: 1px solid rgba(20, 184, 166, 0.55);
+  outline-offset: 0;
+}
+
+/* The stances are the 3D sky's own pair (the product has none): a
+   quiet rail at the eye's right. */
+#stances {
+  position: fixed;
+  top: 10px;
+  right: 16px;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+#stances button {
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 9px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgba(244, 244, 246, 0.5);
+  background: rgba(7, 9, 15, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 999px;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: color 550ms ease, border-color 550ms ease;
+}
+
+#stances button:hover,
+#stances button.is-active {
+  color: rgba(34, 211, 238, 0.9);
+  border-color: rgba(20, 184, 166, 0.35);
+}
+
+#stances button:focus-visible,
+#hud-doors button:focus-visible,
+#pebble:focus-visible,
+.write-door:focus-visible,
+.door:focus-visible {
+  outline: 1px solid rgba(34, 211, 238, 0.8);
+  outline-offset: 2px;
+}
+
+/* The fold (map_screen.dart, V3.70): under the survey zoom the two
+   doors of writing kneel into one pebble; past it, or once pinned,
+   they stand. The pebble is a window — the sky prints through; the
+   doors are surfaces — no star prints through the words. */
+#fold {
+  position: fixed;
+  right: 0;
+  bottom: 52px;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  transition: opacity 900ms ease;
+}
+
+#pebble {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  font: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* V3.94 — the pebble says its name, a breath above the ring. */
+.pebble-name {
+  font-size: 10px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: rgba(244, 244, 246, 0.55);
+  transition: color 180ms ease;
+}
+
+.pebble-ring {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 46px;
+  height: 46px;
+  background: rgba(7, 9, 15, 0.55);
+  border: 1px solid rgba(34, 211, 238, 0.3);
+  border-radius: 50%;
+  box-shadow: 0 0 14px 1px rgba(34, 211, 238, 0.06);
+  transition: border-color 180ms ease, box-shadow 180ms ease, opacity 120ms ease;
+}
+
+.pebble-dot {
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 50%;
+  background: rgba(244, 244, 246, 0.85);
+  transition: opacity 120ms ease;
+}
+
+#pebble:hover .pebble-name {
+  color: rgba(244, 244, 246, 0.75);
+}
+
+#pebble:hover .pebble-ring {
+  border-color: rgba(34, 211, 238, 0.55);
+  box-shadow: 0 0 14px 1px rgba(34, 211, 238, 0.16);
+}
+
+#pebble:active .pebble-ring,
+#pebble:active .pebble-dot {
+  opacity: 0.72;
+}
+
+#write-doors {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.write-door {
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 14px 26px;
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgba(244, 244, 246, 0.82);
+  /* pureLight at 0.05 over the void black: opaque, a surface. */
+  background: #13151b;
+  border: 1px solid rgba(244, 244, 246, 0.38);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: border-color 180ms ease, background 180ms ease, opacity 120ms ease;
+}
+
+.write-door:hover {
+  background: #1f2126;
+  border-color: rgba(244, 244, 246, 0.68);
+}
+
+/* The first door: the teal-lit one — the hierarchy rides light, never
+   noise. The breath: light, never geometry — the text holds still. */
+.write-door.is-first {
+  min-height: 46px;
+  font-size: 10.5px;
+  letter-spacing: 4px;
+  color: rgba(244, 244, 246, 0.95);
+  background: #081b1e;
+  border: 1.2px solid rgba(20, 184, 166, 0.85);
+  animation: gate-breath 4s ease-in-out infinite alternate;
+}
+
+.write-door.is-first:hover {
+  background: #09292a;
+  border-color: var(--teal);
+}
+
+.write-door:active {
+  opacity: 0.72;
+}
+
+@keyframes gate-breath {
+  from {
+    box-shadow: 0 0 18px 1px rgba(20, 184, 166, 0.1);
+  }
+
+  to {
+    box-shadow: 0 0 18px 1px rgba(20, 184, 166, 0.22);
+  }
+}
+
+#fold.is-folded #write-doors {
+  display: none;
+}
+
+#fold:not(.is-folded) #pebble {
+  display: none;
+}
+
+/* A soft arrival for whichever side wakes — the leaving side leaves
+   now (320 ms, ease-out cubic). */
+#pebble,
+#write-doors {
+  animation: fold-arrive 320ms cubic-bezier(0.215, 0.61, 0.355, 1) both;
+}
+
+@keyframes fold-arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* V3.43 — wide windows: the two doors stand side by side; phones keep
+   the stack, where the thumb lives. */
+@media (min-width: 560px) {
+  #write-doors {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 14px;
+  }
+}
+
+/* Reduced (platformDisablesAnimations): the first door holds a calm
+   half-glow, whichever side wakes arrives at once. */
+@media (prefers-reduced-motion: reduce) {
+  .write-door.is-first {
+    animation: none;
+    box-shadow: 0 0 18px 1px rgba(20, 184, 166, 0.16);
+  }
+
+  #pebble,
+  #write-doors {
+    animation: none;
+  }
+}
+
+body.is-reduced .write-door.is-first {
+  animation: none;
+  box-shadow: 0 0 18px 1px rgba(20, 184, 166, 0.16);
+}
+
+body.is-reduced #pebble,
+body.is-reduced #write-doors {
+  animation: none;
+}
+
+#hint {
+  position: fixed;
+  right: 0;
+  bottom: 18px;
+  left: 0;
+  z-index: 3;
+  margin: 0;
+  padding: 0 16px;
+  font-size: 9px;
+  letter-spacing: 3px;
+  line-height: 1.9;
+  text-align: center;
+  color: rgba(244, 244, 246, 0.32);
+  pointer-events: none;
+  transition: opacity 900ms ease;
+}
+
+#hint.is-off {
+  opacity: 0;
+}
+
+/* While the Seuil stands or the Aube speaks, the sky's furniture waits
+   in the dark — it comes in with the traveller (hud.js). */
+#hud,
+#stances,
+#fold,
+#origin {
+  transition: opacity 900ms ease;
+}
+
+body.is-seuil #hud,
+body.is-seuil #stances,
+body.is-seuil #fold,
+body.is-seuil #origin,
+body.is-seuil #hint,
+body.is-aube #hud,
+body.is-aube #stances,
+body.is-aube #fold,
+body.is-aube #origin,
+body.is-aube #hint,
+body.is-map #hint,
+body.is-mirror #hint {
+  opacity: 0;
+}
+
+/* The doors of writing step back whenever a sheet, a desk or a map
+   takes the foot of the sky (main.js decides). */
+#fold.is-away {
+  opacity: 0;
+}
+
+#fold.is-away #pebble,
+#fold.is-away #write-doors {
+  pointer-events: none;
+}
+
+/* The Symphonie: the desk at the foot of the sky — the last notes as
+   glyphs, so the conversation reads without ears. */
+#symphony {
+  position: fixed;
+  right: 0;
+  bottom: 20px;
+  left: 0;
+  z-index: 3;
+  box-sizing: border-box;
+  width: min(560px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 12px 16px 10px;
+  background: rgba(7, 9, 15, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  pointer-events: none;
+}
+
+body.is-symphony #hint {
+  opacity: 0;
+}
+
+/* The head reads on two lines — the count, then where the nearest
+   wave stands — so neither is ever cut. */
+.symphony-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 12px;
+  align-items: baseline;
+}
+
+.symphony-head .kicker {
+  white-space: nowrap;
+}
+
+#symphony-status {
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  text-align: right;
+  white-space: nowrap;
+  color: rgba(244, 244, 246, 0.6);
+}
+
+#symphony-bearing {
+  grid-column: 1 / -1;
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  text-align: right;
+  white-space: nowrap;
+  color: rgba(244, 244, 246, 0.38);
+}
+
+#symphony-desk {
+  display: flex;
+  gap: 4px;
+  align-items: flex-end;
+  height: 44px;
+  margin: 8px 0 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.desk-note {
+  flex: 1 1 0;
+  max-width: 14px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--hue, var(--cyan));
+  opacity: 0.55;
+}
+
+.desk-note.is-mine {
+  opacity: 1;
+  box-shadow: 0 0 6px var(--hue, var(--cyan));
+}
+
+.desk-note.is-rest {
+  opacity: 0.7;
+}
+
+/* The ether's chord: a bar across the register. */
+.desk-note.is-answer {
+  flex: 3 1 0;
+  height: 3px;
+  margin-bottom: 18px;
+  border-radius: 2px;
+  background: rgba(244, 244, 246, 0.85);
+  box-shadow: 0 0 10px rgba(20, 184, 166, 0.8);
+  opacity: 1;
+}
+
+#symphony .mono-hint {
+  margin: 0;
+  font-size: 8px;
+  letter-spacing: 2.4px;
+  line-height: 1.8;
+}
+
+/* One hint per input: the wheel and the shift-drag belong to a mouse. */
+@media (pointer: coarse) {
+  .desktop-only {
+    display: none;
+  }
+}
+
+@media (pointer: fine) {
+  .touch-only {
+    display: none;
+  }
+}
+
+/* The CARTE DU CIEL: the system at a glance, the eye and its field. */
+#skymap {
+  position: fixed;
+  bottom: 108px;
+  left: 20px;
+  z-index: 3;
+  width: 220px;
+  height: 220px;
+  background: rgba(7, 9, 15, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 50%;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* The legend stands at the map's foot, on its right — the corner below
+   stays the origin node's. */
+#skymap-legend {
+  position: fixed;
+  bottom: 116px;
+  left: 256px;
+  z-index: 3;
+  width: 320px;
+  margin: 0;
+  font-size: 8px;
+  letter-spacing: 2px;
+  line-height: 1.9;
+  color: rgba(244, 244, 246, 0.4);
+  pointer-events: none;
+}
+
+/* The Mindful Hold's charge ring. */
+#hold-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms linear;
+}
+
+#hold-ring.is-on {
+  opacity: 1;
+}
+
+#hold-ring circle {
+  fill: none;
+  stroke-width: 1.5;
+}
+
+#hold-ring .track {
+  stroke: rgba(255, 255, 255, 0.08);
+}
+
+#hold-arc {
+  stroke: var(--cyan);
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 50% 50%;
+}
+
+#machine-whisper {
+  position: fixed;
+  right: 0;
+  top: 22%;
+  left: 0;
+  z-index: 3;
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: 4px;
+  text-align: center;
+  color: rgba(34, 211, 238, 0.75);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 550ms ease;
+}
+
+#machine-whisper.is-on {
+  opacity: 1;
+}
+
+#territory-whisper {
+  position: fixed;
+  top: 34%;
+  left: 50%;
+  z-index: 3;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  transition: opacity 900ms ease;
+}
+
+#territory-whisper.is-on {
+  opacity: 1;
+}
+
+#territory-whisper .title {
+  font-size: 10px;
+  letter-spacing: 5px;
+  color: rgba(244, 244, 246, 0.7);
+}
+
+#territory-whisper .line {
+  margin-top: 10px;
+  font-family: var(--serif);
+  font-size: 17px;
+  font-style: italic;
+  color: rgba(244, 244, 246, 0.6);
+}
+
+/* ── Sheets: glassmorphism, the product's own surfaces ─────────────── */
+.sheet {
+  position: fixed;
+  bottom: 6vh;
+  left: 50%;
+  z-index: 5;
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 32px));
+  padding: 26px 30px 22px;
+  background: rgba(7, 9, 15, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 18px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(-50%, 16px);
+  transition: opacity 550ms ease, transform 550ms ease, visibility 0s linear 550ms;
+}
+
+.sheet.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+  transition: opacity 550ms ease, transform 550ms ease, visibility 0s;
+}
+
+.sheet.is-instant {
+  transition: none;
+}
+
+.sheet .foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sheet .foot span {
+  font-size: 9px;
+  letter-spacing: 3px;
+  line-height: 1.8;
+  color: rgba(244, 244, 246, 0.35);
+}
+
+.mono-hint {
+  margin: 10px 0 0;
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  line-height: 1.9;
+  color: rgba(244, 244, 246, 0.45);
+  text-wrap: balance;
+}
+
+.serif-sub {
+  font-family: var(--serif);
+  font-size: 15px;
+  font-style: italic;
+  color: rgba(244, 244, 246, 0.55);
+}
+
+.kicker {
+  font-size: 10px;
+  letter-spacing: 5px;
+  color: rgba(244, 244, 246, 0.7);
+}
+
+.door {
+  padding: 12px 22px;
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: rgba(20, 184, 166, 0.95);
+  background: rgba(20, 184, 166, 0.08);
+  border: 1px solid rgba(20, 184, 166, 0.4);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 550ms ease, opacity 550ms ease;
+}
+
+.door:hover {
+  background: rgba(20, 184, 166, 0.16);
+}
+
+.door:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.door.ghost {
+  color: rgba(244, 244, 246, 0.55);
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.door.small {
+  padding: 6px 12px;
+  font-size: 9px;
+}
+
+.doors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.doors .door {
+  flex: 1 1 auto;
+}
+
+/* The quiet hands: a text, barely a button — REPOSER, REPARTIR SANS RIEN. */
+.quiet {
+  display: block;
+  margin: 12px auto 0;
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  color: rgba(244, 244, 246, 0.6);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transition: color 550ms ease;
+}
+
+.quiet:hover {
+  color: rgba(244, 244, 246, 0.92);
+}
+
+.quiet:focus-visible {
+  outline: 1px solid rgba(20, 184, 166, 0.6);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.quiet.small {
+  font-size: 9px;
+}
+
+/* A finger needs more door than an eye: on touch, the quiet hands grow
+   in height and keep their ink. Their lines break on two feet. */
+@media (pointer: coarse) {
+  .quiet {
+    padding-top: 13px;
+    padding-bottom: 13px;
+  }
+}
+
+#reception-care,
+#reception-later {
+  text-wrap: balance;
+}
+
+/* The fate's rail (reveal_sheet.dart, _SlingRail): the phoenix outlined,
+   the rest as a line of text under it. */
+.sling {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.sling .door {
+  min-width: min(320px, 100%);
+}
+
+#reveal-trace .door {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+}
+
+#reveal-text.is-teal {
+  color: rgba(20, 184, 166, 0.92);
+}
+
+/* The reveal: reading, fate, trace. */
+#reveal-meta {
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  line-height: 1.8;
+  color: rgba(244, 244, 246, 0.5);
+}
+
+#reveal-text {
+  margin: 16px 0 14px;
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: normal;
+  line-height: 1.5;
+  color: var(--light);
+}
+
+#reveal-text.is-italic {
+  font-size: 18px;
+  font-style: italic;
+  color: rgba(244, 244, 246, 0.75);
+}
+
+#reveal-count {
+  font-size: 13px;
+  color: rgba(34, 211, 238, 0.85);
+}
+
+#reveal-fate {
+  margin-top: 6px;
+}
+
+#trace-input,
+#mirror-text {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 12px;
+  padding: 12px 14px;
+  color: var(--light);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+  transition: border-color 550ms ease;
+}
+
+#trace-input {
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+}
+
+#trace-input::placeholder,
+#mirror-text::placeholder {
+  color: rgba(244, 244, 246, 0.3);
+}
+
+#trace-input:focus,
+#mirror-text:focus {
+  border-color: rgba(20, 184, 166, 0.35);
+}
+
+/* What never burns. */
+#lecture {
+  cursor: pointer;
+}
+
+#lecture-kind {
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: rgba(99, 102, 241, 0.85);
+}
+
+#lecture-text {
+  margin: 16px 0 14px;
+  font-family: var(--serif);
+  font-size: 19px;
+  line-height: 1.6;
+  white-space: pre-line;
+  color: var(--light);
+}
+
+#lecture-source {
+  color: rgba(244, 244, 246, 0.5) !important;
+}
+
+/* The plaque of a world (celestial_plaque.dart): centred, 460 at the
+   most — a nature, a name, two lines, the orbit's sentence. */
+#plaque {
+  width: min(460px, calc(100vw - 32px));
+  text-align: center;
+}
+
+#plaque-kind {
+  font-size: 8.5px;
+  letter-spacing: 3px;
+  color: rgba(34, 211, 238, 0.6);
+}
+
+#plaque-name {
+  margin: 10px 0 0;
+  font-family: var(--serif);
+  font-size: 34px;
+  font-weight: 400;
+  letter-spacing: 2px;
+  color: rgba(244, 244, 246, 0.95);
+}
+
+#plaque-poem {
+  margin: 18px 0 0;
+  font-family: var(--serif);
+  font-size: 16.5px;
+  font-style: italic;
+  line-height: 1.75;
+  white-space: pre-line;
+  color: rgba(244, 244, 246, 0.6);
+}
+
+#plaque-intention {
+  margin-top: 30px;
+  font-size: 9px;
+  letter-spacing: 3px;
+}
+
+#plaque-orbit-text {
+  margin: 8px 0 0;
+  font-size: 9.5px;
+  letter-spacing: 1px;
+  line-height: 1.9;
+  white-space: pre-line;
+  color: rgba(244, 244, 246, 0.5);
+}
+
+#plaque-idle {
+  margin-top: 30px;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: rgba(244, 244, 246, 0.4);
+}
+
+#plaque .sling {
+  margin-top: 30px;
+}
+
+#plaque-travel {
+  min-width: 220px;
+}
+
+/* The signal: two doors of its own (BRÛLER, PLUS TARD) — the sheet
+   itself is not one. */
+#reception .foot {
+  margin-top: 6px;
+}
+
+#reception-later {
+  margin-top: 4px;
+}
+
+#reception-tale {
+  margin: 14px 0 14px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+#reception-meta {
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  line-height: 1.8;
+  color: rgba(245, 158, 11, 0.8);
+}
+
+#reception .mono-hint {
+  margin-top: 18px;
+}
+
+#reception-trace {
+  margin: 8px 0 4px;
+  font-family: var(--serif);
+  font-size: 20px;
+  font-style: italic;
+  color: var(--light);
+}
+
+#reception-burn {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+}
+
+/* The Mirror. */
+#mirror {
+  top: 50%;
+  bottom: auto;
+  transform: translate(-50%, calc(-50% + 16px));
+}
+
+#mirror.is-open {
+  transform: translate(-50%, -50%);
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.sheet-head .door {
+  margin-left: auto;
+}
+
+#mirror-text {
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.55;
+  resize: none;
+}
+
+.mirror-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 16px;
+}
+
+.mirror-page {
+  position: relative;
+}
+
+/* The page counts its length in its own corner. */
+#mirror .mirror-page #mirror-text {
+  min-height: 132px;
+  margin-top: 0;
+  padding-bottom: 32px;
+}
+
+.mirror-count {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: rgba(244, 244, 246, 0.35);
+  pointer-events: none;
+}
+
+.mono-label {
+  margin: 0 0 8px;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: rgba(244, 244, 246, 0.45);
+}
+
+/* The three intentions: chips, each label in its own tint
+   (echo_color_theme.dart); teal stands first, chosen by default. */
+#intentions {
+  display: flex;
+  gap: 8px;
+}
+
+#intentions [data-theme="TEAL"] {
+  --intent-hue: #14b8a6;
+}
+
+#intentions [data-theme="INDIGO"] {
+  --intent-hue: #8b5cf6;
+}
+
+#intentions [data-theme="LUMEN"] {
+  --intent-hue: #f4f4f6;
+}
+
+#intentions button {
+  flex: 1 1 0;
+  padding: 10px 12px 9px;
+  text-align: center;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 550ms ease, background 550ms ease;
+}
+
+#intentions button b {
+  font: inherit;
+  font-weight: normal;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: var(--intent-hue);
+  opacity: 0.55;
+  transition: opacity 550ms ease;
+}
+
+#intentions button.is-active {
+  background: color-mix(in srgb, var(--intent-hue) 9%, transparent);
+  border-color: color-mix(in srgb, var(--intent-hue) 55%, transparent);
+}
+
+#intentions button.is-active b {
+  opacity: 1;
+}
+
+.intention-hint {
+  min-height: 1.4em;
+  margin: 8px 0 0;
+  font-family: var(--serif);
+  font-size: 13px;
+  font-style: italic;
+  text-align: center;
+  color: rgba(244, 244, 246, 0.5);
+}
+
+/* What travels with the thought: one thing at most. */
+.mirror-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.attach-line {
+  margin: 0;
+  text-align: center;
+}
+
+.attach-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.chip {
+  padding: 9px 14px 8px;
+  font: inherit;
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: rgba(244, 244, 246, 0.7);
+  background: transparent;
+  border: 1px dashed rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 550ms ease, color 550ms ease, opacity 550ms ease;
+}
+
+.chip:hover:not(:disabled) {
+  border-color: rgba(20, 184, 166, 0.5);
+  color: var(--light);
+}
+
+.chip:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.chip.is-recording {
+  border-style: solid;
+  border-color: rgba(245, 158, 11, 0.6);
+  color: var(--ember);
+}
+
+.attach-preview {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+}
+
+.attach-thumb {
+  position: relative;
+  box-sizing: border-box;
+  width: 56px;
+  height: 56px;
+  background-color: rgba(255, 255, 255, 0.04);
+  background-position: center;
+  background-size: cover;
+  border-radius: 10px;
+}
+
+/* The door, drawn as one: an arch. */
+.attach-thumb.is-door::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  width: 24px;
+  height: 28px;
+  margin-left: -12px;
+  border: 1px solid rgba(20, 184, 166, 0.8);
+  border-radius: 12px 12px 2px 2px;
+}
+
+/* The voice, drawn as one: a comb of bars. */
+.attach-thumb.is-audio::before {
+  content: "";
+  position: absolute;
+  top: 16px;
+  left: 12px;
+  right: 12px;
+  height: 24px;
+  background: repeating-linear-gradient(90deg, rgba(34, 211, 238, 0.75) 0 2px, transparent 2px 6px);
+}
+
+.attach-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.attach-copy b {
+  font-weight: normal;
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  color: rgba(244, 244, 246, 0.8);
+}
+
+.attach-copy span {
+  font-size: 9px;
+  letter-spacing: 2px;
+  line-height: 1.6;
+  color: rgba(244, 244, 246, 0.45);
+  overflow-wrap: anywhere;
+}
+
+#attach-note {
+  letter-spacing: 1.5px;
+  color: rgba(20, 184, 166, 0.75);
+}
+
+/* A small teal act — ÉCOUTER, OUVRIR LA PORTE. */
+.attach-act {
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--teal);
+  background: transparent;
+  border: 1px solid rgba(20, 184, 166, 0.35);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 550ms ease, border-color 550ms ease;
+}
+
+.attach-act:hover {
+  background: rgba(20, 184, 166, 0.08);
+  border-color: rgba(20, 184, 166, 0.6);
+}
+
+.attach-remove {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  color: rgba(244, 244, 246, 0.5);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.attach-remove:hover {
+  color: var(--light);
+}
+
+/* The origin line (mirror_screen.dart): a breath of text, teal once named. */
+.origin-line {
+  align-self: center;
+  max-width: 100%;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 9.5px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: rgba(244, 244, 246, 0.5);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: color 550ms ease, opacity 550ms ease;
+}
+
+.origin-line.is-named {
+  color: var(--teal);
+}
+
+.origin-line:disabled {
+  opacity: 0.5;
+}
+
+.mirror-law {
+  margin: 0;
+  text-align: center;
+}
+
+#mirror-seal {
+  display: block;
+  width: 100%;
+}
+
+#mirror-tale {
+  min-height: 1.4em;
+  margin: 12px 0 0;
+  font-size: 11px;
+  letter-spacing: 2.5px;
+  text-align: center;
+  color: rgba(34, 211, 238, 0.75);
+}
+
+/* The Mirror on a wide screen (app_layout.dart: two columns from
+   1150 px): the page alone on the left, the rest on the right. */
+@media (min-width: 1150px) {
+  #mirror {
+    width: min(1020px, calc(100vw - 48px));
+  }
+
+  .mirror-grid {
+    grid-template-areas:
+      "page intent"
+      "page side";
+    grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 46px;
+    row-gap: 22px;
+    align-items: start;
+  }
+
+  .mirror-intent {
+    grid-area: intent;
+  }
+
+  .mirror-page {
+    grid-area: page;
+  }
+
+  .mirror-side {
+    grid-area: side;
+  }
+
+  #mirror .mirror-page #mirror-text {
+    min-height: 380px;
+  }
+}
+
+/* The guards' quiet dialog, and the cultural door's. */
+.sheet.guard {
+  z-index: 7;
+  width: min(460px, calc(100vw - 32px));
+  text-align: center;
+}
+
+.guard-title {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 4px;
+  /* A sentence of a title breaks on its two feet, never short and long. */
+  text-wrap: balance;
+  color: var(--ember);
+}
+
+.guard-body {
+  margin: 16px 0 0;
+  font-family: var(--serif);
+  font-size: 16px;
+  line-height: 1.6;
+  white-space: pre-line;
+  color: var(--light);
+}
+
+.guard-lines {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  line-height: 2;
+  color: rgba(244, 244, 246, 0.7);
+}
+
+.guard-lines:empty {
+  display: none;
+}
+
+.sheet.guard .sling {
+  margin-top: 22px;
+}
+
+/* The reports' question (reveal_sheet.dart, constellation_sheets.dart):
+   the reasons as quiet doors, one under the other, a way back. */
+.guard-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.guard-options:empty {
+  display: none;
+}
+
+/* The civic gesture stays quiet — muted by design: a duty available,
+   never a suggestion. */
+.quiet.small.is-muted {
+  font-size: 8.5px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: rgba(244, 244, 246, 0.4);
+}
+
+.quiet.small.is-muted:hover {
+  color: rgba(244, 244, 246, 0.78);
+}
+
+#ring-report {
+  margin-top: 10px;
+}
+
+#door-input {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 18px;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--light);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+#door-input:focus {
+  border-color: rgba(20, 184, 166, 0.35);
+}
+
+/* ── The Seuil: three rules, one door ──────────────────────────────── */
+#seuil {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(20, 184, 166, 0.06), transparent 55%),
+    rgba(3, 5, 8, 0.94);
+  transition: opacity 550ms ease, visibility 0s linear 550ms;
+}
+
+#seuil.is-crossed {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.seuil-inner {
+  box-sizing: border-box;
+  width: min(560px, 100%);
+  text-align: center;
+}
+
+.seuil-name {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 46px;
+  letter-spacing: 14px;
+  text-indent: 14px;
+  color: var(--light);
+}
+
+.seuil-motto {
+  margin: 6px 0 0;
+  font-family: var(--serif);
+  font-size: 15px;
+  font-style: italic;
+  color: rgba(244, 244, 246, 0.55);
+}
+
+.seuil-rules {
+  margin: 38px 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.seuil-rules li {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  margin-top: 16px;
+  font-family: var(--serif);
+  font-size: 15px;
+  line-height: 1.6;
+  color: rgba(244, 244, 246, 0.8);
+}
+
+.seuil-rules .index {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: rgba(20, 184, 166, 0.7);
+}
+
+.seuil-teach {
+  margin: 0 0 26px;
+  font-size: 9px;
+  letter-spacing: 2px;
+  line-height: 1.8;
+  color: rgba(20, 184, 166, 0.75);
+  text-wrap: balance;
+}
+
+#enter {
+  padding: 14px 28px;
+  color: rgba(34, 211, 238, 0.9);
+  background: rgba(20, 184, 166, 0.06);
+  border-color: rgba(20, 184, 166, 0.45);
+  animation: door-breath 4.5s ease-in-out infinite;
+}
+
+@keyframes door-breath {
+  50% {
+    background: rgba(20, 184, 166, 0.13);
+  }
+}
+
+#seuil.is-instant {
+  transition: none;
+}
+
+/* ── The origin node (origin_node.dart) ──────────────────────────────
+   One's warm ember anchor, bottom-left. The ember's warmth grows with
+   the stardust; up to nine motes ride around it, each on its own slow
+   angle — impact made visible, never a trophy shelf. */
+#origin {
+  --ember: #f59e0b;
+  --warmth: 0.35;
+  position: fixed;
+  left: 20px;
+  bottom: 44px;
+  z-index: 3;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+#origin:focus-visible {
+  outline: 1px solid rgba(245, 158, 11, 0.8);
+  outline-offset: 4px;
+}
+
+#origin .ember {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #f4f4f6 0, var(--ember) 45%, rgba(217, 119, 6, 0) 100%);
+}
+
+#origin .ember::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.55), rgba(245, 158, 11, 0) 70%);
+  opacity: calc(var(--warmth) * 0.7);
+  animation: ember-breath 4s ease-in-out infinite alternate;
+}
+
+@keyframes ember-breath {
+  from {
+    opacity: calc(var(--warmth) * 0.55);
+    transform: scale(0.82);
+  }
+
+  to {
+    opacity: calc(var(--warmth) * 0.95);
+    transform: scale(1.18);
+  }
+}
+
+#origin .motes {
+  position: absolute;
+  inset: 0;
+}
+
+#origin .mote {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px 0 0 -1.5px;
+  border-radius: 50%;
+  background: rgba(245, 158, 11, 0.75);
+  box-shadow: 0 0 4px rgba(245, 158, 11, 0.4);
+  transform: rotate(calc(var(--seed) - 90deg)) translateX(var(--radius));
+  animation: mote-orbit var(--period) linear infinite;
+}
+
+@keyframes mote-orbit {
+  from {
+    transform: rotate(calc(var(--seed) - 90deg)) translateX(var(--radius));
+  }
+
+  to {
+    transform: rotate(calc(var(--seed) + 270deg)) translateX(var(--radius));
+  }
+}
+
+/* A trace waits at home: a small ember bead, top-right. */
+#origin .bead {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ember);
+  border: 1.5px solid var(--void);
+  box-shadow: 0 0 6px rgba(245, 158, 11, 0.5);
+}
+
+/* ── The impact (impact_screen.dart) ───────────────────────────────── */
+#impact {
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+body.is-impact #hint {
+  opacity: 0;
+}
+
+.impact-kicker {
+  margin: 0;
+  font-size: 9px;
+  letter-spacing: 2px;
+  line-height: 1.8;
+  text-align: center;
+  color: rgba(244, 244, 246, 0.5);
+}
+
+.impact-kicker.is-rose {
+  letter-spacing: 4px;
+  color: rgba(244, 63, 94, 0.7);
+}
+
+#impact-observation,
+#impact-confirm {
+  margin-top: 14px;
+  padding: 30px 20px;
+  text-align: center;
+  border: 1px solid rgba(34, 211, 238, 0.3);
+  border-radius: 12px;
+}
+
+#impact-confirm {
+  margin-top: 16px;
+  border-color: rgba(244, 63, 94, 0.3);
+}
+
+.impact-phrase {
+  margin: 10px 0 0;
+  font-family: var(--serif);
+  font-size: 20px;
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--teal);
+  text-wrap: balance;
+}
+
+#impact-confirm .impact-phrase {
+  color: rgba(244, 244, 246, 0.92);
+}
+
+.impact-motto {
+  margin: 8px 0 0;
+  font-family: var(--serif);
+  font-size: 13px;
+  font-style: italic;
+  line-height: 1.6;
+  color: rgba(244, 244, 246, 0.6);
+}
+
+#impact-ledger {
+  margin: 40px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+#impact-ledger li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid;
+  border-radius: 8px;
+}
+
+.impact-label {
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.impact-value {
+  font-family: var(--serif);
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.impact-local {
+  margin: 40px 0 0;
+  font-family: var(--serif);
+  font-size: 14px;
+  font-style: italic;
+  line-height: 1.8;
+  text-align: center;
+  color: rgba(244, 244, 246, 0.5);
+}
+
+#impact-extinguish {
+  color: rgba(245, 158, 11, 0.55);
+}
+
+/* ROSE — the law reserves it for destruction: the one place a traveller
+   meets it on their own body. */
+.door.is-rose {
+  color: var(--rose);
+  background: transparent;
+  border-color: rgba(244, 63, 94, 0.4);
+}
+
+.door.is-rose:hover {
+  background: rgba(244, 63, 94, 0.08);
+}
+
+/* ── L'Aube (awakening_sas.dart) ───────────────────────────────────── */
+#aube {
+  position: fixed;
+  inset: 0;
+  z-index: 11;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at 50% 38%, rgba(245, 158, 11, 0.07), transparent 55%),
+    rgba(3, 5, 8, 0.96);
+}
+
+.aube-inner {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(560px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  text-align: center;
+}
+
+.aube-ember {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 50%;
+  background: radial-gradient(circle, #f4f4f6 0, #f59e0b 45%, rgba(217, 119, 6, 0) 100%);
+  box-shadow: 0 0 30px rgba(245, 158, 11, 0.35);
+  animation: aube-breath 4s ease-in-out infinite alternate;
+}
+
+@keyframes aube-breath {
+  to {
+    box-shadow: 0 0 46px rgba(245, 158, 11, 0.5);
+    transform: scale(1.35);
+  }
+}
+
+.aube-name {
+  margin: 34px 0 0;
+  font-size: 10px;
+  letter-spacing: 6px;
+  color: rgba(245, 158, 11, 0.75);
+}
+
+#aube-lines {
+  margin-top: 30px;
+}
+
+.aube-line {
+  margin: 0 0 18px;
+  min-height: 1.75em;
+  font-family: var(--serif);
+  font-size: 19px;
+  font-style: italic;
+  line-height: 1.75;
+  color: rgba(244, 244, 246, 0.92);
+}
+
+.aube-signal {
+  margin: 6px 0 0;
+  font-size: 9px;
+  letter-spacing: 3px;
+  line-height: 1.8;
+  color: rgba(20, 184, 166, 0.85);
+}
+
+#aube-pact {
+  margin-top: 30px;
+}
+
+.aube-pact-name {
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: 4px;
+  color: rgba(20, 184, 166, 0.9);
+}
+
+/* A pact must be READABLE: the terms speak at the confidences' own
+   size, near-full light. */
+.aube-terms p {
+  margin: 18px 0 0;
+  font-family: var(--serif);
+  font-size: 16.5px;
+  font-style: italic;
+  line-height: 1.75;
+  color: rgba(244, 244, 246, 0.92);
+}
+
+#aube-enter {
+  margin-top: 30px;
+}
+
+.aube-touch {
+  margin: 26px 0 0;
+  font-size: 9px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: rgba(244, 244, 246, 0.35);
+}
+
+/* A held phone: from the foot up — the hint, the stances beside the
+   origin node, the doors of writing above them, and the sheets over
+   all of it. The thumb's law holds on phones (V3.43). */
+@media (max-width: 640px) {
+  #hud {
+    max-width: calc(100vw - 32px);
+  }
+
+  #stances {
+    top: auto;
+    right: 0;
+    bottom: 80px;
+    left: 72px;
+    justify-content: center;
+  }
+
+  #fold {
+    bottom: 160px;
+  }
+
+  /* The desk takes the foot of a phone: the stances step aside, the
+     origin node climbs above the desk. */
+  body.is-symphony #stances {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  #origin {
+    left: 12px;
+    bottom: 80px;
+  }
+
+  body.is-symphony #origin {
+    bottom: 176px;
+  }
+
+  #symphony {
+    bottom: 16px;
+  }
+
+  #skymap {
+    top: 112px;
+    bottom: auto;
+    left: 16px;
+    width: 172px;
+    height: 172px;
+  }
+
+  #skymap-legend {
+    display: none;
+  }
+
+  .sheet {
+    bottom: 152px;
+  }
+
+  /* The impact scrolls inside the room the stances leave it. */
+  #impact {
+    max-height: calc(100vh - 172px);
+  }
+
+  #mirror .sheet-head .serif-sub {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  #mirror {
+    top: auto;
+    bottom: 152px;
+    max-height: calc(100vh - 168px);
+    overflow-y: auto;
+    transform: translate(-50%, 16px);
+  }
+
+  #mirror.is-open {
+    transform: translate(-50%, 0);
+  }
+}
+
+/* What travelled with the thought, read in the reveal sheet
+   (reveal_sheet.dart): the veiled image, the voice fragment, the
+   cultural door — SIGNAL BROUILLÉ until the clarity (3 500 ms). */
+#reveal-extra:not(:empty) {
+  margin-top: 16px;
+}
+
+.reveal-piece {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.reveal-piece + .reveal-piece {
+  margin-top: 16px;
+}
+
+/* SIGNAL BROUILLÉ, then the thing itself. */
+.reveal-piece > .piece-scrambled {
+  display: block;
+  margin: 0;
+}
+
+.reveal-piece > .piece-body {
+  display: none;
+}
+
+#reveal-extra.is-clear .piece-scrambled {
+  display: none;
+}
+
+#reveal-extra.is-clear .piece-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+/* On the ashes of the reading, only the door stays. */
+#reveal-extra.is-fate .reveal-piece:not(.is-door) {
+  display: none;
+}
+
+#reveal-extra.is-instant .veil {
+  --veil: 0;
+}
+
+.piece-play.is-on {
+  background: rgba(20, 184, 166, 0.12);
+  border-color: rgba(20, 184, 166, 0.7);
+}
+
+/* The voyage, told on one line when it can — balanced when it cannot. */
+#reveal-meta {
+  text-wrap: balance;
+}
+
+.piece-scrambled {
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: rgba(244, 244, 246, 0.4);
+}
+
+.piece-label {
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: rgba(244, 244, 246, 0.7);
+}
+
+.piece-tale {
+  font-family: var(--serif);
+  font-size: 14px;
+  font-style: italic;
+  color: rgba(244, 244, 246, 0.6);
+}
+
+.piece-word {
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  color: rgba(34, 211, 238, 0.75);
+}
+
+/* The play, a round teal act. */
+.piece-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0 0 0 3px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--teal);
+  background: transparent;
+  border: 1px solid rgba(20, 184, 166, 0.35);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background 550ms ease, border-color 550ms ease;
+}
+
+.piece-play:hover {
+  background: rgba(20, 184, 166, 0.08);
+  border-color: rgba(20, 184, 166, 0.6);
+}
+
+/* The veiled image: 180 px high, a blur that thins with the clarity,
+   and over it a fixed field of dark dots (reveal_sheet.dart). */
+.veil {
+  --veil: 1;
+  position: relative;
+  display: block;
+  width: min(320px, 100%);
+  height: 180px;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.veil img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.veil-blur {
+  position: absolute;
+  inset: 0;
+  backdrop-filter: blur(calc((0.1 + var(--veil) * 18) * 2px));
+  -webkit-backdrop-filter: blur(calc((0.1 + var(--veil) * 18) * 2px));
+}
+
+.veil-dots {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: var(--veil);
+}
+
+#reveal-care {
+  margin-top: 14px;
+}
+
+body.is-guard #hint {
+  opacity: 0;
+}
+
+/* The platform flag: decorative transitions die, the reading window stays. */
+/* The hand (src/cursor.js): on a fine pointer the page draws its own —
+   a point that never lags under a ring that follows. It frames a light
+   in its hue (dashed when the light is too far), turns teal over a
+   door, opens when the void is pressed, steps aside during the hold.
+   A text field keeps its caret. Without the module the system stays. */
+@media (pointer: fine) {
+  html.has-cursor,
+  html.has-cursor * {
+    cursor: none !important;
+  }
+
+  html.has-cursor textarea,
+  html.has-cursor input {
+    cursor: text !important;
+  }
+}
+
+#cursor {
+  --ring-size: 26px;
+  --ring-hue: rgba(244, 244, 246, 0.42);
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 50;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease;
+}
+
+#cursor.is-on {
+  opacity: 1;
+}
+
+#cursor.is-hold,
+#cursor.is-text {
+  opacity: 0;
+}
+
+.cursor-dot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px 0 0 -1.5px;
+  border-radius: 50%;
+  background: rgba(244, 244, 246, 0.92);
+  will-change: transform;
+}
+
+.cursor-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: var(--ring-size);
+  height: var(--ring-size);
+  margin: calc(var(--ring-size) / -2) 0 0 calc(var(--ring-size) / -2);
+  border: 1px solid var(--ring-hue);
+  border-radius: 50%;
+  transition: width 240ms ease, height 240ms ease, margin 240ms ease, border-color 240ms ease, background-color 200ms ease;
+  will-change: transform;
+}
+
+#cursor.is-far .cursor-ring {
+  border-style: dashed;
+}
+
+#cursor.is-act .cursor-ring {
+  background: rgba(20, 184, 166, 0.14);
+}
+
+#cursor.is-act .cursor-dot {
+  background: var(--teal);
+}
+
+/* ── The Exquisite Corpse (corpse_screen.dart, constellation_sheets.dart) ──
+   Sowing a ring, giving a blind line, reading what closed. The machine
+   speaks in Space Mono, the poem in the serif — centred, like the
+   product's own panels. */
+body.is-corpse #hint {
+  opacity: 0;
+}
+
+.sheet.corpse {
+  width: min(540px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  text-align: center;
+}
+
+.kicker.is-indigo {
+  color: rgba(99, 102, 241, 0.75);
+}
+
+.kicker.is-teal {
+  color: rgba(20, 184, 166, 0.85);
+}
+
+.kicker.is-center,
+.mono-label.is-center {
+  text-align: center;
+}
+
+.mono-hint.is-dim {
+  letter-spacing: 2px;
+  color: rgba(244, 244, 246, 0.3);
+}
+
+.mono-hint.is-teal {
+  letter-spacing: 2px;
+  color: rgba(20, 184, 166, 0.6);
+}
+
+.mono-hint.is-ember {
+  letter-spacing: 1.5px;
+  color: rgba(245, 158, 11, 0.75);
+}
+
+#sow .sheet-head {
+  justify-content: space-between;
+}
+
+#sow .sheet-head .kicker {
+  letter-spacing: 4px;
+  color: rgba(99, 102, 241, 0.6);
+}
+
+.corpse-title {
+  margin: 26px 0 0;
+  font-family: var(--serif);
+  font-size: 26px;
+  font-style: italic;
+  line-height: 1.5;
+  color: rgba(244, 244, 246, 0.92);
+}
+
+.corpse-tale {
+  margin: 16px 0 0;
+  font-family: var(--serif);
+  font-size: 16px;
+  font-style: italic;
+  line-height: 1.9;
+  white-space: pre-line;
+  color: rgba(244, 244, 246, 0.62);
+}
+
+/* WHO the ring waits for: the void, or a salon — outlined, in its colour. */
+.corpse-audience {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 14px;
+  margin-top: 14px;
+}
+
+.audience {
+  --aud: var(--indigo);
+  padding: 10px 16px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--aud) 55%, transparent);
+  background: var(--void);
+  border: 1px solid color-mix(in srgb, var(--aud) 35%, transparent);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color 550ms ease, border-color 550ms ease;
+}
+
+.audience[data-audience="salon"] {
+  --aud: var(--ember);
+}
+
+.audience.is-on {
+  color: color-mix(in srgb, var(--aud) 95%, transparent);
+  border: 1.4px solid color-mix(in srgb, var(--aud) 85%, transparent);
+}
+
+.audience:disabled {
+  border-style: dashed;
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+#sow .mono-hint {
+  margin-top: 22px;
+}
+
+#sow .doors {
+  margin-top: 20px;
+}
+
+/* The contribution: the measure (full for the lines given, hollow for
+   those still owed), the tail of the poem, the hand's own line. */
+#ring-write .kicker {
+  letter-spacing: 4px;
+}
+
+.ring-measure {
+  margin: 14px 0 0;
+  font-size: 10px;
+  letter-spacing: 7px;
+  color: rgba(244, 244, 246, 0.45);
+}
+
+.ring-measure .is-drawn {
+  color: var(--teal);
+}
+
+#ring-measure-line {
+  margin-top: 6px;
+  font-size: 8.5px;
+  letter-spacing: 2px;
+  color: rgba(244, 244, 246, 0.55);
+}
+
+#ring-state {
+  margin-top: 22px;
+}
+
+#ring-countdown {
+  margin-top: 0;
+  margin-bottom: 4px;
+  font-size: 8.5px;
+  letter-spacing: 2.5px;
+  color: rgba(244, 244, 246, 0.38);
+}
+
+#ring-dead-reason {
+  margin: 16px 0 22px;
+  font-size: 17px;
+  line-height: 1.8;
+  color: rgba(244, 244, 246, 0.82);
+}
+
+.ring-previous {
+  margin: 10px 0 0;
+  font-family: var(--serif);
+  font-size: 17px;
+  font-style: italic;
+  line-height: 1.6;
+  color: rgba(244, 244, 246, 0.88);
+}
+
+#ring-live > .mono-label,
+#ring-live > .mono-hint {
+  margin-top: 22px;
+}
+
+#ring-listen {
+  margin-top: 4px;
+}
+
+#ring-line {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 18px 0 4px;
+  padding: 12px 14px;
+  text-align: center;
+  font-family: var(--serif);
+  font-size: 17px;
+  font-style: italic;
+  caret-color: var(--teal);
+  color: var(--light);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+  transition: border-color 550ms ease;
+}
+
+#ring-line::placeholder {
+  font-size: 16px;
+  color: rgba(244, 244, 246, 0.2);
+}
+
+#ring-line:focus {
+  border-bottom-color: rgba(20, 184, 166, 0.35);
+}
+
+#ring-give {
+  margin-top: 20px;
+}
+
+/* The composer's pad: touch the void — the height is the note, the
+   time the finger's own rhythm. The dot lands where the finger fell. */
+.ring-pad {
+  position: relative;
+  box-sizing: border-box;
+  width: 260px;
+  height: 170px;
+  margin: 20px auto 0;
+  overflow: hidden;
+  touch-action: none;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  cursor: crosshair;
+}
+
+#ring-thread {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#ring-thread polyline {
+  fill: none;
+  stroke: rgba(244, 244, 246, 0.18);
+  stroke-width: 0.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pad-dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.pad-empty {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-size: 7.5px;
+  letter-spacing: 2px;
+  line-height: 1.9;
+  color: rgba(244, 244, 246, 0.25);
+  pointer-events: none;
+}
+
+.phrase-acts {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
+/* The closed artifact: the figure above the poem, the lines emerging
+   one after the other, the song travelling phrase by phrase. */
+#ring-figure {
+  display: block;
+  width: 104px;
+  height: 104px;
+  margin: 18px auto 0;
+}
+
+#ring-song-state {
+  margin-top: 18px;
+  letter-spacing: 3px;
+  color: rgba(244, 244, 246, 0.4);
+  transition: color 550ms ease;
+}
+
+#ring-song-state.is-singing {
+  color: rgba(34, 211, 238, 0.85);
+}
+
+#ring-lines {
+  margin-top: 22px;
+}
+
+.ring-line {
+  margin: 0 0 10px;
+  font-family: var(--serif);
+  font-size: 17px;
+  font-style: italic;
+  line-height: 1.9;
+  opacity: 0;
+  transition: opacity 600ms ease;
+}
+
+.ring-line.is-in {
+  opacity: 1;
+}
+
+#ring-foot {
+  margin-top: 16px;
+}
+
+#ring-keep-ack {
+  margin-top: 12px;
+}
+
+#ring-read-back {
+  margin-top: 12px;
+}
+
+/* The guide to the rings: once, over the sky — the Aube's own stage. */
+#guide {
+  position: fixed;
+  inset: 0;
+  z-index: 11;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  cursor: pointer;
+  background:
+    radial-gradient(ellipse at 50% 38%, rgba(99, 102, 241, 0.09), transparent 55%),
+    rgba(3, 5, 8, 0.96);
+}
+
+.aube-name.is-indigo {
+  color: rgba(99, 102, 241, 0.85);
+}
+
+.guide-body {
+  margin: 22px 0 0;
+  font-family: var(--serif);
+  font-size: 16px;
+  font-style: italic;
+  line-height: 1.8;
+  color: rgba(244, 244, 246, 0.7);
+}
+
+#guide-enter {
+  margin-top: 30px;
+}
+
+/* On a narrow phone the counts fold away (V3.44: under 430 px). */
+@media (max-width: 429.98px) {
+  .wide-only {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #cursor,
+  #cursor .cursor-ring,
+  #hud,
+  #fold,
+  #origin,
+  .body-label,
+  #hint,
+  #machine-whisper,
+  #territory-whisper,
+  #reveal,
+  #stances button,
+  #hud-doors button,
+  .write-door,
+  .pebble-name,
+  .pebble-ring,
+  .sheet,
+  #seuil,
+  .door,
+  #intentions button,
+  .audience,
+  .ring-line,
+  #ring-song-state {
+    transition: none;
+  }
+
+  #enter {
+    animation: none;
+  }
+
+  /* The embers hold their breath, the motes their place (origin_node.dart:
+   reduced holds at mid-breath, each mote at its seed). */
+  #origin .ember::after,
+  #origin .mote,
+  .aube-ember {
+    animation: none;
+  }
+
+  #origin .ember::after {
+    opacity: calc(var(--warmth) * 0.7);
+    transform: scale(1);
+  }
+}
