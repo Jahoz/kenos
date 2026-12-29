@@ -14,6 +14,7 @@ import { createMirrorSide } from './mirror.js';
 import { createPost } from './post.js';
 import { createReportLedger } from './report.js';
 import { createRitual } from './ritual.js';
+import { createSealedStore, sealedToEcho } from './sealed.js';
 import { awakeningLines, createLedger, hasAwakeningToTell, receptionsSinceLastVisit, signalsLine } from './stats.js';
 import { createSymphony } from './symphony.js';
 import { TravelRig, BASE_DISTANCE, MAX_ZOOM, MIN_ZOOM, degToRad } from './rig.js';
@@ -83,6 +84,15 @@ function demoScenery() {
   }
 }
 const ether = buildDemoEther(epochMs, 7, demoScenery());
+
+// The traveller's own stars come back at every start (LocalEchoStore):
+// the ether never returns them, in real life as in the demo. The product
+// takes them off the map again at its first sync past two minutes — they
+// stay here, where the hand can find its way back to them.
+const sealed = createSealedStore(window.localStorage);
+for (const echo of sealed.all().map(sealedToEcho)) {
+  if (!ether.echoes.some((live) => live.id === echo.id)) ether.echoes.push(echo);
+}
 const sky = new Sky({ ether, flatCourts: options.flatCourts, renderer, epochMs });
 scene.add(sky.group);
 
@@ -220,7 +230,10 @@ const author = createAuthor({
   skyNowMs,
   mirrorSide,
   guards,
-  onLaunched: () => ledger.recordEchoSent(),
+  onLaunched: (echo) => {
+    ledger.recordEchoSent();
+    sealed.add(echo);
+  },
   onReception: () => ledger.recordReceptionReceived(),
 });
 const reports = createReportLedger();
@@ -231,7 +244,11 @@ const ritual = createRitual({
   rig,
   wantsReducedMotion,
   skyNowMs,
-  onRebound: (rebound) => author.addRebound(rebound),
+  // A phoenix is one's own sealed star too: it is remembered the same.
+  onRebound: (rebound) => {
+    author.addRebound(rebound);
+    sealed.add(rebound);
+  },
   // The signal of a reception: seeing it is not burning it — BRÛLER is,
   // PLUS TARD leaves the star pulsing (reception_sheet.dart).
   onViewSignal: (echo) =>
@@ -423,6 +440,8 @@ hud.onOriginTap(() => hud.openImpact(ledger.stats));
 hud.onImpactClose(() => hud.closeImpact());
 hud.onImpactExtinguish(() => {
   ledger.eraseAll();
+  // The body's own stars go with it.
+  sealed.erase();
   hud.closeImpact();
   window.location.reload();
 });
@@ -581,6 +600,7 @@ window.__sky3d = {
   symphony,
   corpses,
   corpse,
+  sealed,
   guards,
   post,
   enter,

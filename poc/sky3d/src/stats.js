@@ -16,6 +16,8 @@ export const PACT_VERSION = 'pact-1';
 // Corpse keeps on the device — erased with the body.
 const ARTIFACT_MEMORY_KEY = 'kenos.artifact_memory';
 const CORPSE_GUIDE_KEY = 'kenos.corpse_guide';
+// local_echo_store.dart: the traveller's own stars, erased with the body.
+const SEALED_KEY = 'kenos.sealed_echoes';
 
 const DATE_FIELDS = Object.freeze(['lastEchoSentAt', 'lastVisitAt']);
 
@@ -234,7 +236,7 @@ export function createLedger(storage) {
     // artifacts and the guide to the rings. Returns how many keys left,
     // for the one who asked.
     eraseAll() {
-      const keys = [STATS_KEY, PACT_KEY, ONBOARDED_KEY, ARTIFACT_MEMORY_KEY, CORPSE_GUIDE_KEY];
+      const keys = [STATS_KEY, PACT_KEY, ONBOARDED_KEY, ARTIFACT_MEMORY_KEY, CORPSE_GUIDE_KEY, SEALED_KEY];
       const kept = keys.filter((key) => read(key) !== null);
       for (const key of keys) remove(key);
       stats = emptyStats();

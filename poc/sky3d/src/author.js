@@ -132,8 +132,9 @@ export function createAuthor({ sky, hud, audio, skyNowMs, mirrorSide, guards, on
       hud.closeMirror();
       sealing = false;
       hud.machineWhisper('SCELLÉE — MÊME TU NE LA RELIRAS PLUS');
-      // The launch reached the ether: the ledger counts it.
-      if (onLaunched !== undefined) onLaunched();
+      // The launch reached the ether: the ledger counts it, the device
+      // remembers its star.
+      if (onLaunched !== undefined) onLaunched(echo);
     },
 
     // The phoenix: the demo ether seals it as one's own star — and, as
