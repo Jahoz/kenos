@@ -155,3 +155,13 @@ export const ETHER_VOICES: Readonly<Record<EtherCode, string>> = Object.freeze({
   closed: 'CET ANNEAU EST REFERMÉ.',
   alreadyContributed: 'TU AS DÉJÀ DONNÉ TA LIGNE À CET ANNEAU.',
 });
+
+// seal_echo.dart: launchFailureMessage — the Mirror's answer when the
+// ether refuses a thought. The Mirror stays open; nothing is lost.
+export function launchFailureMessage(error: unknown): string {
+  if (error instanceof EtherError && error.code === 'rateLimit') {
+    return 'REVIENS DANS 20 SECONDES.\nFRICTION COMME VERTU.';
+  }
+  if (!(error instanceof EtherError)) return "L'ÉTHER A REFUSÉ L'ÉCHO.";
+  return ETHER_VOICES[error.code];
+}

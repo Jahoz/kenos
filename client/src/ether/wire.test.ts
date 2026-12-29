@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { THEMES } from '../sky/tokens';
-import { ETHER_VOICES, EtherError, echoFromRow, etherFailure, parseMoment, themeFromWire } from './wire';
+import { ETHER_VOICES, EtherError, echoFromRow, etherFailure, launchFailureMessage, parseMoment, themeFromWire } from './wire';
 
 const ROW = {
   id: '11111111-2222-4333-8444-555555555555',
@@ -74,5 +74,11 @@ describe('the ether’s refusals, each with its voice', () => {
     expect(new Set(voices).size).toBe(voices.length);
     expect(ETHER_VOICES.unreachable).toBe("L'ÉTHER EST INJOIGNABLE.");
     for (const voice of voices) expect(voice).toMatch(/[.!…]$/);
+  });
+
+  it('the Mirror’s answer to a refused thought', () => {
+    expect(launchFailureMessage(new EtherError('rateLimit'))).toBe('REVIENS DANS 20 SECONDES.\nFRICTION COMME VERTU.');
+    expect(launchFailureMessage(new EtherError('dailyQuota'))).toBe('LE CIEL A ASSEZ REÇU POUR AUJOURD’HUI.');
+    expect(launchFailureMessage(new TypeError('nope'))).toBe("L'ÉTHER A REFUSÉ L'ÉCHO.");
   });
 });
