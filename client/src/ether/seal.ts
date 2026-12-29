@@ -31,13 +31,21 @@ export async function seal(plaintext: string): Promise<SealedEchoContent> {
 
 /** Seals binary media (or a door's reference) with an existing echo key, under a distinct nonce. */
 export async function sealBytesWithKey(clear: Uint8Array<ArrayBuffer>, keyB64: string): Promise<string> {
-  const nonce = randomBytes(NONCE_LENGTH);
-  const key = await importAesGcmKey(keyB64, ['encrypt']);
-  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, key, clear));
+  return bytesToBase64(await sealBytesWith(base64ToBytes(keyB64), randomBytes(NONCE_LENGTH), clear));
+}
+
+/**
+ * The seal itself, under a key and a nonce the caller holds: what the two
+ * paths above draw at random. The parity proof with the Flutter app feeds
+ * it fixed inputs (seal.probe.test.ts).
+ */
+export async function sealBytesWith(key: Uint8Array<ArrayBuffer>, nonce: Uint8Array<ArrayBuffer>, clear: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>> {
+  const cryptoKey = await importAesGcmKey(bytesToBase64(key), ['encrypt']);
+  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, cryptoKey, clear));
   const blob = new Uint8Array(NONCE_LENGTH + sealed.byteLength);
   blob.set(nonce, 0);
   blob.set(sealed, NONCE_LENGTH);
-  return bytesToBase64(blob);
+  return blob;
 }
 
 /** Opens a sealed payload. Rejects on tampering or corruption (GCM authenticated decryption) — callers decide how to mourn. */
