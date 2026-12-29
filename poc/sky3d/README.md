@@ -125,7 +125,10 @@ Dedans :
 Pas dedans : backend, Ether Seal, le Trace Guard serveur
 (`supabase/functions/trace-guard` : la base le déclenche à chaque trace,
 jamais le client — sans backend, rien ne l'appelle ; voir la
-modération), les salons des constellations (V3.19 :
+modération), le lien de lieu (PARTAGER CE LIEU, `/#/ciel/x/y` : le POC
+n'en lit aucun à l'arrivée, et l'écriture du lien a été refusée deux
+fois par le hook des écritures — non contournée), la télémétrie du HUD
+(TELEM, armée à quatre pointeurs), les salons des constellations (V3.19 :
 un anneau derrière une clé, un lien à partager — la puce « En salon »
 reste grisée), Braise
 (forge, claim — l'extinction du corps, elle, est là), Observatoire et
@@ -427,7 +430,9 @@ feuilles), la figure dans `src/sky.js`.
 - **Un tap, pas une tenue** (`map_screen.dart`, `_onConstellationTap`) :
   ouvert, il prend une ligne ; fermé, il se lit. Une main qui a déjà
   donné n'est plus sollicitée : « TA LIGNE EST DÉJÀ DANS CE CORPS. »
-- **Le semis** (`corpse_screen.dart`) : la porte CONSTELLATION — « Un
+- **Le semis** (`corpse_screen.dart`) : la porte SEMER UNE CONSTELLATION
+  — au pied du ciel, sous FORMULER UN ÉCHO, ou derrière le galet ÉCRIRE
+  (voir le HUD) — : « Un
   poème à l'aveugle », POUR QUI CET ANNEAU, SEMER UN POÈME / SEMER UNE
   CHANSON. La graine tombe à ±0,06 de l'œil, en immobilier serein
   (`resolveResting` : jamais sur le gouffre, une voie, le phare, un autre
@@ -544,6 +549,86 @@ le soin, l'anonymat, le signalement : une seule scène), `src/report.js`
 Une divergence, à trancher : le dialogue du lecteur prend pour titre la
 ligne de sa porte (« SI CES MOTS PÈSENT — UN SOUTIEN EXISTE ») ; le
 produit y répète « AVANT QUE ÇA DÉRIVE ».
+
+## La parité du ciel — quatrième passe (29/12/2026)
+
+Un inventaire lecture seule du Dart a précédé la passe, et il a corrigé
+la liste : **Tab n'existe pas dans le produit** (seule ESPACE est codée,
+`mindful_hold_star.dart`) et **la feuille CARTE DU CIEL ne peint aucune
+constellation** — les anneaux vivent sur la carte principale, comme le
+POC les porte déjà. Cinq commits, un sujet chacun.
+
+**Les scellés au rechargement** (`src/sealed.js`, commit `e914d4c`) —
+`LocalEchoStore`, clé `kenos.sealed_echoes` : ce que l'appareil garde de
+ses lancements, jamais un texte (`id`, coordonnées, profondeur, thème,
+date ISO, nature du média). L'éther ne rend jamais ses échos à leur
+auteur — `fetch_map_sector` les exclut en réel, la démo ne les range pas
+— donc sans cette liste les étoiles du voyageur disparaissaient à chaque
+démarrage. Nouveau en tête, cinquante au plus, les lignes illisibles
+sont jetées ; « Éteindre ce corps » l'efface. **Écart assumé** : le
+produit les retire de la carte à sa première synchro au-delà de deux
+minutes (dérive 3 — en démo aussi) ; ici elles restent.
+
+**Le HUD comme le produit le pose** (commit `89cf44e`, `src/breath.js`) —
+le POC avait inventé son mobilier (un relevé DÉRIVE/ZOOM, un rail de six
+portes à droite, le Miroir parmi elles) ; il suit `map_screen.dart` :
+- en haut à gauche, **la ligne une** — l'état qui compte : `N SIGNAUX —
+  KENOS` quand une réception attend (teal), sinon `N ÉCHOS — DÉMO`, ou
+  `LE CIEL ATTEND TON ÉCHO` sur un ciel vide ; **la ligne deux**, à
+  0,28 — DÉRIVE, territoire, puis `N SCELLÉES`, `N CONSTELLATIONS`,
+  `N VESTIGES` (les non lus : un vestige ouvert est désormais marqué
+  lu), le souffle, le tampon de loi (`V4` — le produit tamponne V3.94 :
+  à trancher) ; les comptes se replient sous 430 px ;
+- **le souffle** (`poem_breath.dart`, `_breathLine`) : un poème de ces
+  mains, refermé et non lu, d'abord ; sinon la lumière chargée la plus
+  proche et sa distance ; sinon la plus proche des deux premiers
+  mondes ; une lumière dans le champ de l'œil le tait. Les heures sont
+  celles d'une horloge (`clockDirection`, 12 en haut, 3 à droite) — à la
+  sonde de parité (336 valeurs, 0 dérive), les demi-mes et le modulo de
+  Dart écrits à la main ;
+- **une rangée de portes** sous les lignes : SON ─ ON / SON ─ OFF,
+  ONDES, IMPACT, CARTE, RECALIBRER (11 px dès 700 px de large) ;
+- **au pied, le pli** (V3.70, V3.94) : sous le zoom de survey + 0,12,
+  les deux portes d'écriture s'agenouillent en un galet qui dit son nom,
+  ÉCRIRE ; son appui les épingle, un pincement de plus de 0,02 défait
+  l'épingle ; passé le pli elles se dressent — SEMER UNE CONSTELLATION
+  sur FORMULER UN ÉCHO, éclairé teal et qui respire (4 s, un halo
+  immobile sous « réduire les animations »), côte à côte dès 560 px.
+  Elles reculent dès qu'une feuille, le Miroir, un anneau, l'impact, la
+  carte, le pupitre ou une question prend le pied du ciel ;
+- **les postures** (Vue oblique / Vue du ciel) restent : elles sont au
+  ciel 3D, pas au produit ; elles perdent la ligne de zoom qu'elles
+  partageaient. Sur téléphone, de bas en haut : le conseil, les postures
+  à côté du nœud d'origine, puis les portes ; les feuilles gardent leur
+  chambre.
+
+**La plaque céleste** (commit `2b8ee66`, `src/plaque.js`) — un appui sur
+un astre (`celestial_plaque.dart`, `celestial_bodies.dart`) : la nature
+(mono 8,5, cyan), le nom (serif 34), deux lignes (italique) — les mots
+du produit pour ses sept cieux, apostrophes droites comprises ; pour
+une ancre, `INTENTION — X` dans sa teinte et « Les échos lancés pour x
+orbitent ici. N écho(s) dérive(nt) autour d'elle en ce moment. » (les
+échos chargés de son intention, jamais les siens), avec VOYAGER VERS —
+ferme, puis porte l'œil ; pour un errant, « RIEN N'ORBITE ICI — PAS
+ENCORE. » et REVENIR AU VIDE. La portée du doigt est celle du produit
+(`_onVoidTap` : ×1,4 et jamais sous 44 px pour un monde, ×2,2 et 40 pour
+un errant ; les errants d'abord). **Loi propre au ciel 3D** : le disque
+d'un monde l'emporte sur ce qui dérive derrière lui — une étoile en
+orbite autour de la Lune ne doit pas faire taire la Lune.
+
+**Le clavier** (commit `ac2b74e`, `src/focus.js`) — ESPACE tient l'étoile
+qui a le focus (`_onFocusKey`), par le chemin du doigt : la charge, les
+battements, le drone. Le produit donne un nœud de focus à chaque étoile
+vivante et laisse l'ordre des arrêts à la traversée de Flutter ; ici les
+vingt-quatre étoiles les plus proches à l'écran — jamais celles de sa
+propre main — sont des arrêts de Tab, grands comme leur lumière, lus de
+haut en bas et de gauche à droite ; un anneau teal marque l'arrêt
+focus ; une étoile hors du champ est refusée une fois par session
+(« TROP LOIR. RAPPROCHE-TOI. »). Rien d'une étoile n'est nommé.
+
+**Le murmure du gouffre** — « LE GOUFFRE S'EST NOURRI. » à chaque chute
+qui nourrit le trou noir tandis qu'il est à plus de 40 px du cadre ; un
+phénix reste silencieux.
 
 ## Lois
 
@@ -1027,6 +1112,41 @@ tenue).
 Non vérifié : « Signaler ce poème » caché sur une relique du
 reliquaire (aucun anneau du ciel de démo n'a encore disparu de l'éther).
 
+### La quatrième passe — vérifiée le 29/12 au soir, même navigateur
+
+- **Les scellés** : un lancement, un rechargement — même id, étoile
+  propre illisible (`text` nul), même place ; 52 lignes rangées à la
+  main, restaurées, les deux malformées jetées ; un 51ᵉ lancement pousse
+  la plus ancienne dehors ; « Éteindre ce corps » retire la clé.
+- **Le HUD**, à 1440×900 : `120 ÉCHOS — DÉMO` puis `DÉRIVE 0.00 A.L. ·
+  LE GOUFFRE · 5 CONSTELLATIONS · 12 VESTIGES · V4` (le souffle se tait,
+  une lumière étant dans le champ) ; la rangée SON ─ ON · ONDES ·
+  IMPACT · CARTE · RECALIBRER ; le galet ÉCRIRE plié à ×1,0 (plancher
+  1,0), déplié par son appui, replié par un pincement de 0,1, dressé
+  passé le pli (×1,3), absent sous le Miroir et revenu à sa fermeture.
+  Les trois formes du souffle et son silence, sur la loi seule ; les
+  cinq formes de la ligne une.
+- **Le HUD**, à 390×844 : les comptes repliés, les lignes et la rangée
+  se replient en deux lignes chacune ; le galet à 619–684, les portes
+  dressées 584–684, le nœud d'origine et les postures en dessous —
+  rien ne chevauche.
+- **La plaque** : un vrai clic sur le disque de la Lune → sa plaque
+  (40 échos orbitent), VOYAGER VERS ferme et voyage (0,5 → 0,236) ; un
+  doigt sur Titan → « RIEN N'ORBITE ICI — PAS ENCORE. » ; un appui dans
+  le vide à portée d'un monde rouvre la plaque ; Échap et REVENIR AU
+  VIDE la ferment ; un appui dans le vide seul n'ouvre rien.
+- **Le clavier** : vingt-quatre arrêts, aucun propre, tous à l'écran ;
+  l'arrêt focus tenu par ESPACE jusqu'à la lecture ; un arrêt hors du
+  champ refusé avec son murmure.
+- **Le gouffre** : le trou noir hors cadre (NDC −1,77 / 2,40), une
+  lecture posée puis une trace passée → « LE GOUFFRE S'EST NOURRI. »,
+  la chute est nourrie.
+- `node --check` sur les trente-sept modules ; `tsc --checkJs` sans
+  erreur ; la parité passe à 336 valeurs, 0 dérive.
+
+Non vérifié : le murmure dans le gesture réel d'un doigt (il a été
+joué au clavier), l'ordre de Tab lu à l'oreille d'un lecteur d'écran.
+
 ## Les quatre questions — protocole de jugement
 
 Ouvrir la preuve en posture oblique, puis `make dev` à côté.
@@ -1114,7 +1234,8 @@ basse (30°) aplatit les lointains et mérite un garde-fou si on continue.
 - `window.__sky3d` expose le compteur de frames, l'œil, le ciel, le son,
   le rituel, la Symphonie, le registre (`ledger`), le dépôt des
   constellations (`corpses`) et ses feuilles (`corpse`), le dialogue des
-  gardes (`guards`) pour le jugement —
+  gardes (`guards`), la mémoire des scellés (`sealed`) pour le jugement —
+  les arrêts du clavier sont `.star-key[data-index]` —
   rien ne quitte la page ; le registre seul reste sur l'appareil
   (`localStorage`, les clés du produit — `kenos.user_stats`,
   `kenos.aube_pact`, `kenos.onboarded`, `kenos.artifact_memory`,
