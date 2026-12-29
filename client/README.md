@@ -1,11 +1,12 @@
 # client/ — le client web V4 de KENOS
 
-> Phase 0 du plan [`docs/PORT_WEB_V4.md`](../docs/PORT_WEB_V4.md) :
-> l'échafaudage. Le ciel (three.js), les feuilles, les dépôts et la
-> couche statistiques arrivent phase par phase ; la preuve de leur loi
-> vit déjà dans la maquette [`poc/sky3d/`](../poc/sky3d/), que ce
-> dossier remplace à la bascule. L'app Flutter (`web/`, `lib/`) reste en
-> prod jusqu'alors.
+> Le client three.js qui remplace l'app Flutter
+> ([`docs/PORT_WEB_V4.md`](../docs/PORT_WEB_V4.md)). Phase 0 (la
+> frontière et l'échafaudage) et phase 1 (le ciel et la boucle, sur
+> l'éther réel) sont posées ; la bascule n'arrive qu'en phase 5 — l'app
+> Flutter (`web/`, `lib/`) reste en prod jusqu'alors. La maquette
+> [`poc/sky3d/`](../poc/sky3d/) reste la preuve de la loi ; ce dossier
+> en est le port TypeScript, ligne pour ligne.
 
 ## Ce qui est posé
 
@@ -13,19 +14,48 @@
   : le produit est un canvas et des feuilles DOM. TypeScript 6.0, la
   dernière ligne que `typescript-eslint` accepte.
 - **Un seul langage, un bundle tenu** (décision D2 : même dépôt,
-  dossier `client/`).
-- **Le budget** : moins de 350 Ko gz au chargement (`budget.json`,
-  `scripts/check-budget.mjs`), posé en CI comme dernier pas. three.js
-  est un morceau à part, mesuré comme tel.
-- **La CSP stricte** (`vercel.json`) d'un déploiement de
-  *prévisualisation* : `self` et l'origine Supabase, rien d'autre ;
-  `script-src` sans `unsafe-inline` ; `object-src 'none'` ;
-  `frame-ancestors 'none'` ; `Referrer-Policy: no-referrer`. À corriger
-  en phase 1 dès que le rivage a son mot (dérive 15 du plan : au plus
-  `ipwho.is` et `get.geojs.io` dans `connect-src`, ou pas de rivage).
+  dossier `client/`). Budget : moins de 350 Ko gz au chargement
+  (`budget.json`, `scripts/check-budget.mjs`), posé en CI comme dernier
+  pas. three.js est un morceau à part, mesuré comme tel.
+- **Le ciel V4** (`sky/`) : les lois (`laws.ts`, prouvées contre la sonde
+  Dart — 336 valeurs dans `dart-parity.fixture.ts`), les mondes, le
+  gouffre, la nébuleuse, le bloom, le voyage (`rig.ts`), les gestes
+  (`input.ts`). Hash stable (FNV-1a) : une étoile a la même orbite sur
+  tout appareil.
+- **L'éther derrière un seul contrat** (`ether/repository.ts`) :
+  l'éther de production (`supabase.ts` — session anonyme,
+  `fetch_map_sector`, `consume-media`, `launch_echo`, `rebound_echo`,
+  `leave_trace`, `report_echo`, `fetch_receptions`, `burn_reception`) et
+  l'éther de démo (`demo-service.ts`, `demo.ts` — même sémantique que le
+  backend : latence, lecture atomique, élagage, trace à un tir, signaux
+  simulés). La page ouvre l'un ou l'autre (`service.ts`) selon sa
+  configuration ; le HUD dit **LIAISON** sur le premier, **DÉMO** sur le
+  second.
+- **La synchro du ciel** (`ether/sync.ts`) : marge 0,95, budget 180, TTL
+  5 min, ciel retenu pendant le geste, battement de quietude de 350 ms.
+  Une particularité assumée (dérive 3 du plan) : ses propres étoiles
+  scellées ne quittent jamais le ciel.
+- **La boucle entière** (`app/`, `culture/`, `audio/`, `guards/`,
+  `stats/`) : Seuil, Aube et pacte, HUD et ses deux lignes, portes et
+  pli, nœud d'origine et Impact, plaque céleste, CARTE, Miroir, tenue,
+  lecture par l'éther, destin, trace, signal, réception, anneaux du
+  cadavre exquis, Symphonie, gardes (anonymat, soin), registre du
+  voyageur.
+- **Les clés locales dans le format Flutter** (`state/keystore.ts`) :
+  le client lit et écrit le `flutter_secure_storage` web nativement — un
+  voyageur qui traverse garde tout (décision D5). La session anonyme
+  reste sous la même clé que la bibliothèque Supabase.
+- **La CSP stricte** (`vercel.json`) : `self` et l'origine Supabase,
+  rien d'autre ; `script-src` sans `unsafe-inline` ; `object-src 'none'`
+  ; `frame-ancestors 'none'` ; `Referrer-Policy: no-referrer`. Le
+  rivage attend le mot d'Hugo (dérive 15 : au plus `ipwho.is` et
+  `get.geojs.io` dans `connect-src`, ou pas de rivage) — il n'est pas
+  porté.
 - **Le DOM est une surface nouvelle** : tout contenu utilisateur passe
-  par `textContent`, jamais `innerHTML` — le lint
-  `no-unsanitized` l'interdit (`eslint.config.js`).
+  par `textContent`, jamais `innerHTML` — le lint `no-unsanitized`
+  l'interdit (`eslint.config.js`). La porte culturelle est toujours
+  reconstruite d'une référence strictement analysée (`ether/excerpt.ts`),
+  jamais d'une URL reçue.
 - **La CI** (`.github/workflows/client.yml`) : lint, typecheck, test,
   build, budget — sur les PR qui touchent `client/`, et sur `main`.
 
@@ -34,20 +64,43 @@
 ```sh
 cd client
 pnpm install --frozen-lockfile
-pnpm dev          # Vite en local
+pnpm dev          # Vite en local — l'éther de démo sans configuration
 pnpm check        # lint · typecheck · test · build · budget — la CI, en local
+pnpm preview      # sert dist/ — la page construite, comme en prod
 ```
+
+**L'éther de production** : deux variables d'environnement, dans un
+`.env.local` jamais commité (ou dans l'environnement de Vercel) —
+`VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY`. Une clé
+publiable est publique par conception ; rien d'autre n'atteint le
+client. Sans les deux, la page tourne sur l'éther de démo.
+
+**Le harnais** : `window.__sky3d` (lecture seule et quelques gestes)
+n'existe que sous le serveur de développement ou avec `?debug=1`. Sur
+une page construite : `http://127.0.0.1:4310/?debug=1`. Le premier
+parcours passe par le Seuil (`#enter`), l'Aube (`#aube-enter`) puis le
+guide des anneaux (`#guide-enter`) — qui couvre le ciel tant qu'il est
+ouvert.
 
 ## Le dossier
 
 ```
 client/
-  index.html            la page — une racine #app, un module
+  index.html            la page : le canvas, les feuilles, le HUD
   src/
-    main.ts             l'entrée : la page se nomme, pour l'instant
-    law/                la loi du produit, en TypeScript (stamp.ts)
-  scripts/
-    check-budget.mjs    le budget du chargement, sur ce que Vite a bâti
+    main.ts             l'amorçage : un cycle, l'éther, la synchro
+    law/                le tampon de loi du ciel
+    sky/                le ciel : lois, mondes, gouffre, nébuleuse, rendu, voyage, gestes
+    ether/              l'éther : contrat, production, démo, scellement, synchro, auteur
+    app/                la main : HUD, rituel de lecture, souffle, curseur, clavier, haptique
+    culture/            les anneaux du cadavre exquis et leurs feuilles
+    audio/              le drone, les cloches, les instruments, la Symphonie
+    guards/             anonymat, soin, signalement, le dialogue
+    stats/              le registre du voyageur
+    state/              le magasin de clés au format Flutter
+    voice/              la voix (français canonique, anglais du premier parcours)
+  public/               manifest PWA, icônes, vignette de partage
+  scripts/check-budget.mjs
   budget.json           le plafond
   vite.config.ts        base relative, morceaux, cible ES2022
   vitest.config.ts      les tests de la loi, dans node
@@ -57,15 +110,23 @@ client/
 
 ## Pas encore
 
-Le ciel, le Seuil, l'Aube, le HUD, les portes, le Miroir, la lecture,
-les constellations, les dépôts réels, la session anonyme, le manifest
-PWA, les clés locales lues dans leur format Flutter (D5) : phases 1 à 5
-du plan.
+Phases 2 à 5 du plan : médias et portes culturelles côté auteur (image,
+son, aperçu Spotify), les constellations sur l'éther réel (la production
+montre ses vestiges mais aucun anneau — les cinq de la démo ne sont pas
+présentés comme des poèmes d'étrangers), les salons, la Braise,
+l'Observatoire, la porte de parité, la bascule. En phase 1 même, restent
+ouverts : la voix anglaise du premier parcours (les 115 `pick(fr, en)`
+du Dart), le rivage (dérive 15), la parité croisée avec le Flutter sur
+une stack locale.
 
 ## Règles du dossier
 
 - Code, nommage et commentaires en anglais ; commits en anglais
   (Conventional Commits) — le contrat du dépôt. Ce README en français.
 - Aucun secret ici : les clés publiables de Supabase entrent par
-  l'environnement de Vercel, jamais dans un fichier.
+  l'environnement, jamais dans un fichier.
 - Pas de framework d'UI, pas de script tiers (plan §5.2).
+- Pas de `any`, pas de `as unknown as`, pas de `@ts-ignore`, pas de
+  `eslint-disable` : ce que le checker refuse se corrige à la source.
+- Écriture de fichiers par les outils dédiés (Write/Edit) — jamais par
+  le shell ; ce que mimosa refuse n'est pas reformulé.
