@@ -4,7 +4,9 @@
 > complète (Seuil, son, Miroir, lecture, destin, signal, CARTE), puis
 > portée en **ciel V4** le 2026-12-29 (astres, trou noir, nébuleuse,
 > bloom) et en **Symphonie V4** le même jour (son spatialisé,
-> compositeur à quatre timbres, les autres). Jugement rendu le 29/12 :
+> compositeur à quatre timbres, les autres), puis portant sa **couche
+> statistiques** et ramenée à **la loi du produit** (les corrections de
+> parité) le même jour. Jugement rendu le 29/12 :
 > cette piste devient le client web qui **remplace** l'app Flutter — le
 > plan est dans `docs/PORT_WEB_V4.md`. Dossier `poc/` : le marquage
 > « liberté créatrice » de la charte — lisible et relisible, jamais
@@ -51,11 +53,17 @@ Dedans :
   qui attend ; la porte IMPACT (ou un tap sur le nœud) ouvre le registre
   : quatre compteurs, la phrase de résonance, « Aucun rang. Rien à
   collectionner. », et l'extinction du corps ;
-- **le Miroir** — écrire, choisir une intention, sceller (brouillage),
-  lancer ; cadence de 20 s ; l'écho propre naît en anneau creux teal
-  près de l'astre de son intention et s'enfonce dans la profondeur ;
+- **le Miroir** — écrire, choisir une intention ou aucune (teal par
+  défaut, comme le produit), sceller (brouillage), lancer ; une page
+  vide ne scelle rien : la porte reste fermée et pâle
+  (`SealEcho.canSend`), elle ne gronde pas ; cadence de 20 s ; l'écho
+  propre naît en anneau creux teal près de l'astre de son intention et
+  s'enfonce dans la profondeur ;
 - **la lecture, puis le destin** (`reveal_sheet.dart`, phase par phase) —
-  tenue 3 s → révélation « DÉRIVÉ PENDANT… » → brûlis 10 s, dissolution,
+  tenue 3 s — le doigt suit son étoile : à plus de 42 px du centre
+  actuel de l'étoile (28 px du point de pose quand l'étoile n'a plus de
+  boîte), la tenue lâche (`mindful_hold_star.dart`) — → révélation « DÉRIVÉ
+  PENDANT… » → brûlis 10 s, dissolution,
   cicatrice → « L'ÉCHO S'EST DISSOUS. / son destin t'appartient » →
   RELANCER (le phénix, momentum + 1 : verdict 1,7 s, pas d'offre de
   trace), REPOSER (l'offre de trace → verdict 1,6 s) ou REPARTIR SANS
@@ -63,7 +71,10 @@ Dedans :
   la trainée part quand le rideau se lève (V3.86) ; au-delà de dix
   minutes, l'éther refuse le rebond ;
 - **le signal** — 12 à 30 s après un lancement, l'étoile scellée pulse
-  braise ; la tenir ouvre « voir = brûler », une fois ;
+  braise ; la tenir ouvre la feuille du signal
+  (`reception_sheet.dart`) : BRÛLER LE SIGNAL — pour de bon, une fois —
+  ou PLUS TARD — l'étoile continue de pulser ; la voir n'est pas la
+  brûler, et Échap vaut PLUS TARD ;
 - **ce qui ne brûle pas** — tenir un vestige ou une station de poème
   l'ouvre en lecture (source, note) ;
 - **la CARTE DU CIEL** — le système d'un coup d'œil, l'œil et son champ,
@@ -71,9 +82,11 @@ Dedans :
 - **le voyage** — glisser puis inertie, molette ou pince, deux postures
   (oblique, vue du ciel), l'inclinaison à deux doigts ou Maj + glisser,
   la parallaxe d'inclinaison ;
-- étoiles filantes, haptique (`navigator.vibrate`), murmures
-  (« TROP LOIN. RAPPROCHE-TOI. », territoires), « réduire les
-  animations », Échap.
+- étoiles filantes (une toutes les 9 à 22 s, `map_screen.dart`),
+  haptique (`navigator.vibrate`), murmures (« TROP LOIN.
+  RAPPROCHE-TOI. », territoires), « réduire les animations » (V3.73 :
+  le ciel ralentit au cinquième — il se calme, ne se fige jamais),
+  Échap.
 
 Pas dedans : backend, Ether Seal, salons et constellations, Braise
 (forge, claim — l'extinction du corps, elle, est là), extraits, gardes
@@ -351,7 +364,9 @@ corrigés du début.
   minutes après la lecture, le rebond est refusé (« l'éther a refusé
   le rebond — repose un instant »).
 - Signal : l'étoile passe au braise, la feuille s'ouvre une fois, le
-  signal brûle, l'étoile revient teal.
+  signal brûle, l'étoile revient teal. (Corrigé le 29/12 : la feuille
+  a ses deux portes, BRÛLER et PLUS TARD — voir « Les corrections de
+  parité ».)
 - Vestige (Rilke) et poème (« Demain, dès l'aube ») lisibles avec
   source et note ; rien n'est consommé.
 - CARTE : un toucher déplace l'œil au point visé (écart < 1 px), Échap
@@ -365,7 +380,8 @@ corrigés du début.
   la lecture.
 - « réduire les animations » : texte instantané, pas d'inertie, pas de
   dissolution, de chute, d'onde ni de filante ; la cicatrice, le
-  phénix et la fenêtre de lecture restent.
+  phénix et la fenêtre de lecture restent. (Le ciel, lui, se figeait —
+  corrigé le 29/12.)
 - Son, à la sonde et non à l'oreille (headless) : 11 oscillateurs au
   franchissement (drone + cloche), 3 de plus par note, 12 pour quatre
   cloches, aucune erreur.
@@ -404,7 +420,9 @@ pour un téléphone.
 - **La nébuleuse à ×5** (pour voir la structure) : nuages, aucun carré ;
   le dégradé du vide, lu pixel à pixel, ne bande pas (dither).
 - **« réduire les animations »** : deux empreintes du canvas à 1,2 s
-  d'écart sont identiques — le ciel est une carte, pas une horloge.
+  d'écart étaient identiques — le ciel était une carte, pas une
+  horloge. Corrigé le 29/12 (V3.73 : voir « Les corrections de
+  parité »).
 - `node --check` sur les vingt et un modules ; `tsc --checkJs` sans
   identifiant indéfini.
 
@@ -450,9 +468,10 @@ pour un téléphone.
 - **Mobile** (390×844 à 2×, émulation tactile) : la barre tient dans
   l'écran (de 16 à 374 px), ni la tête ni le pupitre ne débordent, les
   postures s'effacent ; toucher joue, un glissé écrit une phrase.
-- **« réduire les animations »** : le ciel est gelé (deux empreintes
-  identiques) ; une note posée est immobile (empreintes identiques à
-  700 ms d'écart — ni anneau, ni flare, ni fondu).
+- **« réduire les animations »** : le ciel était gelé (deux empreintes
+  identiques — corrigé le 29/12) ; une note posée est immobile
+  (empreintes identiques à 700 ms d'écart — ni anneau, ni flare, ni
+  fondu).
 - `node --check` sur les vingt-deux modules ; `tsc --checkJs` sans
   identifiant indéfini ; parité 102 valeurs, 0 dérive.
 
@@ -504,6 +523,47 @@ Ce que ce test a trouvé, corrigé : un écouteur « premier geste » posé
 sur la fenêtre fermait le Seuil au premier toucher, avant que son bouton
 n'entende le clic — il n'est plus posé que lorsqu'il n'y a pas de porte.
 
+### Les corrections de parité — vérifiées le 29/12, même navigateur
+
+L'audit du plan contre le code (`docs/PORT_WEB_V4.md`, §3 et §4) a
+trouvé cinq écarts du POC à la loi du produit. Corrigés, puis passés au
+harnais sur un profil vierge, cache vidé :
+
+- **Le ciel calme, jamais figé** (V3.73, `map_screen.dart`) : sous
+  « réduire les animations », l'horloge du ciel avance de 0,20 s par
+  seconde réelle (1,00 en normal) ; un écho a bougé entre deux mesures,
+  deux empreintes du canvas à 1,2 s d'écart diffèrent ; 60 fps.
+- **La tenue suit son étoile** (`mindful_hold_star.dart`) : à 30 px du
+  centre actuel, la tenue tient (anneau allumé) ; à 60 px, elle lâche
+  (anneau éteint, phase vide) ; un doigt qui reste à 14 px achève la
+  lecture (`readCount` 1).
+- **Le Miroir sans intention** (`mirror_screen.dart`,
+  `SealEcho.canSend`) : page vide ou blanche, la porte est fermée et
+  pâle ; du texte l'ouvre ; sans intention choisie, l'écho part teal
+  (APAISER), `totalEchosSent` 1.
+- **Les deux portes du signal** (`reception_sheet.dart`) : l'étoile
+  pulse, la tenue ouvre la feuille — le signal attend encore
+  (`waitingSignals` 1) ; PLUS TARD la referme, l'étoile pulse encore et
+  la feuille se rouvre ; BRÛLER LE SIGNAL la referme pour de bon (plus
+  aucun signal, l'étoile ne pulse plus) ; la feuille n'est plus
+  clicable sur tout son corps.
+- **Les filantes** (`map_screen.dart`) : 9 en 169 s, la première à
+  8,4 s, des écarts de 9,0 à 20,8 s.
+- **Mobile** (390×844 à 2×) : la feuille du signal tient (233 → 692
+  px), porte de 38 px, PLUS TARD sur deux lignes.
+- Les autres portes répondent (CARTE, IMPACT, ONDES — un appui joue une
+  onde —, SON) ; 60 fps, aucune erreur console.
+- `node --check` sur les vingt-trois modules ; `tsc --checkJs` sans
+  identifiant indéfini ; parité 102 valeurs, 0 dérive.
+
+Ce que ce test a trouvé, corrigé : l'horloge calme comptait en
+millisecondes fractionnaires, et `ridesAMoon` (BigInt, comme Dart) les
+refuse — plus aucun lancement ne passait. L'horloge compte en
+millisecondes entières, comme `Date.now()` avant elle.
+
+Non vérifié : un vrai doigt sur un vrai téléphone pour la tenue, et
+l'oreille.
+
 ## Les quatre questions — protocole de jugement
 
 Ouvrir la preuve en posture oblique, puis `make dev` à côté.
@@ -542,9 +602,10 @@ basse (30°) aplatit les lointains et mérite un garde-fou si on continue.
    approche → tenue → lecture → destin → trace ; portrait 390×844 et
    paysage 1280×800 tenus.
 6. **A11y** — la fenêtre de lecture de 10 s reste fonctionnelle sous
-   « réduire les animations » ; le ciel se fige (horloge gelée au
-   chargement), les transitions sont instantanées, l'inertie s'arrête ;
-   cibles de 44 px sur les boutons ; intentions en radiogroup.
+   « réduire les animations » ; le ciel se calme au cinquième sans se
+   figer (V3.73), les transitions sont instantanées, l'inertie
+   s'arrête ; cibles de 44 px sur les boutons ; intentions en
+   radiogroup.
 7. **MVP vs Roadmap** — tout ce qui n'est pas dans le Scope.
 
 ## DoD et stop condition
@@ -581,7 +642,7 @@ basse (30°) aplatit les lointains et mérite un garde-fou si on continue.
   signal), `vestige.dart`, `void_territories.dart`, `session_whispers.dart`,
   `mirror_screen.dart` et `onboarding_screen.dart` (les pages d'entrée).
   Écrites pour la démo, à relire : « SCELLÉE — MÊME TU NE LA RELIRAS
-  PLUS », « Écris la pensée, choisis son intention. », « Le ciel souffle
+  PLUS », « Le ciel souffle
   — N s », les portes « Sceller & lancer » et « Renoncer », les notes
   des lectures (« IL RESTE, REFERMÉ — RE-LISIBLE ») et la mesure du
   signal (A.L. parcourues).

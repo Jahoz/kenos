@@ -19,6 +19,7 @@ export function createInput(canvas, camera, actions) {
   const pointers = new Map();
   let drag = null;
   let pinch = null;
+  let holding = null; // { pointerId } — the Mindful Hold, followed by its law
 
   function planePoint(clientX, clientY, out) {
     const rect = canvas.getBoundingClientRect();
@@ -55,13 +56,17 @@ export function createInput(canvas, camera, actions) {
       actions.holdEnd();
       actions.symphonyRelease();
       drag = null;
+      holding = null;
       pinch = pairState();
       return;
     }
     if (pointers.size > 2) return;
 
     const orbit = event.shiftKey || event.button === 2 || event.button === 1;
-    if (!orbit && actions.holdStart(event.clientX, event.clientY)) return;
+    if (!orbit && actions.holdStart(event.clientX, event.clientY)) {
+      holding = { pointerId: event.pointerId };
+      return;
+    }
 
     const grabbed = planePoint(event.clientX, event.clientY, new THREE.Vector3());
     // The Symphonie, when it is open, takes the void: a press is a note
@@ -92,6 +97,12 @@ export function createInput(canvas, camera, actions) {
       actions.zoomBy(state.distance / Math.max(1, pinch.distance), focalOf(state.x, state.y));
       actions.orbitBy(state.x - pinch.x, state.y - pinch.y);
       pinch = state;
+      return;
+    }
+    // The hold keeps its own law: steady means near the star's current
+    // centre (mindful_hold_star.dart) — the ritual says when it lets go.
+    if (holding !== null && event.pointerId === holding.pointerId) {
+      actions.holdMove(event.clientX, event.clientY);
       return;
     }
     if (drag === null || event.pointerId !== drag.pointerId) return;
@@ -133,6 +144,7 @@ export function createInput(canvas, camera, actions) {
     pointers.delete(event.pointerId);
     if (pointers.size < 2) pinch = null;
     actions.holdEnd();
+    if (holding !== null && event.pointerId === holding.pointerId) holding = null;
     if (drag !== null && event.pointerId === drag.pointerId) {
       if (drag.play) {
         actions.symphonyRelease();

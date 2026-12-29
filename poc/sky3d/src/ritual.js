@@ -25,6 +25,11 @@ const REBOUND_WINDOW_MS = 10 * 60 * 1000;
 const CURTAIN_MS = 550;
 // KenosPulse, in milliseconds of vibration.
 const PULSE = { arm: 10, reveal: 30, burn: 60, launch: 40 };
+// mindful_hold_star.dart: the hold is steady — the measure is the
+// distance to the star's CURRENT centre (it orbits while you hold), not
+// to where the finger first landed. 42 px, 28 when the star has no box.
+const HOLD_DRIFT_PX = 42;
+const HOLD_DRIFT_UNBOXED_PX = 28;
 
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
@@ -63,15 +68,33 @@ export function createRitual({
 
   const touchScale = () => 0.9;
 
+  // Where a held light stands on the screen, this frame.
+  function sightOf(target) {
+    if (target.kind === 'echo') return sky.sights[target.index];
+    return target.kind === 'artifact' ? target.station : sky.vestigeSights[target.index];
+  }
+
   // Only what the eye reaches arms the hold.
   function holdStart(x, y) {
     if (phase !== 'idle') return false;
     const target = sky.pick(x, y, touchScale());
     if (target === null || !target.inRange) return false;
-    hold = { target, startMs: performance.now(), frozenAt: skyNowMs() };
+    hold = { target, startMs: performance.now(), frozenAt: skyNowMs(), x, y };
     phase = 'holding';
     vibrate(PULSE.arm);
     return true;
+  }
+
+  // The finger strays: past the reach of the star's current centre, the
+  // hold lets go — it never chases the hand.
+  function holdMove(x, y) {
+    if (phase !== 'holding') return;
+    const sight = sightOf(hold.target);
+    const boxed = sight !== undefined && sight !== null && sight.sx !== undefined;
+    const reach = boxed ? HOLD_DRIFT_PX : HOLD_DRIFT_UNBOXED_PX;
+    const centreX = boxed ? sight.sx : hold.x;
+    const centreY = boxed ? sight.sy : hold.y;
+    if (Math.hypot(x - centreX, y - centreY) > reach) holdEnd();
   }
 
   function openLecture(target) {
@@ -242,12 +265,7 @@ export function createRitual({
         completeHold(target);
         return;
       }
-      const sight =
-        hold.target.kind === 'echo'
-          ? sky.sights[hold.target.index]
-          : hold.target.kind === 'artifact'
-            ? hold.target.station
-            : sky.vestigeSights[hold.target.index];
+      const sight = sightOf(hold.target);
       const ringRadius = sight.radiusPx !== undefined ? Math.max(26, sight.radiusPx * OWN_RING_GROW) : 26;
       hud.holdRing(true, sight.sx, sight.sy, ringRadius, progress);
       return;
@@ -278,6 +296,8 @@ export function createRitual({
 
     holdCancel: holdEnd,
 
+    holdMove,
+
     // A tap on a light beyond the field says so, once.
     tap(x, y) {
       if (phase !== 'idle' || farWhispered) return;
@@ -294,7 +314,7 @@ export function createRitual({
       phase = 'idle';
     },
 
-    // The signal seen: voir = brûler — the reception closes for good.
+    // The reception sheet goes, carrying its verdict: burnt, or later.
     closeReception() {
       hud.closeReception();
       if (phase === 'reception') phase = 'idle';

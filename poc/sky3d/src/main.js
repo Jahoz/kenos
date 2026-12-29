@@ -32,12 +32,16 @@ const options = {
   zoom: params.has('zoom') ? Number(params.get('zoom')) : 1,
 };
 
-// A shooting star every 25 to 60 s — decoration, absent under « reduce
-// animations ».
-const METEOR_MIN_MS = 25000;
-const METEOR_SPAN_MS = 35000;
+// A shooting star every 9 to 22 s (map_screen.dart) — decoration, absent
+// under « reduce animations ».
+const METEOR_MIN_MS = 9000;
+const METEOR_SPAN_MS = 13000;
 const METEOR_FIRST_MS = 9000;
 const HINT_DISMISS_MS = 14000;
+// V3.73 (map_screen.dart): « reduce animations » calms the heavens, it
+// never stills them — the orbit tick goes from 12 to 48 ms, the beat
+// slows fivefold. A frozen ether reads as a broken sky.
+const REDUCED_STRIDE = 0.2;
 
 const canvas = document.getElementById('sky');
 const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -57,10 +61,12 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 40);
 const rig = new TravelRig();
 const tilt = createTilt();
-// Reduce-motion freezes the sky's clock at load: a star chart, not a clockwork.
-const frozenEpochMs = Date.now();
-const ether = buildDemoEther(frozenEpochMs);
-const sky = new Sky({ ether, flatCourts: options.flatCourts, renderer, epochMs: frozenEpochMs });
+// The sky keeps its own clock, started at load: the real time's stride,
+// a fifth of it under « reduce animations » — never a freeze, never a
+// jump when the flag turns.
+const epochMs = Date.now();
+const ether = buildDemoEther(epochMs);
+const sky = new Sky({ ether, flatCourts: options.flatCourts, renderer, epochMs });
 scene.add(sky.group);
 
 // The frame goes through a composer: the sky, then its bloom. The
@@ -148,8 +154,19 @@ function placeCamera(sway) {
   camera.updateMatrixWorld(true);
 }
 
+let skyMs = epochMs;
+let lastSkyWallMs = performance.now();
+
+// Whole milliseconds, as Date.now() gave them: the laws count them as
+// Dart does (ridesAMoon wants an integer).
 function skyNowMs() {
-  return view.reducedMotion ? frozenEpochMs : Date.now();
+  return Math.floor(skyMs);
+}
+
+function tickSky(wallMs) {
+  const elapsed = Math.max(0, wallMs - lastSkyWallMs);
+  lastSkyWallMs = wallMs;
+  skyMs += view.reducedMotion ? elapsed * REDUCED_STRIDE : elapsed;
 }
 
 function currentStance() {
@@ -179,7 +196,16 @@ const ritual = createRitual({
   wantsReducedMotion,
   skyNowMs,
   onRebound: (rebound) => author.addRebound(rebound),
-  onViewSignal: (echo) => author.viewSignal(echo),
+  // The signal of a reception: seeing it is not burning it — BRÛLER is,
+  // PLUS TARD leaves the star pulsing (reception_sheet.dart).
+  onViewSignal: (echo) =>
+    author.viewSignal(echo, {
+      onBurn: () => {
+        author.burnSignal(echo);
+        ritual.closeReception();
+      },
+      onLater: () => ritual.closeReception(),
+    }),
   onRead: () => ledger.recordEchoRead(),
   onTrace: () => ledger.recordTraceLeft(),
   vibrate,
@@ -269,7 +295,6 @@ hud.onImpactExtinguish(() => {
 hud.onStance((name) => setStance(name));
 hud.onRecenter(() => rig.recenter());
 hud.onLectureClose(() => ritual.closeLecture());
-hud.onReceptionClose(() => ritual.closeReception());
 
 // Échap closes what is open — the page, the lecture, the signal, the map,
 // or the sheet of a fate not yet decided (it leaves, carrying its event).
@@ -297,6 +322,10 @@ const actions = {
   },
   holdCancel() {
     ritual.holdCancel();
+  },
+  // The held star's own law: past 42 px of its current centre, the hold lets go.
+  holdMove(x, y) {
+    ritual.holdMove(x, y);
   },
   tap(x, y) {
     ritual.tap(x, y);
@@ -421,12 +450,17 @@ window.__sky3d = {
   get drawCalls() {
     return renderer.info.render.calls;
   },
+  // The sky's clock — a fifth of the real stride under « reduce animations ».
+  get skyNow() {
+    return skyNowMs();
+  },
 };
 
 function frame(wallMs) {
   const dtMs = Math.min(64, wallMs - lastWallMs);
   lastWallMs = wallMs;
   view.reducedMotion = wantsReducedMotion();
+  tickSky(wallMs);
   rig.glide(dtMs);
   rig.easeStance(dtMs);
   rig.easeTravel(dtMs);

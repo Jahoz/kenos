@@ -461,8 +461,8 @@ export class Sky {
     this.backdrop.cloud.begin();
     // The shaders' clock starts at zero at load. A float32 fed the epoch
     // (1.8e12 ms) loses its fractions — and the noise its continuity.
-    // Under « reduce animations » the sky's clock is the epoch: zero,
-    // frozen.
+    // Under « reduce animations » the main loop feeds it a fifth of the
+    // real stride (V3.73): slower, never still.
     const shaderMs = Math.max(0, nowMs - this.epochMs);
     this.glow.setTime(shaderMs);
     this.backdrop.cloud.setTime(shaderMs);

@@ -643,9 +643,14 @@ body.is-symphony #hint {
   color: rgba(244, 244, 246, 0.5) !important;
 }
 
-/* The signal. */
-#reception {
-  cursor: pointer;
+/* The signal: two doors of its own (BRÛLER, PLUS TARD) — the sheet
+   itself is not one. */
+#reception .foot {
+  margin-top: 6px;
+}
+
+#reception-later {
+  margin-top: 4px;
 }
 
 #reception-tale {

@@ -9,8 +9,8 @@ import { StableRandom, clamp, driftLabel } from './laws.js';
 
 // The author's side of the loop (create_echo's Mirror, the demo ether's
 // receptions): write a thought, choose its intention, seal and launch it
-// — then, a while later, the signal that someone read it. Voir = brûler:
-// the signal exists once.
+// — then, a while later, the signal that someone read it. The signal
+// exists once: BRÛLER is the only way it leaves.
 
 // local_echo_repository.dart: _scheduleReception — 12 to 30 s in demo,
 // a trace about two times in three.
@@ -66,15 +66,14 @@ export function createAuthor({ sky, hud, audio, skyNowMs, onLaunched, onReceptio
     async submit() {
       if (sealing) return;
       const { text, theme } = hud.mirrorValue(ECHO_MAX_CHARS);
-      if (text.length === 0 || theme === null) {
-        hud.setMirrorBusy({ sealing: false, cooldownSeconds: 0, error: 'Écris la pensée, choisis son intention.' });
-        return;
-      }
+      // SealEcho.canSend: the empty page never reaches the ether.
+      if (text.length === 0) return;
       if (performance.now() - lastLaunchAtMs < LAUNCH_CADENCE_MS) return;
       sealing = true;
       hud.setMirrorBusy({ sealing: true });
       await hud.mirrorScramble(text);
-      const echo = makeLaunchedEcho({ text, theme: THEMES[theme], nowMs: skyNowMs() });
+      // mirror_screen.dart: the intention is free — teal when none was chosen.
+      const echo = makeLaunchedEcho({ text, theme: THEMES[theme ?? 'TEAL'], nowMs: skyNowMs() });
       sky.addEcho(echo);
       scheduleReception(echo.id);
       audio.bell('send');
@@ -94,25 +93,29 @@ export function createAuthor({ sky, hud, audio, skyNowMs, onLaunched, onReceptio
       return true;
     },
 
-    // Touching one's pulsing sealed star: the signal shows once.
-    viewSignal(echo) {
+    // Touching one's pulsing sealed star: the signal shows. Seeing it is
+    // not burning it — BRÛLER is, and PLUS TARD leaves the star pulsing
+    // (reception_sheet.dart).
+    viewSignal(echo, { onBurn, onLater }) {
       const reception = receptions.get(echo.id);
       if (reception === undefined) return false;
-      receptions.delete(echo.id);
-      sky.unsignal(echo.id);
       // The speed of the void, poetics: the distance a thought travelled.
       const travelled = ((reception.driftSeconds / 3600) * LIGHT_YEARS_PER_HOUR).toFixed(1);
       hud.openReception({
         drift: driftLabel(reception.driftSeconds),
         distance: travelled,
         trace: reception.reply ?? 'Aucune trace. Le silence est aussi une réponse.',
+        onBurn,
+        onLater,
       });
       audio.bell('seal');
       return true;
     },
 
-    dismissSignal() {
-      hud.closeReception();
+    // By the hand: the signal exists once — burning it lets it go for good.
+    burnSignal(echo) {
+      receptions.delete(echo.id);
+      sky.unsignal(echo.id);
     },
 
     // The cadence, told: one echo every twenty seconds (launch_echo).

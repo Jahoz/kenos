@@ -82,9 +82,25 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
 
   ringArc.style.strokeDasharray = `${RING_LENGTH}`;
 
+  // The seal's state, between the page and the cadence (SealEcho.canSend):
+  // an empty page seals nothing — the door stays shut and dimmed, it
+  // never scolds.
+  const mirrorState = { sealing: false, cooldownSeconds: 0 };
+  function refreshMirrorSeal() {
+    const canSend = mirrorText.value.trim().length > 0;
+    mirrorSeal.disabled = mirrorState.sealing || mirrorState.cooldownSeconds > 0 || !canSend;
+    mirrorSeal.textContent = mirrorState.sealing
+      ? 'Scellement…'
+      : mirrorState.cooldownSeconds > 0
+        ? `Le ciel souffle — ${mirrorState.cooldownSeconds} s`
+        : 'Sceller & lancer';
+    mirrorSeal.classList.toggle('is-busy', mirrorState.sealing);
+  }
+
   // The counter under the page: how much of the allotted length is written.
   mirrorText.addEventListener('input', () => {
     mirrorCount.textContent = `${mirrorText.value.length} / ${mirrorText.maxLength}`;
+    refreshMirrorSeal();
   });
 
   // The three intentions: one at most — tapping the chosen one again
@@ -452,15 +468,10 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
       return { text, theme: selected === null ? null : selected.dataset.theme };
     },
 
-    setMirrorBusy({ sealing, cooldownSeconds, error }) {
-      mirrorSeal.disabled = sealing || cooldownSeconds > 0;
-      mirrorSeal.textContent = sealing
-        ? 'Scellement…'
-        : cooldownSeconds > 0
-          ? `Le ciel souffle — ${cooldownSeconds} s`
-          : 'Sceller & lancer';
-      mirrorSeal.classList.toggle('is-busy', sealing);
-      if (error !== undefined) mirrorTale.textContent = error;
+    setMirrorBusy({ sealing, cooldownSeconds }) {
+      if (sealing !== undefined) mirrorState.sealing = sealing;
+      if (cooldownSeconds !== undefined) mirrorState.cooldownSeconds = cooldownSeconds;
+      refreshMirrorSeal();
     },
 
     // The Mirror opens blank every time: a page, no intention yet.
@@ -594,16 +605,16 @@ export function createHud(root, options = { wantsReducedMotion: () => false }) {
       lecture.classList.remove('is-open');
     },
 
-    // ── The signal: voir = brûler ────────────────────────────────────
-    // reception_sheet.dart: the title, the tale, the two measures.
-    openReception({ drift, distance, trace }) {
+    // ── The signal ───────────────────────────────────────────────────
+    // reception_sheet.dart: the title, the tale, the two measures, and
+    // two ways out — BRÛLER by the hand, or PLUS TARD (the star keeps
+    // pulsing).
+    openReception({ drift, distance, trace, onBurn, onLater }) {
       byId('reception-meta').textContent = `DÉRIVÉ PENDANT ${drift} · DISTANCE PARCOURUE ≈ ${distance} A.L.`;
       byId('reception-trace').textContent = trace;
+      byId('reception-burn').onclick = onBurn;
+      byId('reception-later').onclick = onLater;
       reception.classList.add('is-open');
-    },
-
-    onReceptionClose(callback) {
-      reception.addEventListener('click', callback);
     },
 
     closeReception() {
