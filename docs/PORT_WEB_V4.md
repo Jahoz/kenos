@@ -433,10 +433,15 @@ captures datées. Stop : la parité croisée rouge deux fois de suite.
 >   client garde FNV-1a (D6).
 >
 > **Reste ouvert en phase 1** : `returnTo` et la relecture du Seuil à
-> chaque navigation ; le souffle de 90 s et la reprise au premier plan de
-> la synchro ; le haptique des feuilles d'anneaux ; les écarts de casse et
-> d'apostrophes entre le français du client et celui du Dart (listés dans
-> le rapport de voix, à arbitrer — l'anglais, lui, est copié au caractère).
+> chaque navigation (elles attendent le routeur `/#/…` de la phase 2) ;
+> les écarts de casse et d'apostrophes entre le français du client et
+> celui du Dart (listés dans le rapport de voix, à arbitrer — l'anglais,
+> lui, est copié au caractère). Le souffle de 90 s du Dart
+> (`map_screen.dart`) tire les constellations et les vestiges : il vient
+> avec eux en phase 3 ; la reprise au premier plan est portée
+> (`visibilitychange` → session et signaux), et les trois pulsations des
+> feuilles d'anneaux sont posées (seule la bibliothèque des vestiges en
+> manque — phase 3).
 > Sur l'éther de production, aucun anneau n'est montré (phase 3) : les
 > cinq de la démo ne sont pas présentés comme des poèmes d'étrangers.
 

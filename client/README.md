@@ -126,10 +126,9 @@ son, aperçu Spotify), les constellations sur l'éther réel (la production
 montre ses vestiges mais aucun anneau — les cinq de la démo ne sont pas
 présentés comme des poèmes d'étrangers), les salons, la Braise,
 l'Observatoire, la porte de parité, la bascule. En phase 1 même, restent
-ouverts : `returnTo` (la relecture du Seuil à chaque navigation), le
-souffle de 90 s et la reprise au premier plan de la synchro, le haptique
-des feuilles d'anneaux, le rivage (dérive 15), et les écarts de casse
-entre le français du client et celui du Dart.
+ouverts : `returnTo` (la relecture du Seuil à chaque navigation — elle
+attend le routeur `/#/…` de la phase 2), le rivage (dérive 15), et les
+écarts de casse entre le français du client et celui du Dart.
 
 La parité croisée avec le Flutter est prouvée sur une stack locale
 (30/12) : un écho lancé du V4 se lit dans le build web du produit, et
