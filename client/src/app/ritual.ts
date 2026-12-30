@@ -237,6 +237,12 @@ export interface RitualOptions {
   readonly onReport?: (() => void) | undefined;
   readonly onConstellation?: ((ring: RitualRing) => void) | undefined;
   readonly onVestigeRead?: ((id: string) => void) | undefined;
+  // ── Vestiges ── A shard held to its end: the page may draw its own
+  // panel — the reliquaire's door lives there (showVestigeSheet). It
+  // returns what closes it, and the ritual then only stands in its
+  // lecture phase; null hands the shard to the HUD's sheet, marked read.
+  readonly openVestige?: ((vestige: Vestige) => (() => void) | null) | undefined;
+  // ── End of the vestiges ──
   readonly onPlaque?: ((sight: RitualBodySight) => void) | undefined;
   readonly onFall?: (() => void) | undefined;
   readonly guards: Guards;
@@ -319,6 +325,7 @@ export function createRitual({
   onConstellation,
   // A vestige opened is a vestige read: the inventory stops counting it.
   onVestigeRead,
+  openVestige,
   // A tap on a world opens its plaque.
   onPlaque,
   // A fall rode out with the verdict: the gouffre is fed.
@@ -332,6 +339,9 @@ export function createRitual({
   let phase: RitualPhase = 'idle';
   let hold: HoldState | null = null; // { target, startMs, frozenAt }
   let reading: ReadingState | null = null; // { echo, world, skyX, skyY, endMs, readAtMs, color, pan }
+  // ── Vestiges ── what closes the page's own vestige panel, while it stands.
+  let closeVestigePanel: (() => void) | null = null;
+  // ── End of the vestiges ──
   // The event the closing sheet carries out: the burn's fall, or the
   // phoenix's streak when the rebound took.
   let pendingFall: 'rest' | 'phoenix' | null = null; // 'rest' | 'phoenix'
@@ -388,6 +398,17 @@ export function createRitual({
   function openLecture(target: RitualHoldTarget): void {
     if (target.kind === 'vestige') {
       const vestige = sky.ether.vestiges[target.index]!;
+      // ── Vestiges ── the page's panel (the reliquaire's door) stands in
+      // for the HUD's sheet when the page draws one; it marks the read.
+      if (openVestige !== undefined) {
+        const closer = openVestige(vestige);
+        if (closer !== null) {
+          closeVestigePanel = closer;
+          phase = 'lecture';
+          return;
+        }
+      }
+      // ── End of the vestiges ──
       if (onVestigeRead !== undefined) onVestigeRead(vestige.id);
       hud.openLecture({
         kind: `VESTIGE — ${vestige.kind}`,
@@ -873,7 +894,15 @@ export function createRitual({
 
     closeLecture(): void {
       if (phase !== 'lecture') return;
-      hud.closeLecture();
+      // ── Vestiges ── the page's panel goes by its own hand.
+      if (closeVestigePanel !== null) {
+        const close = closeVestigePanel;
+        closeVestigePanel = null;
+        close();
+      } else {
+        hud.closeLecture();
+      }
+      // ── End of the vestiges ──
       phase = 'idle';
     },
 

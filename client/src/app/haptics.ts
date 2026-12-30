@@ -27,7 +27,8 @@ export type KenosPulse =
   | 'seal'
   // The sealed echo leaves the device for the ether.
   | 'launch'
-  // A color theme is picked in the Mirror.
+  // A color theme is picked in the Mirror — and a shard is read in the
+  // library of the void (vestige_library_sheet.dart, _read).
   | 'themePick'
   // A wave is emitted into the Symphonie Collective (decorative).
   | 'waveEmit';

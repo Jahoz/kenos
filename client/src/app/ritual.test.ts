@@ -8,7 +8,7 @@ import type { VerdictOptions } from './hud';
 import type { KenosPulse } from './haptics';
 import { createRitual, type Ritual, type RitualHud, type RitualPick, type RitualSky } from './ritual';
 import type { Guards } from '../guards/guards';
-import type { Echo } from '../ether/echo';
+import type { Echo, Vestige } from '../ether/echo';
 import type { ConsumedEcho, EtherRepository, Reception, ReboundInput, SendEchoInput } from '../ether/repository';
 import { EtherError, ETHER_VOICES } from '../ether/wire';
 import { TravelRig } from '../sky/rig';
@@ -376,5 +376,101 @@ describe('the fate, on the ashes', () => {
     expect(stage.whispers).toEqual([]);
     expect(stage.closeReveal).toHaveBeenCalledOnce();
     expect(onForget).toHaveBeenCalledWith('e-1');
+  });
+});
+
+// ── Vestiges: the shard held to its end ────────────────────────────────
+// showVestigeSheet (widgets/vestige.dart): the panel marks the read and
+// carries the reliquaire's door. The page draws it; the ritual only stands
+// in its lecture phase and closes it by its own hand.
+describe('a vestige held to its end', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
+    vi.setSystemTime(START);
+    vi.stubGlobal('window', { setTimeout: (handler: () => void, ms: number) => setTimeout(handler, ms), innerWidth: 1280 });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  const shard: Vestige = { id: 'v001', kind: 'CITATION', text: 'Tu es fait pour te vider.', source: 'après Rilke', x: 0.7857, y: 0.7329, at: { x: 0.7857, y: 0.7329 } };
+
+  function riggedShard(pagePanel: boolean) {
+    const { ether } = fakeEther();
+    const pick: RitualPick = { kind: 'vestige', index: 0, inRange: true };
+    const sky: RitualSky = {
+      sights: [],
+      vestigeSights: [{ onScreen: true, sx: 400, sy: 300 }],
+      bodySights: [],
+      ether: { echoes: [], vestiges: [shard], artifacts: [] },
+      pick: () => pick,
+      consume: () => {},
+      scar: () => {},
+      dissolve: () => {},
+      feedHole: () => {},
+    };
+    const openLecture = vi.fn<RitualHud['openLecture']>();
+    const closeLecture = vi.fn<RitualHud['closeLecture']>();
+    const hud: RitualHud = { ...fakeHud().hud, openLecture, closeLecture };
+    const onVestigeRead = vi.fn<(id: string) => void>();
+    const panel = { opened: 0, closed: 0 };
+    const ritual = createRitual({
+      sky,
+      hud,
+      audio: { bell: vi.fn(), setDronePitch: vi.fn() },
+      ether,
+      rig: new TravelRig(),
+      wantsReducedMotion: () => false,
+      skyNowMs: () => START,
+      onRebound: () => true,
+      onViewSignal: () => true,
+      onForget: () => {},
+      onVestigeRead,
+      openVestige: (vestige) => {
+        expect(vestige).toBe(shard);
+        if (!pagePanel) return null;
+        panel.opened += 1;
+        return () => {
+          panel.closed += 1;
+        };
+      },
+      guards,
+      pulse: vi.fn<(name: KenosPulse) => void>(),
+    });
+    return { ritual, openLecture, closeLecture, onVestigeRead, panel };
+  }
+
+  it('the page’s panel opens with the shard, and only its own hand closes it', async () => {
+    const { ritual, openLecture, closeLecture, onVestigeRead, panel } = riggedShard(true);
+    await held(ritual);
+    expect(ritual.phase).toBe('lecture');
+    expect(panel).toEqual({ opened: 1, closed: 0 });
+    // The HUD's sheet stays out of it — the page's panel marks the read.
+    expect(openLecture).not.toHaveBeenCalled();
+    expect(closeLecture).not.toHaveBeenCalled();
+    expect(onVestigeRead).not.toHaveBeenCalled();
+    // The sheet's click, or Échap: the ritual closes what it opened.
+    ritual.closeLecture();
+    expect(ritual.phase).toBe('idle');
+    expect(panel).toEqual({ opened: 1, closed: 1 });
+    expect(closeLecture).not.toHaveBeenCalled();
+    // Closed once, closed for good: a second call touches nothing.
+    ritual.closeLecture();
+    expect(panel).toEqual({ opened: 1, closed: 1 });
+  });
+
+  it('without the page’s panel, the HUD’s sheet speaks and the shard is marked read', async () => {
+    const { ritual, openLecture, closeLecture, onVestigeRead } = riggedShard(false);
+    await held(ritual);
+    expect(ritual.phase).toBe('lecture');
+    expect(onVestigeRead).toHaveBeenCalledOnce();
+    expect(onVestigeRead).toHaveBeenCalledWith('v001');
+    expect(openLecture).toHaveBeenCalledOnce();
+    expect(openLecture).toHaveBeenCalledWith({ kind: 'VESTIGE — CITATION', text: 'Tu es fait pour te vider.', source: 'après Rilke', note: 'CECI NE BRÛLE PAS — IL REVIENDRA' });
+    ritual.closeLecture();
+    expect(ritual.phase).toBe('idle');
+    expect(closeLecture).toHaveBeenCalledOnce();
   });
 });

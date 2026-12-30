@@ -155,6 +155,40 @@
     </div>
   </section>
 
+  <!-- ── Vestiges ── A shard of culture read on the sky (widgets/vestige.dart):
+       its nature, its text, its credit — and the reliquaire's door. Then LA
+       BIBLIOTHÈQUE DU VIDE (V3.30): a long press on CARTE opens every shard
+       of the day's drift at its true place, readable at leisure. -->
+  <section id="vestige" class="sheet vestige" role="dialog" aria-labelledby="vestige-kind">
+    <div id="vestige-kind" class="kicker"></div>
+    <p id="vestige-text"></p>
+    <div id="vestige-source" class="mono-hint"></div>
+    <button type="button" id="vestige-keep" class="quiet">Le garder dans mon ciel</button>
+    <p id="vestige-keep-ack" class="mono-hint is-ember" hidden></p>
+    <p id="vestige-note" class="mono-hint is-dim">CECI NE BRÛLE PAS — IL REVIENDRA</p>
+  </section>
+
+  <section id="vestige-library" role="dialog" aria-label="La bibliothèque du vide" tabindex="-1" hidden>
+    <header class="library-head">
+      <div class="library-words">
+        <p class="library-name">LA BIBLIOTHÈQUE DU VIDE</p>
+        <p class="library-rule">TOUCHE UN ÉCLAT POUR LE LIRE — LE VIDE SE REFERME AU TOUCHER EXTÉRIEUR</p>
+      </div>
+      <button type="button" id="vestige-library-close" class="door ghost small">Fermer</button>
+    </header>
+    <div id="vestige-field" class="library-field">
+      <canvas id="vestige-field-canvas" aria-hidden="true"></canvas>
+      <div id="vestige-shards" class="library-shards"></div>
+    </div>
+    <div id="vestige-plaque" class="library-plaque" hidden>
+      <p id="vestige-plaque-kind" class="kicker is-teal"></p>
+      <p id="vestige-plaque-text"></p>
+      <p id="vestige-plaque-source" class="mono-hint"></p>
+      <button type="button" id="vestige-plaque-close" class="quiet">Reprendre la dérive</button>
+    </div>
+  </section>
+  <!-- ── End of the vestiges ── -->
+
   <!-- The plaque of a world (celestial_plaque.dart): its nature, its
        name, two lines — and, for an anchor, what orbits it and the way
        there. -->

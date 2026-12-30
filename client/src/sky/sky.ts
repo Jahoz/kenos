@@ -744,6 +744,20 @@ export class Sky {
     this.sightIds = echoes.map((echo) => echo.id);
   }
 
+  // ── Vestiges ────────────────────────────────────────────────────────
+  // The library changes under the sky (map_screen.dart, _layRestingBodies):
+  // the daily rotation, a shard kept in the reliquaire, the ether's
+  // harvests on the breath. The page rewrites the list in place; the
+  // sights follow its length — a newcomer gets a blank spot.
+  private alignVestigeSights(): void {
+    const count = this.ether.vestiges.length;
+    const sights = this.vestigeSights;
+    if (sights.length === count) return;
+    if (sights.length > count) sights.splice(count, sights.length - count);
+    while (sights.length < count) sights.push({ onScreen: false, sx: 0, sy: 0 });
+  }
+  // ── End of the vestiges ──────────────────────────────────────────────
+
   signal(id: string): void {
     this.signalled.add(id);
   }
@@ -832,6 +846,7 @@ export class Sky {
       }
     });
     if (best !== null) return best;
+    this.alignVestigeSights();
     this.vestigeSights.forEach((sight, index) => {
       if (!sight.onScreen) return;
       const distance = Math.hypot(sight.sx - screenX, sight.sy - screenY);
@@ -1030,13 +1045,25 @@ export class Sky {
     const { camera, dScale } = ctx;
     const perspectiveAt = (x: number, z: number): number => clamp(ctx.dEye / camera.position.distanceTo(_point.set(x, 0, z)), 0.5, 2);
 
+    this.alignVestigeSights();
     this.ether.vestiges.forEach((vestige, index) => {
       const x = vestige.at.x - 0.5;
       const z = vestige.at.y - 0.5;
       const sight = this.vestigeSights[index]!;
       toScreen(x, 0, z, camera, ctx.width, ctx.height, sight);
       if (!sight.onScreen) return;
-      this.glow.push(x, 0, z, 7 * dScale * perspectiveAt(x, z), COLOR.light, 0.42, SHAPE.diamond);
+      const size = 7 * dScale * perspectiveAt(x, z);
+      // ── Vestiges: the three states read at a glance (VestigePainter,
+      // V3.58) ── kept burns ember — the reliquaire's colour, earned
+      // importance is not borrowed; read RESTS, a visible ghost, never an
+      // extinction; the newborn (V3.58b) wears a thin hollow ring, the
+      // sky's own grammar for "something surrounds this", gone with its
+      // moon of favour.
+      const kept = vestige.kept === true;
+      const read = vestige.read === true && !kept;
+      this.glow.push(x, 0, z, size, kept ? COLOR.ember : COLOR.light, kept ? 0.62 : read ? 0.3 : 0.42, SHAPE.diamond);
+      if (vestige.fresh === true && !read && !kept) this.glow.push(x, 0, z, size * 1.6, COLOR.light, 0.2, SHAPE.ring);
+      // ── End of the vestiges ──
     });
 
     this.ether.artifacts.forEach((artifact) => {
