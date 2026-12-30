@@ -3,7 +3,7 @@ import { BillboardCloud } from './billboards';
 import { createBodies, type Bodies, type WorldSight } from './bodies';
 import { createBlackHole, type BlackHole } from './blackhole';
 import { GENRES, starAt, type CorpseRing, type RingStore } from '../culture/corpse';
-import { createNebula, type Nebula } from './nebula';
+import { HEARTH_MIN_GLOW, createNebula, hearthGlowOf, hearthRim, type HearthSight, type Nebula } from './nebula';
 import { liftOf, PHRASE_MAX, WAVE_FADE_MS } from '../audio/symphony';
 import { SHAPE } from './shapes';
 import { PALETTE, THEMES, DURATIONS, type ThemeWire } from './tokens';
@@ -281,6 +281,8 @@ export interface FrameContext {
   readonly heldId: string | null;
   readonly frozenAt: number | null;
   readonly presence: number;
+  // The hearth (background_painters.dart, V3.63): home seen from the far country.
+  readonly hearth: HearthSight;
   readonly pxPerWorld: (x: number, y: number, z: number) => number;
   readonly far: (skyX: number, skyY: number) => number;
 }
@@ -380,6 +382,26 @@ function toScreen(x: number, y: number, z: number, camera: THREE.Camera, width: 
   out.sx = (_screen.x + 1) * 0.5 * width;
   out.sy = (1 - _screen.y) * 0.5 * height;
   out.onScreen = _screen.z < 1 && _screen.x > -1.2 && _screen.x < 1.2 && _screen.y > -1.2 && _screen.y < 1.2;
+}
+
+/**
+ * The hearth (map_screen.dart, _AmbientBackground; background_painters.dart,
+ * V3.63): the ether's heart — the sky's (0.5, 0.5), the world's origin —
+ * projected on the frame as fractions, and clamped to the rim: a compass
+ * in home's true direction. Its glow is the distance itself (1 − presence).
+ * In front of the eye, the projection says where home stands; behind it —
+ * farther than the stance can see — the side it stands on does.
+ */
+function hearthOf(camera: THREE.PerspectiveCamera, presence: number): HearthSight {
+  const glow = hearthGlowOf(presence);
+  if (glow <= HEARTH_MIN_GLOW) return { x: 0.5, y: 0.5, glow };
+  _point.set(0, 0, 0).applyMatrix4(camera.matrixWorldInverse);
+  if (_point.z < 0) {
+    _point.applyMatrix4(camera.projectionMatrix);
+    return { x: hearthRim((_point.x + 1) * 0.5), y: hearthRim((1 - _point.y) * 0.5), glow };
+  }
+  const side = (value: number): number => (value === 0 ? 0.5 : value > 0 ? 1 : 0);
+  return { x: side(_point.x), y: 1 - side(_point.y), glow };
 }
 
 function circlePoints(radius: number, segments = 192): THREE.Vector3[] {
@@ -896,6 +918,7 @@ export class Sky {
       heldId: view.heldId,
       frozenAt: view.frozenAt,
       presence: view.presence,
+      hearth: hearthOf(camera, view.presence),
       // CSS pixels per world unit, at that point's own depth.
       pxPerWorld: (x, y, z) =>
         (view.height * 0.5) / (view.tanHalfFov * camera.position.distanceTo(_point.set(x, y, z))),
