@@ -4677,3 +4677,34 @@ body.is-reduced #reveal.is-slinging {
   }
 }
 /* ── End of the Mirror's head ── */
+
+/* The Impact's cards (impact_screen.dart, _StatCard): the label over its
+   number on the left — the serif at twenty-eight, six under the label —,
+   the glyph on the right, twenty-eight in the card's colour at 0.72. */
+#impact-ledger li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  grid-template-areas:
+    "label glyph"
+    "value glyph";
+  column-gap: 12px;
+}
+
+.impact-label {
+  grid-area: label;
+}
+
+.impact-value {
+  grid-area: value;
+  margin-top: 6px;
+}
+
+.impact-icon {
+  grid-area: glyph;
+  align-self: center;
+  width: 28px;
+  height: 28px;
+  fill: currentColor;
+}
+/* ── End of the Impact's cards ── */
