@@ -72,7 +72,7 @@ unique atomique incluse). Idéal pour découvrir l'expérience.
 
 ```bash
 supabase link --project-ref <ref>
-supabase db push
+supabase db push --remote   # --remote n'est pas optionnel : depuis le CLI 3.7, `db push` seul cible la stack locale
 ```
 
    (Équivalent manuel : exécuter chaque fichier de

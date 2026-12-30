@@ -1,6 +1,6 @@
 # KENOS — canonical commands (see CONTRIBUTING.md for the full picture)
 .DEFAULT_GOAL := help
-.PHONY: help dev dev-cloud dev-local analyze test test-cloud test-coverage anchor-check build-web client-install client-dev client-check deploy-web deploy-web-legacy deploy-site serve-web db-start db-reset db-test db-push db-seed-load db-verify-load db-load-report db-wipe-load db-garden db-curate db-sow-vestiges prod-reset prod-sow prod-desow prod-watch prod-artifact-backlog prod-artifact-release prod-vestiges-corpus prod-vestiges-sow prod-vestiges-emit e2e gen-icons gen-audio coverage
+.PHONY: help dev dev-cloud dev-local analyze test test-cloud test-coverage anchor-check build-web client-install client-dev client-check deploy-web deploy-web-preview deploy-rollback deploy-web-legacy deploy-site serve-web db-start db-reset db-test db-push db-push-dry db-seed-load db-verify-load db-load-report db-wipe-load db-garden db-curate db-sow-vestiges prod-reset prod-sow prod-desow prod-watch prod-artifact-backlog prod-artifact-release prod-vestiges-corpus prod-vestiges-sow prod-vestiges-emit e2e gen-icons gen-audio coverage
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -54,21 +54,19 @@ client-dev: ## Run the web client V4 on its dev server (the demo ether without e
 client-check: ## The web client V4's whole gate: lint, types, tests, build, budget
 	cd client && pnpm check
 
-deploy-web: ## Build the web client V4 and deploy it to Vercel (prod)
-	@# The V4 is the client of the bascule (PORT_WEB_V4 §7, phase 5): a
-	@# static site, built and gated here, deployed with ITS vercel.json
-	@# (the CSP, the caches) under the root's link. The Flutter stays
-	@# deployable for seven days: deploy-web-legacy.
-	cd client && pnpm install --frozen-lockfile && pnpm check
-	rm -rf client/.vercel && cp -R .vercel client/.vercel
-	cd client && vercel deploy --prod --yes
-	@# Post-deploy gate: the domain MUST serve the V4's page, its CSP with
-	@# it (the page carries no inline script: without the header the
-	@# deployment is not the one that was built). Fails the target if not.
-	@sleep 5; curl -fsS https://kenos-lemon.vercel.app/ | grep -q 'assets/index-' \
-		&& curl -fsSI https://kenos-lemon.vercel.app/ | grep -qi '^content-security-policy' \
-		&& echo "production verified: the V4 is served, its CSP with it" \
-		|| (echo "PRODUCTION BROKEN - redeploy (make deploy-web)" && exit 1)
+deploy-web: ## Build the web client V4 for the real ether, smoke it on a preview, promote it to Vercel (prod), gate the address
+	@# Three guarded gestures in one (scripts/deploy_v4.sh): the ether's
+	@# values stay in the shell, the bundle is gated to carry the ether
+	@# (else it would open the demo), and production receives the very
+	@# deployment the smoke read. The Flutter stays deployable the whole
+	@# time: deploy-web-legacy, and deploy-rollback brings it back.
+	bash scripts/deploy_v4.sh prod
+
+deploy-web-preview: ## Build the web client V4 for the real ether, deploy a PREVIEW and smoke it — production untouched
+	bash scripts/deploy_v4.sh preview
+
+deploy-rollback: ## Bring production back to its previous deployment (the Flutter's, after the bascule)
+	bash scripts/deploy_v4.sh rollback
 
 deploy-web-legacy: ## LEGACY (seven days from the bascule): build the Flutter PWA for the real ether and deploy it to Vercel (prod)
 	@# NB: this rebuilds build/web with PROD credentials — the :4308
@@ -124,8 +122,13 @@ db-reset: ## Recreate the local database from the migrations
 db-test: ## pgTAP suite: 373 SQL invariants (RPC + RLS)
 	supabase test db
 
-db-push: ## Push unapplied migrations to the linked cloud project
-	supabase db push
+db-push: ## Push unapplied migrations to the linked cloud project (dry run: make db-push-dry)
+	@# --remote is not optional: since the CLI 3.7, `db push` alone targets
+	@# the LOCAL stack — a push that "succeeds" and reaches no cloud.
+	supabase db push --remote
+
+db-push-dry: ## List the migrations db-push would apply to the cloud — pushes nothing
+	supabase db push --remote --dry-run
 
 db-seed-load: ## Seed a 30-day load ramp into the local ether (READABLE sealed payloads, ~12k rows)
 	dart run tool/gen_load_payloads.dart > /tmp/kenos_payloads.csv
