@@ -9,6 +9,7 @@ import {
   clockAfterRemoval,
   cursorAt,
   draftPhrase,
+  groupSpanMs,
   livePhrase,
   phraseSlots,
   songSlots,
@@ -68,11 +69,20 @@ describe('the breath line', () => {
   it('lays the notes left to right, each as wide as its hold', () => {
     const line = breathOf(phraseSlots({ notes: [2, 9, 14], holds: [500, 1500, 1000] }));
     expect(line.totalMs).toBe(3000);
-    expect(line.segments.map((segment) => [segment.note, segment.holdMs, near(segment.from), near(segment.to), segment.onsetMs])).toEqual([
-      [2, 500, 0, near(1 / 6), 0],
-      [9, 1500, near(1 / 6), near(2 / 3), 500],
-      [14, 1000, near(2 / 3), 1, 2000],
+    expect(line.segments.map((segment) => [segment.note, segment.holdMs, near(segment.from), near(segment.to), segment.onsetMs, segment.sinceMs])).toEqual([
+      [2, 500, 0, near(1 / 6), 0, 0],
+      [9, 1500, near(1 / 6), near(2 / 3), 500, 500],
+      [14, 1000, near(2 / 3), 1, 2000, 2000],
     ]);
+  });
+
+  it('reads each phrase of a song on its own clock, wherever it stands on the band', () => {
+    const line = breathOf(songSlots([{ notes: [4], holds: [300] }, { notes: [11, 2], holds: [2000, 700] }], 600));
+    expect(line.segments.map((segment) => [segment.group, segment.onsetMs, segment.sinceMs])).toEqual([[0, 0, 0], [1, 900, 0], [1, 2900, 2000]]);
+    // A phrase spans to its last onset; a single note, a default hold.
+    expect(groupSpanMs(line, 1)).toBe(2000);
+    expect(groupSpanMs(line, 0)).toBe(HOLD_DEFAULT_MS);
+    expect(groupSpanMs(line, 7)).toBe(0);
   });
 
   it('is the whole band for one note', () => {

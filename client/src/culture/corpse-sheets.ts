@@ -41,6 +41,22 @@ import type { ContributeResult, ConstellationRepository, CorpseLine, SeededConst
 import type { ConstellationSync } from './sync';
 import { ETHER_VOICES } from '../ether/wire';
 import { liftOf } from '../audio/symphony';
+import { noteName, scaleOctaves } from '../audio/note-name';
+import {
+  breathCount,
+  breathOf,
+  clockAfterRemoval,
+  cursorAt,
+  draftPhrase,
+  groupSpanMs,
+  livePhrase,
+  phraseSlots,
+  songSlots,
+  withTap,
+  withoutLast,
+  type BreathLine,
+  type PadTap,
+} from './breath';
 import { resolveResting, type Vec2 } from '../sky/laws';
 import { PALETTE } from '../sky/tokens';
 import { REPORT_REASONS, reportReasons, reportWords } from '../guards/report';
@@ -65,6 +81,12 @@ const SONG_FIRST_DELAY_MS = 700;
 const SONG_PHRASE_GAP_MS = 600;
 // REJOUER LA CHANSON: the voices of the song before are let go first.
 const REPLAY_DELAY_MS = 200;
+// The line of breath's clock: the last note's segment grows forty times a
+// second — five, calm, under a reduced motion. A ninth touch, refused, is
+// told by the count breathing once.
+const LIVE_FRAME_MS = 40;
+const LIVE_STEP_MS = 200;
+const NUDGE_MS = 900;
 // The figure above the closed poem: 104 CSS px, drawn at twice the density.
 const FIGURE_CSS_PX = 104;
 const FIGURE_DPR = 2;
@@ -198,13 +220,9 @@ export interface CorpseSheetsOptions {
   readonly onSalonSeeded?: ((seeded: SeededConstellation, at: Vec2) => void) | undefined;
 }
 
-// One touch on the composer's pad: its note, its instant, where it fell.
-export interface PadTap {
-  readonly note: number;
-  readonly atMs: number;
-  readonly x: number;
-  readonly y: number;
-}
+// One touch on the composer's pad lives in breath.ts, with the draft it
+// makes — re-exported here, where the sheets always found it.
+export type { PadTap } from './breath';
 
 // The sheets' doors: sowing, the blind line, the reading — plus the
 // one-time guide and Échap.
@@ -309,19 +327,26 @@ export function createCorpseSheets(
   const previousText = byId('ring-previous');
   const listenButton = byId<HTMLButtonElement>('ring-listen');
   const firstLine = byId('ring-first');
+  const composer = byId('ring-composer');
   const pad = byId('ring-pad');
-  const padEmpty = pad.querySelector('.pad-empty') as HTMLElement;
+  const padNote = byId('ring-pad-note');
   const thread = byId('ring-thread');
+  const breath = byId('ring-breath');
+  const count = byId('ring-count');
   const phraseActs = byId('ring-phrase-acts');
   const hearButton = byId<HTMLButtonElement>('ring-hear');
+  const undoButton = byId<HTMLButtonElement>('ring-undo');
   const eraseButton = byId<HTMLButtonElement>('ring-erase');
   const lineInput = byId<HTMLInputElement>('ring-line');
+  const lineCount = byId('ring-line-count');
   const giveButton = byId<HTMLButtonElement>('ring-give');
+  const previousBreath = byId('ring-previous-breath');
   const silenceButton = byId<HTMLButtonElement>('ring-silence');
   const reading = byId('ring-read');
   const readName = byId('ring-read-name');
   const figure = byId<HTMLCanvasElement>('ring-figure');
   const songState = byId('ring-song-state');
+  const songBreath = byId('ring-song-breath');
   const linesRoot = byId('ring-lines');
   const replayButton = byId<HTMLButtonElement>('ring-replay');
   const foot = byId('ring-foot');
@@ -390,8 +415,21 @@ export function createCorpseSheets(
   let identityOk = false;
   let careOk = false;
   // The composer's draft: every touch, its note and its instant.
-  let taps: PadTap[] = [];
+  let taps: readonly PadTap[] = [];
   let clockStartMs = 0;
+  // A listening under way — the draft's own, or the phrase that precedes:
+  // the band its cursor crosses, the instant it began, the button that
+  // stops it, and whether the pad's notes swell with it.
+  let listening: { readonly band: HTMLElement; readonly line: BreathLine; readonly button: HTMLButtonElement; readonly word: string; readonly onPad: boolean; startedAtMs: number; steppedAt: number } | null = null;
+  // The song read from a closed ring: its line under the figure, and the
+  // instant its cursor starts from.
+  let songLine: BreathLine | null = null;
+  let songStartedAtMs: number | null = null;
+  let songSteppedAt = -1;
+  // The line's own clock: a frame while something must move — the breath
+  // of a note still held, a cursor crossing a band.
+  let frame = 0;
+  let lastLiveMs = 0;
   // What a song leaves in the air: the timers that start and end its
   // notes, and the voices — all released when the panel goes.
   const timers = new Set<number>();
@@ -440,6 +478,7 @@ export function createCorpseSheets(
     still();
     for (const timer of fadeTimers) clearTimeout(timer);
     fadeTimers.clear();
+    restComposer();
     if (ring !== null) store.release(ring.id);
     sow.classList.remove('is-open');
     write.classList.remove('is-open');
@@ -570,33 +609,61 @@ export function createCorpseSheets(
 
   // ── The composer's pad ───────────────────────────────────────────────
   // Tap the void: the height is the note, the time is the finger's own
-  // rhythm. The dot lands exactly where the finger fell; a hairline
-  // joins the touches in played order.
+  // rhythm. The dot lands exactly where the finger fell; a hairline joins
+  // the touches in played order. The pad is an instrument: each octave
+  // named beside its DO, the void's faintest grid under the hand, the
+  // note just played written in its corner until the next touch — and
+  // under it the line of breath, what will be heard: every note a segment
+  // as long as its hold, the last one growing until the next touch.
 
-  function draft(): ParsedPhrase | null {
-    if (taps.length === 0) return null;
-    const notes = taps.map((tap) => tap.note);
-    // The last note's hold ends the phrase; the others last exactly as
-    // long as the stranger waited before the next.
-    const holds = taps.map((tap, i) => (i === taps.length - 1 ? HOLD_DEFAULT_MS : taps[i + 1]!.atMs - tap.atMs));
-    return { notes, holds };
+  const draft = (): ParsedPhrase | null => draftPhrase(taps);
+
+  // The hue of a note by its time in its phrase (kenos_wave.dart: the
+  // band it is born in) — the dot, the segment, the instrument.
+  const hueAt = (atMs: number, spanMs: number): string => HUE_CSS[hueOf(timeX(atMs, spanMs))]!;
+
+  // A phrase's span as playPhrase reads it: to its last onset, a single
+  // note's at least a default hold.
+  function spanOfHolds(holds: readonly number[]): number {
+    let last = 0;
+    for (let i = 0; i < holds.length - 1; i += 1) last += holds[i]!;
+    return Math.max(last, HOLD_DEFAULT_MS);
+  }
+
+  // The pad dressed once: the DO of each octave beside its row — the top
+  // crystalline, the bottom heavy.
+  for (const octave of scaleOctaves()) {
+    const label = document.createElement('span');
+    label.className = 'pad-octave';
+    label.textContent = octave.name;
+    label.style.top = `${(((PENTATONIC.length - 1 - octave.note) / PENTATONIC.length) * 100).toFixed(2)}%`;
+    pad.appendChild(label);
   }
 
   function renderPad(): void {
     for (const dot of pad.querySelectorAll('.pad-dot')) dot.remove();
     thread.replaceChildren();
-    padEmpty.hidden = taps.length > 0;
-    if (taps.length === 0) return;
-    const spanMs = Math.max(taps[taps.length - 1]!.atMs, HOLD_DEFAULT_MS);
+    const phrase = draft();
+    pad.classList.toggle('has-notes', phrase !== null);
+    if (phrase === null) return;
+    const spanMs = spanOfHolds(phrase.holds);
     const points: string[] = [];
     taps.forEach((tap, i) => {
-      points.push(`${(tap.x * 100).toFixed(2)},${(tap.y * 100).toFixed(2)}`);
+      const left = `${(tap.x * 100).toFixed(2)}`;
+      const top = `${(tap.y * 100).toFixed(2)}`;
+      points.push(`${left},${top}`);
+      const hue = hueAt(tap.atMs, spanMs);
+      // Later notes breathe brighter (the Dart's own ramp), each on the
+      // hue of its time; its rank written inside.
+      const breath = Math.round((0.45 + (0.55 * (i + 1)) / PHRASE_MAX_NOTES) * 100);
       const dot = document.createElement('span');
       dot.className = 'pad-dot';
-      dot.style.left = `${(tap.x * 100).toFixed(2)}%`;
-      dot.style.top = `${(tap.y * 100).toFixed(2)}%`;
-      dot.style.background = HUE_CSS[hueOf(timeX(tap.atMs, spanMs))]!;
-      dot.style.opacity = (0.45 + (0.55 * (i + 1)) / PHRASE_MAX_NOTES).toFixed(3);
+      dot.style.left = `${left}%`;
+      dot.style.top = `${top}%`;
+      dot.style.background = `color-mix(in srgb, ${hue} ${breath}%, transparent)`;
+      dot.style.setProperty('--hue', hue);
+      dot.textContent = String(i + 1);
+      if (i === taps.length - 1) dot.classList.add('is-last');
       pad.appendChild(dot);
     });
     if (points.length >= 2) {
@@ -607,49 +674,297 @@ export function createCorpseSheets(
     }
   }
 
-  function clearPad(): void {
-    taps = [];
-    clockStartMs = 0;
-    renderPad();
+  // A light wave at the finger — nothing under a reduced motion.
+  function ripple(x: number, y: number, hue: string): void {
+    for (const old of pad.querySelectorAll('.pad-ripple')) old.remove();
+    if (wantsReducedMotion()) return;
+    const wave = document.createElement('span');
+    wave.className = 'pad-ripple';
+    wave.style.left = `${(x * 100).toFixed(2)}%`;
+    wave.style.top = `${(y * 100).toFixed(2)}%`;
+    wave.style.borderColor = hue;
+    wave.addEventListener('animationend', () => wave.remove(), { once: true });
+    pad.appendChild(wave);
+  }
+
+  // A word said softly: the line breathes once.
+  function nudge(node: HTMLElement): void {
+    if (wantsReducedMotion()) return;
+    node.classList.remove('is-nudged');
+    window.requestAnimationFrame(() => node.classList.add('is-nudged'));
+    const timer = window.setTimeout(() => {
+      fadeTimers.delete(timer);
+      node.classList.remove('is-nudged');
+    }, NUDGE_MS);
+    fadeTimers.add(timer);
+  }
+
+  // ── The line of breath (breath.ts) ───────────────────────────────────
+  // Every note a segment as wide as its hold, in the hue of its time in
+  // its phrase; a cursor crosses the band while it is heard.
+
+  const EMPTY_LINE: BreathLine = Object.freeze({ totalMs: 0, segments: Object.freeze([]) });
+
+  function renderBreath(band: HTMLElement, line: BreathLine): void {
+    const nodes = [...band.querySelectorAll<HTMLElement>('.breath-note')];
+    while (nodes.length < line.segments.length) {
+      const node = document.createElement('span');
+      node.className = 'breath-note';
+      band.insertBefore(node, band.querySelector('.breath-cursor'));
+      nodes.push(node);
+    }
+    while (nodes.length > line.segments.length) nodes.pop()!.remove();
+    line.segments.forEach((segment, index) => {
+      const node = nodes[index]!;
+      node.style.flexGrow = segment.holdMs.toFixed(1);
+      node.dataset.group = String(segment.group);
+      node.style.setProperty('--hue', hueAt(segment.sinceMs, groupSpanMs(line, segment.group)));
+    });
+  }
+
+  // The cursor of a listening on its band — or gone.
+  function moveCursor(band: HTMLElement, x: number | null): void {
+    const cursor = band.querySelector<HTMLElement>('.breath-cursor');
+    if (x === null) {
+      cursor?.remove();
+      return;
+    }
+    if (cursor === null) {
+      const made = document.createElement('span');
+      made.className = 'breath-cursor';
+      band.appendChild(made);
+      made.style.left = `${(x * 100).toFixed(2)}%`;
+      return;
+    }
+    cursor.style.left = `${(x * 100).toFixed(2)}%`;
+  }
+
+  // A listening under way: the band it crosses, the hand that stops it.
+  const HEAR_WORD = 'Écouter ma phrase';
+  const LISTEN_WORD = 'Écouter';
+  const STOP_WORD = 'Arrêter';
+
+  function startListening(band: HTMLElement, line: BreathLine, phrase: ParsedPhrase, button: HTMLButtonElement, word: string, onPad: boolean): void {
+    stopListening();
+    renderBreath(band, line);
+    playPhrase(phrase, sweep);
+    listening = { band, line, button, word, onPad, startedAtMs: performance.now(), steppedAt: -1 };
+    band.classList.add('is-listening');
+    button.textContent = STOP_WORD;
+    refreshGive();
+    wake();
+  }
+
+  function stopListening(): void {
+    const was = listening;
+    listening = null;
+    // The voices in the air go first: one phrase at a time.
+    still();
+    if (was === null) return;
+    was.band.classList.remove('is-listening');
+    moveCursor(was.band, null);
+    lightIndex(was.band, -1);
+    if (was.onPad) setSounding(-1);
+    was.button.textContent = was.word;
+    refreshGive();
+  }
+
+  // The note that sounds swells on the pad; -1, none.
+  let sounding = -1;
+  function setSounding(index: number): void {
+    if (index === sounding) return;
+    sounding = index;
+    pad.querySelectorAll('.pad-dot').forEach((dot, i) => dot.classList.toggle('is-sounding', i === index));
+  }
+
+  // The phrase that sounds lights its notes on the song's line.
+  function lightPhrase(index: number): void {
+    songBreath.querySelectorAll<HTMLElement>('.breath-note').forEach((node) => {
+      node.classList.toggle('is-sounding', index >= 0 && node.dataset.group === String(index));
+    });
+  }
+
+  // On a phrase's own line, the note that sounds.
+  function lightIndex(band: HTMLElement, index: number): void {
+    band.querySelectorAll('.breath-note').forEach((node, i) => node.classList.toggle('is-sounding', i === index));
+  }
+
+  // The composer at rest: no frame, no listening, no cursor, the hands'
+  // words put back.
+  function restComposer(): void {
+    window.cancelAnimationFrame(frame);
+    frame = 0;
+    listening = null;
+    songLine = null;
+    songStartedAtMs = null;
+    hearButton.textContent = HEAR_WORD;
+    listenButton.textContent = LISTEN_WORD;
+    for (const old of pad.querySelectorAll('.pad-ripple')) old.remove();
+    moveCursor(songBreath, null);
+    lightPhrase(-1);
+  }
+
+  // The line's clock: a frame while a note still grows, a cursor crosses
+  // or a song travels — asleep the rest of the time.
+  function wake(): void {
+    if (frame === 0) frame = window.requestAnimationFrame(beat);
+  }
+
+  function beat(): void {
+    frame = 0;
+    const nowMs = performance.now();
+    let again = false;
+    if (listening !== null) again = tickListening(nowMs) || again;
+    if (songLine !== null) again = tickSong(nowMs) || again;
+    if (which === 'write' && listening === null && taps.length > 0) again = tickLive(nowMs) || again;
+    if (again) wake();
+  }
+
+  // The note still under the finger grows its segment: forty times a
+  // second, and calm under a reduced motion — a step five times a second.
+  function tickLive(nowMs: number): boolean {
+    if (nowMs - lastLiveMs < (wantsReducedMotion() ? LIVE_STEP_MS : LIVE_FRAME_MS)) return true;
+    lastLiveMs = nowMs;
+    const live = livePhrase(taps, nowMs - clockStartMs);
+    if (live === null) return false;
+    const line = breathOf(phraseSlots(live));
+    renderBreath(breath, line);
+    count.textContent = breathCount(live.notes.length, line.totalMs);
+    return true;
+  }
+
+  // The listening: the cursor travels the band and the note that sounds
+  // swells on the pad — under a reduced motion, the cursor steps from
+  // note to note, without animation.
+  function tickListening(nowMs: number): boolean {
+    const ear = listening;
+    if (ear === null) return false;
+    const elapsedMs = nowMs - ear.startedAtMs;
+    if (!songAlive || elapsedMs >= ear.line.totalMs) {
+      stopListening();
+      return false;
+    }
+    const cursor = cursorAt(ear.line, elapsedMs);
+    if (wantsReducedMotion()) {
+      if (cursor.segment !== null && cursor.segment.onsetMs !== ear.steppedAt) {
+        ear.steppedAt = cursor.segment.onsetMs;
+        moveCursor(ear.band, cursor.segment.from);
+      }
+    } else {
+      moveCursor(ear.band, cursor.x);
+    }
+    const heard = cursor.segment === null ? -1 : ear.line.segments.indexOf(cursor.segment);
+    lightIndex(ear.band, heard);
+    if (ear.onPad) setSounding(heard);
+    return true;
+  }
+
+  // The composer's whole state after the hand moved: the line of what
+  // will be heard, the count beside it, the hands.
+  function refreshComposer(): void {
+    const phrase = draft();
+    const empty = phrase === null;
+    hearButton.disabled = empty;
+    undoButton.disabled = empty;
+    eraseButton.disabled = empty;
+    // While the draft itself is heard, its band is the listening's.
+    if (listening === null || listening.band !== breath) {
+      if (phrase === null) {
+        renderBreath(breath, EMPTY_LINE);
+        count.textContent = '';
+      } else {
+        const line = breathOf(phraseSlots(livePhrase(taps, performance.now() - clockStartMs) ?? phrase));
+        renderBreath(breath, line);
+        count.textContent = breathCount(phrase.notes.length, line.totalMs);
+      }
+    }
     refreshGive();
   }
 
   pad.addEventListener('pointerdown', (event) => {
-    if (taps.length >= PHRASE_MAX_NOTES) return;
+    if (taps.length >= PHRASE_MAX_NOTES) {
+      // The law (NotePhrase.maxNotes), refused softly: the count beside
+      // the band already says the maximum — it breathes once more.
+      nudge(count);
+      return;
+    }
     event.preventDefault();
-    if (taps.length === 0) clockStartMs = performance.now();
+    const wallMs = performance.now();
+    if (taps.length === 0) clockStartMs = wallMs;
     const box = pad.getBoundingClientRect();
     const x = clamp((event.clientX - box.left) / box.width, 0, 1);
     const y = clamp((event.clientY - box.top) / box.height, 0, 1);
     const note = noteForY(y);
-    taps.push({ note, atMs: performance.now() - clockStartMs, x, y });
-    // No haptic on a note: the product's pad keeps the hand silent here
-    // (corpse_screen.dart pulses seal and launch alone) — the sound is
-    // the whole answer.
+    const added = withTap(taps, { note, atMs: wallMs - clockStartMs, x, y });
+    if (added === null) return;
     // A re-listening ends the phrase before it: one phrase at a time.
-    still();
+    stopListening();
+    taps = added;
+    const hue = HUE_CSS[hueOf(x)]!;
+    padNote.textContent = noteName(note);
+    padNote.style.color = hue;
+    // A touch is heard at once, held a moment. No haptic on a note: the
+    // product's pad keeps the hand silent here (corpse_screen.dart pulses
+    // seal and launch alone) — the sound is the whole answer.
     sound(note, PAD_TAP_HOLD_MS, { x: 0, z: 0, loudness: 1, timbre: HUE_TIMBRE[hueOf(x)]! });
     renderPad();
-    refreshGive();
+    ripple(x, y, hue);
+    lastLiveMs = 0;
+    refreshComposer();
+    wake();
   });
+
+  function clearPad(): void {
+    stopListening();
+    taps = [];
+    clockStartMs = 0;
+    padNote.textContent = '';
+    renderPad();
+    refreshComposer();
+  }
+
+  // « Retirer la dernière »: the last note leaves, the others keep their
+  // place and their rhythm; the clock starts again from the note that now
+  // ends the phrase (breath.ts).
+  function undoLast(): void {
+    if (taps.length === 0) return;
+    stopListening();
+    taps = withoutLast(taps);
+    clockStartMs = clockAfterRemoval(taps, performance.now());
+    const last = taps[taps.length - 1];
+    padNote.textContent = last === undefined ? '' : noteName(last.note);
+    renderPad();
+    lastLiveMs = 0;
+    refreshComposer();
+    wake();
+  }
 
   function hearDraft(): void {
     const phrase = draft();
     if (phrase === null) return;
-    // One phrase at a time: the one in the air goes first.
-    still();
-    playPhrase(phrase, sweep);
+    startListening(breath, breathOf(phraseSlots(phrase)), phrase, hearButton, HEAR_WORD, true);
   }
 
-  hearButton.onclick = hearDraft;
+  // The hand plays the phrase — and stops it while it plays.
+  hearButton.onclick = () => {
+    if (listening !== null && listening.button === hearButton) stopListening();
+    else hearDraft();
+  };
+  undoButton.onclick = undoLast;
   eraseButton.onclick = clearPad;
 
   function refreshGive(): void {
     if (which !== 'write' || ring === null) return;
-    const empty = isSong() ? taps.length === 0 : lineInput.value.trim() === '';
-    // The void gives nothing to the void: an empty line never leaves.
-    giveButton.disabled = sending || empty || deadText !== '';
-    giveButton.textContent = sending ? 'Don…' : isSong() ? 'Donner la phrase' : 'Donner la ligne';
+    const song = isSong();
+    const empty = song ? taps.length === 0 : lineInput.value.trim() === '';
+    // The void gives nothing to the void: an empty line never leaves — and
+    // nothing leaves while a phrase is heard.
+    const shut = sending || empty || deadText !== '' || listening !== null;
+    giveButton.disabled = shut;
+    giveButton.setAttribute('aria-disabled', String(shut));
+    giveButton.textContent = sending ? 'Don…' : song ? 'Donner la phrase' : 'Donner la ligne';
+    // The line's measure, as the Dart's field counts it (maxLength 140).
+    lineCount.textContent = `${lineInput.value.length}/${LINE_MAX}`;
   }
 
   lineInput.addEventListener('input', refreshGive);
@@ -678,9 +993,15 @@ export function createCorpseSheets(
         ? 'TU OUVRES LA CHANSON — LA PREMIÈRE PHRASE EST À TOI.'
         : 'TU OUVRES LE POÈME — LA PREMIÈRE LIGNE EST À TOI.';
     }
-    pad.hidden = !song;
+    composer.hidden = !song;
     phraseActs.hidden = !song;
     lineInput.hidden = song;
+    lineCount.hidden = song;
+    // The phrase that precedes, seen as it will be heard: its line under
+    // its name.
+    const before = song && previous !== null ? parsePhrase(previous.text) : null;
+    previousBreath.hidden = before === null;
+    if (before !== null) renderBreath(previousBreath, breathOf(phraseSlots(before)));
     refreshGive();
   }
 
@@ -701,13 +1022,14 @@ export function createCorpseSheets(
     const song = isSong();
     const t = Math.max(2, Math.min(7, ring.target));
     const drawn = Math.max(0, Math.min(ring.lineCount, t));
-    // The measure (V3.46): where the poem stands, where it ends.
+    // The measure (V3.46): where the poem stands, where it ends — a
+    // station full for a line given, half for the one being written,
+    // hollow for those still owed.
     measure.replaceChildren();
     for (let i = 0; i < t; i += 1) {
-      const dot = document.createElement('span');
-      dot.textContent = i < drawn ? '●' : '○';
-      if (i < drawn) dot.className = 'is-drawn';
-      measure.appendChild(dot);
+      const station = document.createElement('span');
+      station.className = `station ${i < drawn ? 'is-drawn' : i === drawn ? 'is-now' : 'is-next'}`;
+      measure.appendChild(station);
     }
     measureLine.textContent = song
       ? `PHRASE ${drawn + 1} SUR ${t} — LA DERNIÈRE REFERME LA CHANSON`
@@ -716,8 +1038,10 @@ export function createCorpseSheets(
     countdown.textContent = ring.state === 'OPEN' ? countdownText(ring.createdAt, Date.now()) : '';
     taps = [];
     clockStartMs = 0;
+    padNote.textContent = '';
     lineInput.value = '';
     renderPad();
+    refreshComposer();
     renderDoor();
     show(write);
     if (!song) requestAnimationFrame(() => lineInput.focus());
@@ -751,12 +1075,16 @@ export function createCorpseSheets(
     renderDoor();
   }
 
+  // The phrase that precedes is heard as it will be continued — seen on
+  // its line under its name; the hand plays it, and stops it.
   listenButton.onclick = () => {
-    if (previous === null) return;
-    const phrase = parsePhrase(previous.text);
+    if (listening !== null && listening.button === listenButton) {
+      stopListening();
+      return;
+    }
+    const phrase = previous === null ? null : parsePhrase(previous.text);
     if (phrase === null) return;
-    still();
-    playPhrase(phrase, sweep);
+    startListening(previousBreath, breathOf(phraseSlots(phrase)), phrase, listenButton, LISTEN_WORD, false);
   };
 
   async function give(): Promise<void> {
@@ -929,6 +1257,43 @@ export function createCorpseSheets(
   }
 
   // A song is known by its first line: a sealed note phrase, not text.
+  // Its line of breath under the figure (breath.ts): the cursor crosses
+  // the phrases in order, each lighting as it sounds — stepped, without
+  // animation, under a reduced motion.
+  function startSongLine(phrases: ParsedPhrase[], delayMs: number): void {
+    songLine = breathOf(songSlots(phrases, SONG_PHRASE_GAP_MS));
+    songStartedAtMs = performance.now() + delayMs;
+    songSteppedAt = -1;
+    renderBreath(songBreath, songLine);
+    moveCursor(songBreath, null);
+    lightPhrase(-1);
+    wake();
+  }
+
+  function tickSong(nowMs: number): boolean {
+    const line = songLine;
+    if (line === null || songStartedAtMs === null) return false;
+    const elapsedMs = nowMs - songStartedAtMs;
+    // The song has not begun yet.
+    if (elapsedMs < 0) return true;
+    if (!songAlive || elapsedMs >= line.totalMs) {
+      moveCursor(songBreath, null);
+      lightPhrase(-1);
+      return false;
+    }
+    const cursor = cursorAt(line, elapsedMs);
+    if (wantsReducedMotion()) {
+      if (cursor.phrase !== null && cursor.phrase !== songSteppedAt) {
+        songSteppedAt = cursor.phrase;
+        moveCursor(songBreath, line.segments.find((segment) => segment.group === cursor.phrase)?.from ?? 0);
+      }
+    } else {
+      moveCursor(songBreath, cursor.x);
+    }
+    lightPhrase(cursor.phrase ?? -1);
+    return true;
+  }
+
   function phrasesOf(lines: readonly CorpseLine[]): ParsedPhrase[] | null {
     const parsed = lines.map((line) => parsePhrase(line.text));
     return parsed.length > 0 && parsed.every((phrase) => phrase !== null) ? parsed : null;
@@ -1009,6 +1374,9 @@ export function createCorpseSheets(
       ? `— ${target.curatedBy} —`
       : song ? words.footSong : words.footPoem;
     replayButton.hidden = !song;
+    songBreath.hidden = !song;
+    moveCursor(songBreath, null);
+    lightPhrase(-1);
     songState.hidden = true;
     songState.classList.remove('is-singing');
     // A live-ether reading may be flagged for the guardian (V3.51); a
@@ -1026,6 +1394,7 @@ export function createCorpseSheets(
     if (song) {
       songState.hidden = false;
       songState.textContent = words.songIdle;
+      startSongLine(phrases, SONG_FIRST_DELAY_MS);
       later(() => playSong(phrases), SONG_FIRST_DELAY_MS);
     }
   }
@@ -1036,6 +1405,7 @@ export function createCorpseSheets(
     if (phrases === null) return;
     // The song in the air dies first; the replay lets its tail go.
     still();
+    startSongLine(phrases, REPLAY_DELAY_MS);
     later(() => playSong(phrases), REPLAY_DELAY_MS);
   };
 

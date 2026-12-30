@@ -83,6 +83,8 @@ export interface BreathSegment {
   readonly to: number;
   // From the first note of what is played.
   readonly onsetMs: number;
+  // From the first note of its own phrase.
+  readonly sinceMs: number;
   // The phrase the note belongs to.
   readonly group: number;
 }
@@ -113,15 +115,32 @@ export function breathOf(slots: readonly BreathSlot[]): BreathLine {
   const totalMs = slots.reduce((sum, slot) => sum + Math.max(0, slot.holdMs), 0);
   const segments: BreathSegment[] = [];
   const across = (ms: number): number => (totalMs <= 0 ? 0 : ms / totalMs);
+  const groupStarts = new Map<number, number>();
   let onsetMs = 0;
   for (const slot of slots) {
     const holdMs = Math.max(0, slot.holdMs);
+    const group = slot.group ?? 0;
     if (slot.note !== null) {
-      segments.push({ note: slot.note, holdMs, from: across(onsetMs), to: across(onsetMs + holdMs), onsetMs, group: slot.group ?? 0 });
+      const started = groupStarts.get(group) ?? onsetMs;
+      groupStarts.set(group, started);
+      segments.push({ note: slot.note, holdMs, from: across(onsetMs), to: across(onsetMs + holdMs), onsetMs, sinceMs: onsetMs - started, group });
     }
     onsetMs += holdMs;
   }
   return { totalMs, segments };
+}
+
+// The span a phrase is read over on the band (its own clock): from its
+// first note to its last onset, a single note's at least a default hold.
+export function groupSpanMs(line: BreathLine, group: number): number {
+  let last = 0;
+  let heard = false;
+  for (const segment of line.segments) {
+    if (segment.group !== group) continue;
+    heard = true;
+    last = Math.max(last, segment.sinceMs);
+  }
+  return heard ? Math.max(last, HOLD_DEFAULT_MS) : 0;
 }
 
 // Where the listening stands.
