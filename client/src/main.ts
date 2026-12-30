@@ -13,6 +13,7 @@ import { CARE_MOMENT, helpLines, readerCare } from './guards/care';
 import { createCorpseStore, type CorpseRing } from './culture/corpse';
 import { CORPSE_WORDS, createCorpseSheets } from './culture/corpse-sheets';
 import { createCursor } from './app/cursor';
+import { createSkyClock } from './sky/clock';
 import { createStarKeys } from './app/focus';
 import { pulse as haptic, type KenosPulse } from './app/haptics';
 import { createGuards } from './guards/guards';
@@ -65,10 +66,6 @@ const METEOR_MIN_MS = 9000;
 const METEOR_SPAN_MS = 13000;
 const METEOR_FIRST_MS = 9000;
 const HINT_DISMISS_MS = 14000;
-// V3.73 (map_screen.dart): « reduce animations » calms the heavens, it
-// never stills them — the orbit tick goes from 12 to 48 ms, the beat
-// slows fivefold. A frozen ether reads as a broken sky.
-const REDUCED_STRIDE = 0.2;
 // The fold of the doors of writing (map_screen.dart, V3.70): under the
 // survey zoom plus this breath they kneel into the pebble; the pebble's
 // tap pins them, and a pinch of more than the release (V3.71) un-pins.
@@ -298,19 +295,17 @@ async function boot(): Promise<void> {
     camera.updateMatrixWorld(true);
   }
 
-  let skyMs = epochMs;
-  let lastSkyWallMs = performance.now();
+  // The sky's clock is the wall (clock.ts — map_screen.dart's orbit
+  // ticker reads DateTime.now() at every tick). V3.73: « reduce
+  // animations » calms the heavens' effects (the twinkles, the glides),
+  // it never stills nor slows their clock — a frozen ether reads as a
+  // broken sky.
+  const skyClock = createSkyClock(epochMs);
 
   // Whole milliseconds, as Date.now() gave them: the laws count them as
   // Dart does (ridesAMoon wants an integer).
   function skyNowMs(): number {
-    return Math.floor(skyMs);
-  }
-
-  function tickSky(wallMs: number): void {
-    const elapsed = Math.max(0, wallMs - lastSkyWallMs);
-    lastSkyWallMs = wallMs;
-    skyMs += view.reducedMotion ? elapsed * REDUCED_STRIDE : elapsed;
+    return skyClock.now();
   }
 
   function currentStance(): string {
@@ -888,7 +883,6 @@ async function boot(): Promise<void> {
     const dtMs = Math.min(64, wallMs - lastWallMs);
     lastWallMs = wallMs;
     view.reducedMotion = wantsReducedMotion();
-    tickSky(wallMs);
     rig.glide(dtMs);
     rig.easeStance(dtMs);
     rig.easeTravel(dtMs);

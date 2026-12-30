@@ -658,7 +658,9 @@ export class Sky {
         0.16,
       );
     });
-    this.group.add(...this.artifactLines);
+    // On the production ether no poem is bundled (they arrive with the
+    // constellations): three.js speaks of an add() without an object.
+    if (this.artifactLines.length > 0) this.group.add(...this.artifactLines);
 
     // The constellations (src/corpse.js): each ring's drawn stars joined
     // by a faint polyline on the plane — rebuilt when the store says so.
