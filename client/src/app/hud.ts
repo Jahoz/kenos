@@ -4,6 +4,7 @@ import { mediaWords, playAudio, stopPlayback } from '../ether/media';
 import { PLAQUE_LINES } from '../sky/plaque';
 import { DURATIONS, THEMES, type ThemeWire } from '../sky/tokens';
 import { resonanceMessage, type UserStats } from '../stats/stats';
+import { createSlingTracker, SLING_SLOP_PX } from './sling';
 import { pactWords, seuilWords } from '../voice/threshold';
 import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
 import type { Echo } from '../ether/echo';
@@ -538,6 +539,9 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
   let careOpener: ((echo: ReadEcho) => void) | null = null;
   // The reader's SIGNALER: the ritual knows which echo is being read.
   let reportOpener: (() => void) | null = null;
+  // ── The sling ── what lets go of a drag in flight when the fate leaves.
+  let releaseSling: (() => void) | null = null;
+  // ── End of the sling ──
   let veilFrame = 0;
   function showCare(echo: ReadEcho): void {
     const carries = careThemes(echo.text).length > 0;
@@ -1294,23 +1298,65 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
       byId<HTMLButtonElement>('fate-relaunch').onclick = () => onDecide(true);
       byId<HTMLButtonElement>('fate-rest').onclick = () => onDecide(false);
       byId<HTMLButtonElement>('fate-leave').onclick = () => onDecide(null);
-      reveal.onpointerdown = (event) => {
-        reveal.dataset.swipeFrom = String(event.clientY);
+      // ── The sling (reveal_sheet.dart, V3.91; sling.ts) ── The panel
+      // follows the hand while it decides: a travel of ninety damped
+      // pixels or a flick of 650 px/s decides — a slip of the finger never
+      // does. The pointer is held once the hand means it: until then, a
+      // tap stays a tap for the doors above.
+      const sling = createSlingTracker();
+      let slingPointer: number | null = null;
+      const unFollow = (): void => {
+        reveal.classList.remove('is-slinging');
+        reveal.style.removeProperty('--sling');
       };
-      reveal.onpointerup = (event) => {
-        const from = reveal.dataset.swipeFrom;
-        delete reveal.dataset.swipeFrom;
-        if (from === undefined) return;
-        const dy = Number(from) - event.clientY;
-        if (Math.abs(dy) > 60) onDecide(dy > 0);
+      const release = (): void => {
+        const held = slingPointer;
+        slingPointer = null;
+        if (held !== null && reveal.hasPointerCapture(held)) reveal.releasePointerCapture(held);
+        unFollow();
+      };
+      releaseSling = release;
+      reveal.onpointerdown = (event) => {
+        if (event.button !== 0) return;
+        slingPointer = event.pointerId;
+        sling.start(event.clientY, event.timeStamp);
+      };
+      reveal.onpointermove = (event) => {
+        if (event.pointerId !== slingPointer) return;
+        const offsetPx = sling.move(event.clientY, event.timeStamp);
+        if (Math.abs(sling.travelPx) <= SLING_SLOP_PX) return;
+        try {
+          if (!reveal.hasPointerCapture(event.pointerId)) reveal.setPointerCapture(event.pointerId);
+        } catch {
+          // The pointer is gone: the release will end the gesture.
+        }
+        reveal.classList.add('is-slinging');
+        reveal.style.setProperty('--sling', `${offsetPx.toFixed(1)}px`);
+      };
+      const endSling = (event: PointerEvent, cancelled: boolean): void => {
+        if (event.pointerId !== slingPointer) return;
+        const verdict = cancelled ? null : sling.end(event.timeStamp);
+        release();
+        if (verdict !== null) onDecide(verdict === 'relaunch');
+      };
+      reveal.onpointerup = (event) => endSling(event, false);
+      reveal.onpointercancel = (event) => endSling(event, true);
+      // A capture taken away (the sheet hidden, the window blurred) ends
+      // the gesture without a decision.
+      reveal.onlostpointercapture = () => {
+        if (slingPointer !== null) release();
       };
     },
 
     hideFate(): void {
       show(revealFate, false);
-      delete reveal.dataset.swipeFrom;
       reveal.onpointerdown = null;
+      reveal.onpointermove = null;
       reveal.onpointerup = null;
+      reveal.onpointercancel = null;
+      reveal.onlostpointercapture = null;
+      releaseSling?.();
+      releaseSling = null;
     },
 
     showTrace({ onDecide }: TraceOptions): void {

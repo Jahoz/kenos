@@ -3965,3 +3965,25 @@ body.is-salon #hold-ring {
   }
 }
 /* ── End of the salons ── */
+
+/* ── Fine parity (phase 4: the audit of docs/PORT_WEB_V4.md §3/§4 against
+   the Dart, point by point) ── */
+
+/* The sling (reveal_sheet.dart, V3.91): the fate's panel follows the hand
+   while it decides — a third of the damped drag, without the sheet's own
+   550 ms, so it rides the finger; let go without a decision, it springs
+   back by the sheet's own ease. A touch on the sheet is the sky's gesture,
+   never the browser's scroll. */
+#reveal {
+  touch-action: none;
+}
+
+#reveal.is-slinging {
+  transform: translate(-50%, var(--sling, 0px));
+  transition: opacity 550ms ease, visibility 0s;
+}
+
+body.is-reduced #reveal.is-slinging {
+  transition: none;
+}
+/* ── End of the sling ── */
