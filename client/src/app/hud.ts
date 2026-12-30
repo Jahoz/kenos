@@ -10,6 +10,7 @@ import { createSlingTracker, SLING_SLOP_PX } from './sling';
 import { pactWords, seuilWords } from '../voice/threshold';
 import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
 import { setNoteName } from './note-label';
+import { dress } from './naked';
 import { WAVE_TIMBRES } from '../audio/symphony';
 import type { Echo } from '../ether/echo';
 import type { KenosPulse } from './haptics';
@@ -722,7 +723,9 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
           if (position < frontier - band) out += letter;
           else if (position < frontier + band) out += SCRAMBLE_GLYPHS[(frame * 7 + i * 13) % SCRAMBLE_GLYPHS.length]!;
         }
-        node.textContent = out;
+        // The blocks are dressed (app/naked.ts): no font of the page carries
+        // them, and a bare one would ask for a whole slice of either.
+        dress(node, out);
         if (frame < frames) {
           setTimeout(paint, SCRAMBLE_FRAME_MS);
         } else {
@@ -781,10 +784,12 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     receptionMeta.replaceChildren();
     const drifted = document.createElement('p');
     drifted.className = 'reception-drift';
-    drifted.textContent = `DÉRIVÉ PENDANT ${drift}`;
     const travelled = document.createElement('p');
     travelled.className = 'reception-distance';
-    travelled.textContent = `DISTANCE PARCOURUE ≈ ${distance}`;
+    // The French thousands wear the narrow space no font of the page
+    // carries (app/naked.ts).
+    dress(drifted, `DÉRIVÉ PENDANT ${drift}`);
+    dress(travelled, `DISTANCE PARCOURUE ≈ ${distance}`);
     receptionMeta.append(drifted, travelled);
   }
 
@@ -886,9 +891,10 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
       root.querySelector(`[data-gate="${gate}"]`)!.classList.toggle('is-active', active);
     },
 
-    // The sound's door says its state (map_screen.dart, _SoundToggle).
+    // The sound's door says its state (map_screen.dart, _SoundToggle) — its
+    // rule dressed: Space Mono carries no « ─ », and asks for a slice for it.
     setSoundMuted(muted: boolean): void {
-      soundButton.textContent = muted ? 'Son ─ off' : 'Son ─ on';
+      dress(soundButton, muted ? 'Son ─ off' : 'Son ─ on');
       soundButton.setAttribute('aria-pressed', String(muted));
     },
 

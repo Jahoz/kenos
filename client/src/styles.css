@@ -22,6 +22,14 @@
   --rose: #f43f5e;
   --mono: "Space Mono", ui-monospace, "SF Mono", Menlo, "Courier New", monospace;
   --serif: "Playfair Display", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  /* The signs neither font carries (app/naked.ts) wear a font of the
+     device, declared — so a bare one never asks the page's fonts for a
+     slice. The same tails as the two voices above, without their head. */
+  --naked: ui-monospace, "SF Mono", Menlo, "Courier New", monospace;
+}
+
+.naked {
+  font-family: var(--naked);
 }
 
 [hidden] {
@@ -131,7 +139,7 @@
   border: none;
   background: none;
   color: rgba(244, 244, 246, 0.4);
-  font-family: inherit;
+  font-family: var(--naked);
   font-size: 14px;
   cursor: pointer;
 }
@@ -2438,6 +2446,7 @@ body.is-impact #hint {
   height: 44px;
   padding: 0 0 0 3px;
   font: inherit;
+  font-family: var(--naked);
   font-size: 15px;
   color: var(--teal);
   background: transparent;

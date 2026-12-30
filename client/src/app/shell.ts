@@ -10,6 +10,8 @@
 // Flutter page already heard, on the keys it already wrote: a traveller
 // who silenced the bar under the Flutter shell stays silent here.
 
+import { dress } from './naked';
+
 export type ShellWord = 'kenos-accord-waiting' | 'kenos-entered';
 
 /** The page's word, told to whoever listens — the install bar does. */
@@ -159,7 +161,9 @@ function mountInstall(root: ParentNode, host: ShellHost): void {
   let prompt: InstallPrompt | null = null;
 
   const say = (words: InstallWords): void => {
-    hint.textContent = words.hint;
+    // The Chrome menu's « ⋮ » is dressed (app/naked.ts): the bar speaks in
+    // Space Mono, which carries no such sign.
+    dress(hint, words.hint);
     go.textContent = words.go;
   };
   const step = (event: InstallEvent): void => {

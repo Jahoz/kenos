@@ -111,7 +111,7 @@
     <div id="headline">120 ÉCHOS — DÉMO</div>
     <div id="silence" aria-live="off"></div>
     <nav id="hud-doors" aria-label="Portes">
-      <button type="button" data-gate="sound" aria-pressed="false">Son ─ on</button>
+      <button type="button" data-gate="sound" aria-pressed="false">Son <span class="naked">─</span> on</button>
       <button type="button" data-gate="waves" aria-pressed="false">Ondes</button>
       <button type="button" data-gate="impact" aria-pressed="false">Impact</button>
       <button type="button" data-gate="map" aria-pressed="false">Carte</button>
@@ -334,9 +334,9 @@
       <div class="mirror-side">
         <p class="attach-line" id="attach-line">Une seule chose peut voyager avec elle, scellée sous la même clé :</p>
         <div class="attach-chips">
-          <button type="button" id="attach-image" class="chip">＋ Image</button>
-          <button type="button" id="attach-sound" class="chip">＋ Son</button>
-          <button type="button" id="attach-door" class="chip">＋ Porte</button>
+          <button type="button" id="attach-image" class="chip"><span class="naked">＋</span> Image</button>
+          <button type="button" id="attach-sound" class="chip"><span class="naked">＋</span> Son</button>
+          <button type="button" id="attach-door" class="chip"><span class="naked">＋</span> Porte</button>
           <input id="image-input" type="file" accept="image/*" hidden>
         </div>
         <div id="attach-preview" class="attach-preview" hidden>
