@@ -103,12 +103,25 @@ export function wandererPosition(index: number, nowMs: number): Vec2 {
   };
 }
 
+// heavens.dart, launchCoordsForPlanet — THE moon law (PORT_WEB_V4,
+// dérive 1: "une seule loi de lune"). A moon-companion's lune is read
+// from its birth instant alone, in buckets of eight milliseconds. The
+// Dart read the orbit's lune from the id's hash (kenos_system.dart,
+// echoPosition: `hashCode >> 7`): two laws — the companion born beside
+// one lune orbited another. The birth's key is the one both ends can
+// read: the author knows only its clock when it drops the thought — the
+// server mints the id and the stored instant (launch_echo) — and the
+// render reads that same instant back.
+export function moonIndexOf(createdAtMs: number): number {
+  return ((Math.floor(createdAtMs / 8) % WANDERER_COUNT) + WANDERER_COUNT) % WANDERER_COUNT;
+}
+
 // heavens.dart: launchCoordsForPlanet — a thought is born beside its body.
 // `seededRand` draws a birth place for the demo sky only: scenery, never a
 // key or a secret.
 export function launchCoords(planetIndex: number, createdAtMs: number, seededRand: () => number): Vec2 {
   const body = ridesAMoon(createdAtMs)
-    ? wandererPosition(Math.floor(createdAtMs / 8) % WANDERER_COUNT, createdAtMs)
+    ? wandererPosition(moonIndexOf(createdAtMs), createdAtMs)
     : planetPosition(planetIndex, createdAtMs);
   const radius = 0.015 + seededRand() * 0.035;
   const angle = seededRand() * TAU;
@@ -207,10 +220,10 @@ export function echoPosition(echo: OrbitEcho, nowMs: number, hash: Hash = stable
     const p = cometPositionAt(echo, nowMs, 0, hash);
     return { ...p, body: BLACK_HOLE };
   }
-  const h = hash(echo.id);
   const moonCourt = ridesAMoon(echo.createdAt);
+  // One moon law (moonIndexOf): the lune the thought was born beside.
   const body = moonCourt
-    ? wandererPosition((h >> 7) % WANDERER_COUNT, nowMs)
+    ? wandererPosition(moonIndexOf(echo.createdAt), nowMs)
     : planetPosition(echo.theme.planetIndex, nowMs);
   const aphelion = orbitAphelion(echo, nowMs, hash);
   const e = liaisonEccentricity(echo, hash);
