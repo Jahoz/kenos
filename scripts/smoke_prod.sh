@@ -7,7 +7,9 @@
 # manual post-deploy gate in the Makefile (curl the domain, never
 # trust a green deploy):
 #
-#   1. the PWA is served: GET / and GET /main.dart.js (200, sane
+#   1. the app is served — the page says which client answers: the web
+#      client V4 (its fingerprinted entry, immutable, the page's CSP, the
+#      manifest) or the Flutter PWA (GET /main.dart.js: 200, sane
 #      bundle size, must-revalidate cache policy on the bundle);
 #   1b. the LANDING is served (200 + the KENOS title). A reconnected
 #      Git link once built the repo root as an empty deployment that

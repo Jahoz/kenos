@@ -5,14 +5,14 @@
 help: ## List available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
 
-dev: ## Run the app (demo mode without credentials)
+dev: ## LEGACY (the Flutter app, until the bascule + 7 days): run it in demo mode, without credentials
 	flutter run
 
-dev-cloud: ## Run the app on the real ether (.env.cloud required)
+dev-cloud: ## LEGACY (Flutter): run it on the real ether (.env.cloud required)
 	@touch .env.cloud
 	flutter run $$(grep -v '^#' .env.cloud | sed 's/^/--dart-define=/' | tr '\n' ' ')
 
-dev-local: ## Run the app on the LOCAL seeded ether (release PWA, :4308)
+dev-local: ## LEGACY (Flutter): run it on the LOCAL seeded ether (release PWA, :4308)
 	flutter build web --release \
 		--dart-define=SUPABASE_URL=$$(supabase status -o env | sed -n 's/.*API_URL=//p' | tr -d '"') \
 		--dart-define=SUPABASE_ANON_KEY=$$(supabase status -o env | sed -n 's/.*ANON_KEY=//p' | tr -d '"')
@@ -41,7 +41,7 @@ test-cloud: ## Real-ether smoke test (seal → escrow → decrypt); needs .env.c
 	@touch .env.cloud
 	flutter test test/cloud_smoke_test.dart $$(grep -v '^#' .env.cloud | sed 's/^/--dart-define=/' | tr '\n' ' ')
 
-build-web: ## Release web build (compiles the fragment shader)
+build-web: ## LEGACY (Flutter): release build of the PWA (compiles the fragment shader) — the V4 builds with make client-check
 	flutter build web --release
 
 # ── The web client V4 (client/, docs/PORT_WEB_V4.md) ─────────────────────
@@ -51,7 +51,7 @@ client-install: ## Install the web client V4's dependencies
 client-dev: ## Run the web client V4 on its dev server (the demo ether without env)
 	cd client && pnpm dev
 
-client-check: ## The web client V4's whole gate: lint, types, tests, build, budget
+client-check: ## The web client V4's local gate: lint, types, tests, build, budget (the CI adds pnpm audit)
 	cd client && pnpm check
 
 deploy-web: ## The bascule (KENOS_BASCULE=1 make deploy-web): build the V4 for the real ether, smoke a preview, promote it to prod, gate the address
@@ -122,7 +122,7 @@ db-start: ## Start the local Supabase stack (ports 56321-56324)
 db-reset: ## Recreate the local database from the migrations
 	supabase db reset
 
-db-test: ## pgTAP suite: 373 SQL invariants (RPC + RLS)
+db-test: ## pgTAP suite: RPC + RLS invariants, 17 files
 	supabase test db
 
 db-push: ## Push unapplied migrations to the linked cloud project (dry run: make db-push-dry)

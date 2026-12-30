@@ -54,12 +54,13 @@ jobs:
       - run: sudo npm install -g supabase@2.102.0
       # The job that would have caught the pgcrypto search_path bug
       # before it shipped: apply every migration to a clean local
-      # stack, then run the full pgTAP suite (48 invariants).
+      # stack, then run the full pgTAP suite (17 files, 4 from the
+      # port's backend waves).
       - run: supabase start
       - run: supabase db reset
       # F-15 — schema drift guard: the reset only proves migrations
       # apply; this proves the resulting schema still matches what the
-      # client references (RPCs from lib/), that kenos_purge kept every
+      # client references (RPCs from lib/ and client/src), that kenos_purge kept every
       # retention rule (two migrations once overwrote each other by
       # lexicographic order), and that every table keeps RLS.
       - run: bash scripts/check-schema-drift.sh
