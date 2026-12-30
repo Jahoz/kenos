@@ -4,6 +4,7 @@ import { createBodies, type Bodies, type WorldSight } from './bodies';
 import { createBlackHole, type BlackHole } from './blackhole';
 import { GENRES, starAt, type CorpseRing, type RingStore } from '../culture/corpse';
 import { HEARTH_MIN_GLOW, createNebula, hearthGlowOf, hearthRim, type HearthSight, type Nebula } from './nebula';
+import { pickUnderPoint, type SkyPick } from './pick';
 import { liftOf, PHRASE_MAX, WAVE_FADE_MS } from '../audio/symphony';
 import { SHAPE } from './shapes';
 import { PALETTE, THEMES, DURATIONS, type ThemeWire } from './tokens';
@@ -180,44 +181,9 @@ export interface SymphonyWave {
   gone: boolean;
 }
 
-// A pick result: the nearest holdable light under a screen point, by kind.
-export interface EchoPick {
-  readonly kind: 'echo';
-  readonly index: number;
-  readonly echo: Echo;
-  readonly distance: number;
-  readonly reach: number;
-  readonly inRange: boolean;
-  readonly signalled: boolean;
-}
-
-export interface ConstellationPick {
-  readonly kind: 'constellation';
-  readonly ring: CorpseRing;
-  readonly color: number;
-  readonly distance: number;
-  readonly reach: number;
-  readonly inRange: boolean;
-}
-
-export interface ArtifactPick {
-  readonly kind: 'artifact';
-  readonly index: number;
-  readonly station: ArtifactStation;
-  readonly distance: number;
-  readonly reach: number;
-  readonly inRange: boolean;
-}
-
-export interface VestigePick {
-  readonly kind: 'vestige';
-  readonly index: number;
-  readonly distance: number;
-  readonly reach: number;
-  readonly inRange: boolean;
-}
-
-export type SkyPick = EchoPick | ConstellationPick | ArtifactPick | VestigePick;
+// What a tap, a press or a focus asks of the sky — the layers' order and
+// their shapes live in pick.ts, a pure function under test.
+export type { ArtifactPick, ConstellationPick, EchoPick, SkyPick, VestigePick } from './pick';
 
 // What the sky reads of the ether: the echoes it paints (the callers
 // push to it, the sky only reads), the vestiges and the artifacts at rest.
@@ -840,57 +806,18 @@ export class Sky {
     this.meteors.push({ x: skyX, y: skyY, angle, distance, startMs: wallMs });
   }
 
-  // The nearest holdable light under a screen point: echoes first, then
-  // a poem's stations, then the vestiges. map_screen.dart: the touch
-  // target barely grows — 1.35 keeps the comfort, loses the plague.
-  // `reach` comes back with the light: the reticle frames it there.
+  // The thing under a screen point: the layers' order is pick.ts's own —
+  // the Dart's Stack, read from the top. `reach` comes back with the
+  // thing: the reticle frames it there.
   pick(screenX: number, screenY: number, touchScale: number): SkyPick | null {
     this.alignSights();
-    let best: SkyPick | null = null;
-    this.sights.forEach((sight, index) => {
-      if (!sight.alive || !sight.onScreen) return;
-      const reach = Math.max(22, sight.radiusPx * 1.35 + 13) * touchScale;
-      const distance = Math.hypot(sight.sx - screenX, sight.sy - screenY);
-      if (distance <= reach && (best === null || distance < best.distance)) {
-        best = {
-          kind: 'echo',
-          index,
-          echo: this.ether.echoes[index]!,
-          distance,
-          reach,
-          inRange: sight.reception > 0,
-          signalled: this.signalled.has(this.ether.echoes[index]!.id),
-        };
-      }
-    });
-    if (best !== null) return best;
-    // A ring of the Exquisite Corpse: its whole gate is the target — a
-    // tap, never a hold (map_screen.dart, _onConstellationTap).
-    for (const draw of this.ringDraws) {
-      if (!draw.sight.onScreen) continue;
-      const distance = Math.hypot(draw.sight.sx - screenX, draw.sight.sy - screenY);
-      if (distance <= draw.sight.reach * touchScale && (best === null || distance < best.distance)) {
-        best = { kind: 'constellation', ring: draw.ring, color: draw.sight.color, distance, reach: draw.sight.reach * touchScale, inRange: true };
-      }
-    }
-    if (best !== null) return best;
-    this.stations.forEach((station) => {
-      if (!station.onScreen) return;
-      const distance = Math.hypot(station.sx - screenX, station.sy - screenY);
-      if (distance <= 30 * touchScale && (best === null || distance < best.distance)) {
-        best = { kind: 'artifact', index: station.artifactIndex, station, distance, reach: 30 * touchScale, inRange: true };
-      }
-    });
-    if (best !== null) return best;
     this.alignVestigeSights();
-    this.vestigeSights.forEach((sight, index) => {
-      if (!sight.onScreen) return;
-      const distance = Math.hypot(sight.sx - screenX, sight.sy - screenY);
-      if (distance <= 28 * touchScale && (best === null || distance < best.distance)) {
-        best = { kind: 'vestige', index, distance, reach: 28 * touchScale, inRange: true };
-      }
-    });
-    return best;
+    return pickUnderPoint(
+      { sights: this.sights, echoes: this.ether.echoes, signalled: this.signalled, rings: this.ringDraws, vestiges: this.vestigeSights, stations: this.stations },
+      screenX,
+      screenY,
+      touchScale,
+    );
   }
 
   // ── The frame ────────────────────────────────────────────────────────
