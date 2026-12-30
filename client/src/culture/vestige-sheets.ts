@@ -80,6 +80,28 @@ export function letterbox(width: number, height: number): { side: number; x: num
   return { side, x: (width - side) / 2, y: (height - side) / 2 };
 }
 
+// vestige_library_sheet.dart, onTapUp: a touch takes the nearest shard
+// within 0.045 of the [0,1] sky — two shards close together (the ether's
+// harvests) are told apart by the finger's own aim, never by their order.
+export const LIBRARY_REACH = 0.045;
+
+/** The index of the shard a touch reads — null when the touch fell in the void. */
+export function shardAt(shards: readonly Vestige[], box: { side: number; x: number; y: number }, px: number, py: number): number | null {
+  if (box.side <= 0) return null;
+  const x = (px - box.x) / box.side;
+  const y = (py - box.y) / box.side;
+  let best = LIBRARY_REACH;
+  let hit: number | null = null;
+  shards.forEach((shard, index) => {
+    const distance = Math.hypot(shard.x - x, shard.y - y);
+    if (distance < best) {
+      best = distance;
+      hit = index;
+    }
+  });
+  return hit;
+}
+
 // ── The sheets ─────────────────────────────────────────────────────────
 
 const byId = <T extends HTMLElement = HTMLElement>(id: string): T => {
@@ -262,6 +284,8 @@ export function createVestigeSheets({ vestiges, memory, rig, pulse, onChange, on
     context.restore();
   }
 
+  // One quiet stop per shard, for the keyboard (Tab, then ESPACE or
+  // ENTRER); the finger's touch is the field's own, resolved by aim.
   function rebuildStops(): void {
     stops.replaceChildren();
     shards.forEach((shard, index) => {
@@ -277,6 +301,15 @@ export function createVestigeSheets({ vestiges, memory, rig, pulse, onChange, on
       stops.appendChild(button);
     });
   }
+
+  // A touch on the field: the nearest shard within reach, or nothing —
+  // a miss in the field never closes the library (GestureDetector opaque).
+  field.addEventListener('click', (event) => {
+    event.stopPropagation();
+    const bounds = field.getBoundingClientRect();
+    const index = shardAt(shards, box, event.clientX - bounds.left, event.clientY - bounds.top);
+    if (index !== null) read(index);
+  });
 
   // The reading plaque stands below the field: when it comes or goes,
   // the field changes size — the square is drawn again (the Dart's

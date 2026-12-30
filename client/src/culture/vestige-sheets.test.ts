@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { PALETTE } from '../sky/tokens';
 import type { Vestige } from '../ether/echo';
-import { LONG_PRESS_MS, diamondInk, letterbox, panelHeader, plaqueHeader } from './vestige-sheets';
+import { LONG_PRESS_MS, diamondInk, letterbox, panelHeader, plaqueHeader, shardAt } from './vestige-sheets';
 
 const DAY = 24 * 3600 * 1000;
 const NOW = new Date(2026, 11, 30, 12).getTime();
@@ -63,6 +63,27 @@ describe('the library’s field', () => {
     expect(letterbox(1280, 600)).toEqual({ side: 600, x: 340, y: 0 });
     expect(letterbox(390, 700)).toEqual({ side: 390, x: 0, y: 155 });
     expect(letterbox(0, 0)).toEqual({ side: 0, x: 0, y: 0 });
+  });
+
+  it('a touch takes the nearest shard within reach — two close shards are told apart by the aim', () => {
+    // Seen live on the seeded ether (30/12): two harvests 0.02 apart
+    // (c003 and c018, both « FAIT — astronomie ») under one finger box.
+    const box = letterbox(1264, 548);
+    const two = [shard({ id: 'c003', x: 0.28, y: 0.5 }), shard({ id: 'c018', x: 0.3, y: 0.5 })];
+    const at = (x: number, y: number): number | null => shardAt(two, box, box.x + x * box.side, box.y + y * box.side);
+    expect(at(0.28, 0.5)).toBe(0);
+    expect(at(0.3, 0.5)).toBe(1);
+    // Between them: the nearer one.
+    expect(at(0.295, 0.5)).toBe(1);
+    expect(at(0.284, 0.5)).toBe(0);
+    // Within reach (0.045) on the far side of the first, then the void.
+    expect(at(0.28 - 0.044, 0.5)).toBe(0);
+    expect(at(0.28 - 0.046, 0.5)).toBeNull();
+    expect(at(0.9, 0.1)).toBeNull();
+    // A touch outside the square can still reach a shard at its edge.
+    expect(at(0.28, 0.5 - 0.04)).toBe(0);
+    // No field, no reading.
+    expect(shardAt(two, letterbox(0, 0), 100, 100)).toBeNull();
   });
 
   it('opens on a long press — Flutter’s half second', () => {

@@ -2835,7 +2835,8 @@ body.is-library #hint {
   inset: 0;
 }
 
-/* One quiet stop per shard: a finger's courtesy box, and the keyboard's. */
+/* One quiet stop per shard — the keyboard's (Tab, ESPACE, ENTRER); the
+   finger's touch is the field's own, resolved by the nearest shard. */
 .library-shard {
   position: absolute;
   width: 44px;
@@ -2845,8 +2846,7 @@ body.is-library #hint {
   border: 0;
   border-radius: 50%;
   transform: translate(-50%, -50%);
-  cursor: pointer;
-  touch-action: manipulation;
+  pointer-events: none;
 }
 
 .library-shard:focus-visible {
