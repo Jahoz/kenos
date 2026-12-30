@@ -9,11 +9,11 @@
 // reserves it for destruction).
 
 import type { EtherRepository } from '../ether/repository';
-import { ETHER_VOICES, etherFailure } from '../ether/wire';
+import { EtherError, ETHER_VOICES, etherFailure } from '../ether/wire';
 import { travellingAnchors, type BraiseDoors } from './anchor';
 import type { BraiseBallot } from './ballot';
 import type { BraiseMemory } from './claim';
-import { forgeLink } from './link';
+import { forgeLink, isPassageKey } from './link';
 import { packBallot } from './pack';
 
 export type ForgeOutcome =
@@ -49,8 +49,10 @@ export async function forgeTheEmber(ports: ForgePorts): Promise<ForgeOutcome> {
       anchors: travellingAnchors(ports.doors.list(), ports.now?.() ?? Date.now()),
     };
     // The ether mints the key BEFORE anything is sealed: an ether that
-    // refuses leaves no link to show.
+    // refuses leaves no link to show — and so does one whose answer is
+    // not an ember (no body could claim such a link).
     const key = await ports.ether.forgePassage();
+    if (!isPassageKey(key)) throw new EtherError('unreachable');
     const pack = ports.pack ?? packBallot;
     const link = forgeLink(ports.origin, key, await pack(ballot, key));
     return { kind: 'forged', link };

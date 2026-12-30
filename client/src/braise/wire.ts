@@ -17,6 +17,7 @@
 
 import type { KenosClient } from '../ether/supabase';
 import { EtherError, etherFailure } from '../ether/wire';
+import { isPassageKey } from './link';
 
 /** What a call answers: the data, or the ether's error — a plain object carrying the server's message, never an Error instance (seen live on the local stack, 30/12). */
 export interface Answer<T> {
@@ -39,16 +40,13 @@ export function braiseWireOf(client: KenosClient): BraiseWire {
   };
 }
 
-// braise_link.dart: the ember's shape — the ether's answer must wear it.
-const KEY_SHAPE = /^[0-9a-f]{32}$/;
-
 /** `forge`: the 16-byte hex passage key, once. KENOS_BRAISE_PASSED on a body that already transmitted. */
 export async function forgePassageOn(wire: BraiseWire): Promise<string> {
   const answer = await wire.forgePassage();
   if (answer.error !== null) throw etherFailure(answer.error);
   const key = answer.data;
   // An answer that is not an ember is not a link any body could claim.
-  if (key === null || !KEY_SHAPE.test(key)) throw new EtherError('unreachable');
+  if (key === null || !isPassageKey(key)) throw new EtherError('unreachable');
   return key;
 }
 
