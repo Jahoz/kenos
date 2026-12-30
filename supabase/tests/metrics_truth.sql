@@ -54,15 +54,19 @@ select is(
 );
 
 -- ── S17 — the fold before the burn ──────────────────────────────────────
--- Two readers yesterday (twenty hours ago: still inside the journal),
--- one the day before (thirty hours ago: the reaper burns it).
+-- Two readers yesterday (a minute before midnight: on yesterday's date
+-- and still inside the journal at any hour but the day's last minute),
+-- one the day before (twenty-five hours before today: the reaper burns
+-- it). Anchored to the day, never to « n hours ago »: twenty hours ago
+-- is yesterday at ten in the morning and today at ten at night — the
+-- proof passed the morning smoke and failed at 22 h 50 (30/12).
 insert into auth.users (id, email, aud, role, created_at) values
   ('00000000-0000-4000-8000-0000000000ba', 'mt-second@test.kenos', 'authenticated', 'authenticated', now()),
   ('00000000-0000-4000-8000-0000000000bb', 'mt-older@test.kenos', 'authenticated', 'authenticated', now());
 insert into public.kenos_reads (reader_id, echo_id, read_at) values
-  ('00000000-0000-4000-8000-0000000000b9', gen_random_uuid(), now() - interval '20 hours'),
-  ('00000000-0000-4000-8000-0000000000ba', gen_random_uuid(), now() - interval '20 hours'),
-  ('00000000-0000-4000-8000-0000000000bb', gen_random_uuid(), now() - interval '30 hours');
+  ('00000000-0000-4000-8000-0000000000b9', gen_random_uuid(), date_trunc('day', now()) - interval '1 minute'),
+  ('00000000-0000-4000-8000-0000000000ba', gen_random_uuid(), date_trunc('day', now()) - interval '1 minute'),
+  ('00000000-0000-4000-8000-0000000000bb', gen_random_uuid(), date_trunc('day', now()) - interval '25 hours');
 
 -- A day nobody watched has no row: the reaper gives it one.
 delete from public.kenos_metrics_daily where day = current_date - 1;
