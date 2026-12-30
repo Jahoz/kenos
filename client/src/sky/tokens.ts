@@ -22,10 +22,14 @@ export const PALETTE = Object.freeze({
 export type ThemeWire = 'TEAL' | 'INDIGO' | 'LUMEN';
 
 // EchoColorTheme — ROSE is never a theme: destruction owns it.
+// `intentionEn`/`hintEn` are the Dart's own first-journey English
+// (echo_color_theme.dart, V3.52 — the Mirror's intentions).
 export interface EchoTheme {
   readonly wire: ThemeWire;
   readonly intention: string;
   readonly hint: string;
+  readonly intentionEn: string;
+  readonly hintEn: string;
   readonly planetIndex: number;
   readonly core: number;
   readonly halo: number;
@@ -36,6 +40,8 @@ export const THEMES: Readonly<Record<ThemeWire, EchoTheme>> = Object.freeze({
     wire: 'TEAL',
     intention: 'APAISER',
     hint: 'Ce qui cherche un peu d\u2019air.',
+    intentionEn: 'SOOTHE',
+    hintEn: 'What is looking for a little air.',
     planetIndex: 0,
     core: PALETTE.teal,
     halo: PALETTE.cyan,
@@ -44,6 +50,8 @@ export const THEMES: Readonly<Record<ThemeWire, EchoTheme>> = Object.freeze({
     wire: 'INDIGO',
     intention: 'CONFIER',
     hint: 'Ce qui pèse et demande à être déposé.',
+    intentionEn: 'CONFIDE',
+    hintEn: 'What weighs and asks to be set down.',
     planetIndex: 1,
     core: PALETTE.purple,
     halo: PALETTE.indigo,
@@ -52,6 +60,8 @@ export const THEMES: Readonly<Record<ThemeWire, EchoTheme>> = Object.freeze({
     wire: 'LUMEN',
     intention: 'ÉCLAIRER',
     hint: 'Ce qui veut simplement exister un instant.',
+    intentionEn: 'ILLUMINATE',
+    hintEn: 'What simply wants to exist for a moment.',
     planetIndex: 2,
     core: PALETTE.pureLight,
     halo: 0xb9bbd0,

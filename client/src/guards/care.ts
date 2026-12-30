@@ -6,6 +6,8 @@
 // with themes and help lines, never with a quote — what the author wrote
 // is theirs alone. Ported regex for regex.
 
+import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
+
 // Whether the text seems to carry the author's own identity — a phone
 // number or an email address about to drift in clear.
 const PHONE_FR = /(?:\+33|0033|0)\s*[1-9](?:[\s.-]*\d{2}){4}/;
@@ -70,7 +72,9 @@ export function careThemes(text: string): string[] {
   return LEXICON.filter(({ pattern }) => pattern.test(t)).map(({ theme }) => theme);
 }
 
-// care_moment.dart — the lines that listen, and the two voices.
+// care_moment.dart — the lines that listen, and the two voices. French
+// stays canonical (the frozen tables); the speaker's English is the
+// Dart's own (care_moment.dart, _doorsFor), first journey only.
 export const HELP_LINES: readonly string[] = Object.freeze([
   '3114 — prévention du suicide, 24h/24, gratuit',
   '15 ou 112 — en urgence, tout de suite',
@@ -78,6 +82,21 @@ export const HELP_LINES: readonly string[] = Object.freeze([
   '0 800 05 123 4 — SOS Viols, écoute et accompagnement',
   '119 — enfance en danger, 24h/24',
 ]);
+
+// The doors a theme opens, in English (care_moment.dart, _doorsFor) —
+// same order as the French lines above.
+const HELP_LINES_EN: readonly string[] = Object.freeze([
+  '3114 — suicide prevention (France), 24/7, free',
+  '15 or 112 — emergency, right now',
+  '3919 — domestic & family violence (France), national line',
+  '0 800 05 123 4 — SOS Viols, support line (France)',
+  '119 — childhood in danger (France), 24/7',
+]);
+
+/** The lines that listen, as the speaker says them (French without one). */
+export function helpLines(speak: Speaker = FRENCH_SPEAKER): readonly string[] {
+  return speak.isEnglish ? HELP_LINES_EN : HELP_LINES;
+}
 
 export const CARE_MOMENT = Object.freeze({
   title: 'AVANT QUE ÇA DÉRIVE',
@@ -87,6 +106,30 @@ export const CARE_MOMENT = Object.freeze({
   readerTitle: 'AVANT QUE ÇA DÉRIVE',
   readerBody: 'Ce que tu viens de recevoir peut peser lourd.\n\nSi ces mots résonnent, tu n\'es pas obligé·e de les porter seul·e — ces lignes écoutent :',
 });
+
+// The moment's two voiced voices (care_moment.dart): `lineBody` is the
+// corpse line's own — the Dart speaks it plain French, so it never
+// translates.
+export function careMoment(speak: Speaker = FRENCH_SPEAKER): { readonly title: string; readonly authorBody: string; readonly readerBody: string } {
+  return speak.isEnglish
+    ? Object.freeze({
+        title: 'BEFORE IT DRIFTS',
+        authorBody: 'What you are writing seems to carry real pain.\n\nYou don\'t have to carry it alone — these lines listen:',
+        readerBody: 'What you just received may weigh heavy.\n\nIf these words resonate, you don\'t have to carry them alone — these lines listen:',
+      })
+    : Object.freeze({
+        title: CARE_MOMENT.title,
+        authorBody: CARE_MOMENT.authorBody,
+        readerBody: CARE_MOMENT.readerBody,
+      });
+}
+
+// The reader's care door (reveal_sheet.dart, _offerReaderCare): one
+// quiet way back, both labels — the sheet has no take-back.
+export function readerCare(speak: Speaker = FRENCH_SPEAKER): { readonly confirmLabel: string; readonly takeBackLabel: string } {
+  const confirmLabel = speak.pick('Revenir au vide', 'BACK TO THE VOID');
+  return { confirmLabel, takeBackLabel: confirmLabel };
+}
 
 // anonymity_warning.dart — one shared grammar everywhere a thought that
 // seems to carry personal data is about to drift: the Mirror's seal, the
@@ -99,3 +142,21 @@ export const PII_WARNING = Object.freeze({
   lineBody: 'Cette ligne semble porter des données personnelles.\n\nElle dérivera scellée avec le poème — lisible, un jour, par ses auteurs. L\'anonymat, lui, ne revient pas.',
   confirm: 'Laisser quand même',
 });
+
+// The warning as the speaker says it (anonymity_warning.dart): `lineBody`
+// is the corpse's own — plain French in the Dart, never translated.
+export function piiWarning(speak: Speaker = FRENCH_SPEAKER): { readonly title: string; readonly mirrorBody: string; readonly traceBody: string; readonly confirm: string } {
+  return speak.isEnglish
+    ? Object.freeze({
+        title: 'YOUR ANONYMITY IS THE CONTRACT',
+        mirrorBody: 'What you are about to seal seems to carry personal data.\n\nOne single stranger will read it — but that is enough: anonymity never comes back.',
+        traceBody: 'What you are about to leave seems to carry personal data.\n\nThey will drift with your trace, readable by one stranger — and anonymity never comes back.',
+        confirm: 'LET IT DRIFT ANYWAY',
+      })
+    : Object.freeze({
+        title: PII_WARNING.title,
+        mirrorBody: PII_WARNING.mirrorBody,
+        traceBody: PII_WARNING.traceBody,
+        confirm: PII_WARNING.confirm,
+      });
+}

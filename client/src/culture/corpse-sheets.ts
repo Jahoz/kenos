@@ -31,7 +31,8 @@ import {
 } from './corpse';
 import { liftOf } from '../audio/symphony';
 import { PALETTE } from '../sky/tokens';
-import { REPORT_REASONS, REPORT_WORDS } from '../guards/report';
+import { reportReasons, reportWords } from '../guards/report';
+import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
 import type { Guards } from '../guards/guards';
 import type { Hud } from '../app/hud';
 import type { TravelRig } from '../sky/rig';
@@ -60,7 +61,20 @@ const HUE_CSS = [PALETTE.purple, PALETTE.indigo, PALETTE.teal, PALETTE.cyan].map
 // of the pad is crystalline, the left breathes.
 const HUE_TIMBRE = [3, 2, 0, 1];
 
-export const CORPSE_WORDS = Object.freeze({
+export interface CorpseWords {
+  readonly already: string;
+  readonly kept: string;
+  readonly keptReleased: string;
+  readonly closedPoem: string;
+  readonly closedSong: string;
+  readonly songIdle: string;
+  readonly footPoem: string;
+  readonly footSong: string;
+  readonly closureTitle: string;
+  readonly closureLine: string;
+}
+
+export const CORPSE_WORDS: CorpseWords = Object.freeze({
   already: 'TA LIGNE EST DÉJÀ DANS CE CORPS.',
   kept: 'GARDÉ DANS TON CIEL',
   keptReleased: 'GARDÉ — LE PLUS ANCIEN EST RETOURNÉ AU CIEL',
@@ -73,6 +87,26 @@ export const CORPSE_WORDS = Object.freeze({
   closureTitle: 'UN POÈME DE TA MAIN S\'EST REFERMÉ',
   closureLine: 'Refermé, il t\'attend — lisible autant de fois que tu voudras.\nL\'orbite ember le garde, le souffle en connaît le chemin.',
 });
+
+// The words as the speaker says them (constellation_sheets.dart): the
+// closed artifact's reading is part of the first journey. `already` and
+// the closure whisper are plain French in the Dart (map_screen.dart) —
+// they stay French in both tongues.
+export function corpseWords(speak: Speaker = FRENCH_SPEAKER): CorpseWords {
+  if (!speak.isEnglish) return CORPSE_WORDS;
+  return Object.freeze({
+    already: CORPSE_WORDS.already,
+    kept: 'KEPT IN YOUR SKY',
+    keptReleased: 'KEPT — THE OLDEST WENT BACK TO THE SKY',
+    closedPoem: 'CLOSED CONSTELLATION',
+    closedSong: 'CLOSED SONG',
+    songIdle: 'THE FIGURE SINGS — EACH PHRASE AT ITS STATION',
+    footPoem: 'A POEM OF STRANGERS — IT STAYS, CLOSED',
+    footSong: 'A SONG OF STRANGERS — IT STAYS, CLOSED',
+    closureTitle: CORPSE_WORDS.closureTitle,
+    closureLine: CORPSE_WORDS.closureLine,
+  });
+}
 
 const byId = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 const clamp = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, value));
@@ -91,6 +125,11 @@ export interface CorpseSheetsOptions {
   // device's hand and the rule of calm.
   readonly pulse: (name: KenosPulse) => void;
   readonly wantsReducedMotion: () => boolean;
+  // The interface voice (kenos_voice.dart): the closed artifact's
+  // reading — and its report — speak English on an English platform.
+  // The sowing and the blind line keep the canonical French (the Dart
+  // forces it there).
+  readonly speak?: Speaker | undefined;
   readonly onGiven?: ((ring: CorpseRing, result: ContributeResult) => void) | undefined;
 }
 
@@ -172,8 +211,20 @@ const hueOf = (x: number): number => clamp(Math.floor(x * 4), 0, 3);
 
 export function createCorpseSheets(
   root: HTMLElement,
-  { store, storage, audio, guards, hud, rig, pulse, wantsReducedMotion, onGiven }: CorpseSheetsOptions,
+  { store, storage, audio, guards, hud, rig, pulse, wantsReducedMotion, speak = FRENCH_SPEAKER, onGiven }: CorpseSheetsOptions,
 ): CorpseSheets {
+  // The reading's voice: the artifact's words (constellation_sheets.dart)
+  // and the report's.
+  const words = corpseWords(speak);
+  const reports = reportWords(speak);
+
+  // The closed artifact's static doors, dressed once (the sheet only
+  // shows after openReading, which re-says the report's own).
+  byId<HTMLButtonElement>('ring-replay').textContent = speak.pick('Rejouer la chanson', 'REPLAY THE SONG');
+  byId<HTMLButtonElement>('ring-keep').textContent = speak.pick('Le garder dans mon ciel', 'KEEP IT IN MY SKY');
+  byId<HTMLButtonElement>('ring-report').textContent = reports.poemDoor;
+  byId<HTMLButtonElement>('ring-read-back').textContent = speak.pick('Retourner au vide', 'RETURN TO THE VOID');
+
   const sow = byId('sow');
   const sowPoem = byId<HTMLButtonElement>('sow-poem');
   const sowSong = byId<HTMLButtonElement>('sow-song');
@@ -640,7 +691,7 @@ export function createCorpseSheets(
   function setSinging(index: number, count: number): void {
     songState.hidden = false;
     songState.classList.toggle('is-singing', index >= 0);
-    songState.textContent = index >= 0 ? `PHRASE ${index + 1} / ${count}` : CORPSE_WORDS.songIdle;
+    songState.textContent = index >= 0 ? `PHRASE ${index + 1} / ${count}` : words.songIdle;
     paintFigure(index);
   }
 
@@ -688,7 +739,7 @@ export function createCorpseSheets(
     const phrases = phrasesOf(target);
     const song = phrases !== null;
     const instant = wantsReducedMotion();
-    readName.textContent = song ? CORPSE_WORDS.closedSong : CORPSE_WORDS.closedPoem;
+    readName.textContent = song ? words.closedSong : words.closedPoem;
     linesRoot.replaceChildren();
     if (!song) {
       lines.forEach((line) => {
@@ -710,14 +761,14 @@ export function createCorpseSheets(
         fadeTimers.add(timer);
       });
     }
-    foot.textContent = song ? CORPSE_WORDS.footSong : CORPSE_WORDS.footPoem;
+    foot.textContent = song ? words.footSong : words.footPoem;
     replayButton.hidden = !song;
     songState.hidden = true;
     songState.classList.remove('is-singing');
     // A live-ether reading may be flagged for the guardian (V3.51); a
     // kept relic re-read from the reliquaire may not.
     reportButton.hidden = !store.reportable(target.id);
-    reportButton.textContent = REPORT_WORDS.poemDoor;
+    reportButton.textContent = reports.poemDoor;
     keepButton.hidden = store.memory === null || store.memory.isKept(target.id);
     keepAck.hidden = true;
     keepAck.textContent = '';
@@ -727,7 +778,7 @@ export function createCorpseSheets(
     paintFigure(-1);
     if (song) {
       songState.hidden = false;
-      songState.textContent = CORPSE_WORDS.songIdle;
+      songState.textContent = words.songIdle;
       later(() => playSong(phrases), SONG_FIRST_DELAY_MS);
     }
   }
@@ -759,7 +810,7 @@ export function createCorpseSheets(
     });
     keepButton.hidden = true;
     keepAck.hidden = false;
-    keepAck.textContent = released === null ? CORPSE_WORDS.kept : CORPSE_WORDS.keptReleased;
+    keepAck.textContent = released === null ? words.kept : words.keptReleased;
   };
 
   readBack.onclick = close;
@@ -771,15 +822,15 @@ export function createCorpseSheets(
   reportButton.onclick = async () => {
     if (ring === null || reporting || which !== 'read') return;
     reporting = true;
-    reportButton.textContent = REPORT_WORDS.sending;
+    reportButton.textContent = reports.sending;
     const reason = await guards.choose({
-      title: REPORT_WORDS.poemTitle,
-      body: REPORT_WORDS.poemBody,
-      choices: REPORT_REASONS,
-      cancelLabel: REPORT_WORDS.cancel,
+      title: reports.poemTitle,
+      body: reports.poemBody,
+      choices: reportReasons(speak),
+      cancelLabel: reports.cancel,
     });
     reporting = false;
-    reportButton.textContent = REPORT_WORDS.poemDoor;
+    reportButton.textContent = reports.poemDoor;
     // The reading may have left while the question stood.
     if (which !== 'read' || ring === null) return;
     if (typeof reason !== 'string') return;
@@ -790,7 +841,7 @@ export function createCorpseSheets(
       hud.machineWhisper(reportRefusalMessage(error));
       return;
     }
-    hud.machineWhisper(recorded ? REPORT_WORDS.poemFiled : REPORT_WORDS.poemAlready);
+    hud.machineWhisper(recorded ? reports.poemFiled : reports.poemAlready);
   };
 
   // A tap on a ring: closed, it is read — an artifact, by anyone, again
@@ -804,7 +855,7 @@ export function createCorpseSheets(
     // One line per stranger per corpse — and the OFFER never comes for
     // hands that already gave.
     if (store.memory !== null && store.memory.contributedTo(target.id)) {
-      hud.machineWhisper(CORPSE_WORDS.already);
+      hud.machineWhisper(words.already);
       return;
     }
     openContribute(target);

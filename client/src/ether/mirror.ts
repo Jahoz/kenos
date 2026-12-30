@@ -13,10 +13,29 @@ import {
   stopPlayback,
   type RecordingHandle,
 } from './media';
-import { ORIGIN_WORDS, resolveOrigin } from '../app/origin';
+import { originWords, resolveOrigin } from '../app/origin';
+import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
 import type { EchoMedia } from './echo';
 
-export const MIRROR_WORDS = Object.freeze({
+export interface MirrorWords {
+  readonly attach: string;
+  readonly doorTitle: string;
+  readonly doorBody: string;
+  readonly doorSeal: string;
+  readonly doorCancel: string;
+  readonly doorHint: string;
+  readonly doorMalformed: string;
+  readonly sealedWithEcho: string;
+  readonly removeDoor: string;
+  readonly imageKind: string;
+  readonly audioKind: string;
+  readonly removeFragment: string;
+  readonly listen: string;
+  readonly stop: string;
+  readonly recording: string;
+}
+
+export const MIRROR_WORDS: MirrorWords = Object.freeze({
   attach: 'Une seule chose peut voyager avec elle, scellée sous la même clé :',
   doorTitle: 'UNE PORTE CULTURELLE',
   doorBody: 'Colle un lien Spotify ou YouTube.\nIl voyagera scellé avec ton écho — seul le lecteur unique pourra l\u2019ouvrir.',
@@ -34,13 +53,44 @@ export const MIRROR_WORDS = Object.freeze({
   recording: 'Arrêter',
 });
 
+// The words as the speaker says them (mirror_screen.dart): the attach
+// line, the cultural door's dialog, the sealed-door note and the
+// recording chip. The preview's own words (`imageKind`, `audioKind`,
+// `removeFragment`, `listen`, `stop`) are plain French in the Dart —
+// media_draft_preview.dart never picks them — so they stay French in
+// both tongues. `recording` is the sound chip's ARRÊTER/STOP.
+export function mirrorWords(speak: Speaker = FRENCH_SPEAKER): MirrorWords {
+  if (!speak.isEnglish) return MIRROR_WORDS;
+  return Object.freeze({
+    attach: 'One single thing may travel with it, sealed under the same key:',
+    doorTitle: 'A CULTURAL DOOR',
+    doorBody: 'Paste a Spotify or YouTube link.\nIt will travel sealed with your echo — only the single reader will open it.',
+    doorSeal: 'SEAL THE DOOR',
+    doorCancel: 'CANCEL',
+    doorHint: 'https://…',
+    doorMalformed: 'THIS LINK IS NEITHER SPOTIFY NOR YOUTUBE.',
+    sealedWithEcho: 'SEALED WITH THE ECHO — ONLY THE READER OPENS IT',
+    removeDoor: 'Remove the door',
+    imageKind: 'FRAGMENT VISUEL',
+    audioKind: 'FRAGMENT SONORE',
+    removeFragment: 'Retirer le fragment',
+    listen: 'Écouter',
+    stop: 'Arrêter',
+    recording: 'STOP',
+  });
+}
+
 const byId = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
-// The Mirror's wiring: the HUD's word for refusals, and whether the
-// attached flag changed.
+// The Mirror's wiring: the HUD's word for refusals, whether the
+// attached flag changed, and the voice the doors speak.
 export interface MirrorSideOptions {
   readonly onWord: (message: string) => void;
   readonly onAttached?: ((attached: boolean) => void) | undefined;
+  // The interface voice (kenos_voice.dart): the attachments and the
+  // cultural door speak English on an English platform — French
+  // canonical everywhere else.
+  readonly speak?: Speaker | undefined;
 }
 
 // What travels with the thought: the door, the shore's name, the media.
@@ -62,7 +112,7 @@ export interface MirrorSide {
   escape(): boolean;
 }
 
-export function createMirrorSide(root: HTMLElement, { onWord, onAttached }: MirrorSideOptions): MirrorSide {
+export function createMirrorSide(root: HTMLElement, { onWord, onAttached, speak = FRENCH_SPEAKER }: MirrorSideOptions): MirrorSide {
   const imageChip = byId<HTMLButtonElement>('attach-image');
   const soundChip = byId<HTMLButtonElement>('attach-sound');
   const doorChip = byId<HTMLButtonElement>('attach-door');
@@ -77,6 +127,20 @@ export function createMirrorSide(root: HTMLElement, { onWord, onAttached }: Mirr
   const originLine = byId<HTMLButtonElement>('origin-line');
   const doorDialog = byId<HTMLElement>('door-dialog');
   const doorInput = byId<HTMLInputElement>('door-input');
+
+  // The doors' voice: the words (mirror_screen.dart) and the origin
+  // line's four states.
+  const words = mirrorWords(speak);
+  const origins = originWords(speak);
+
+  // The static doors the Dart voices — the attach chips and the
+  // cultural door's dialog — dressed once at init.
+  imageChip.textContent = `＋ ${speak.pick('Image', 'IMAGE')}`;
+  doorChip.textContent = `＋ ${speak.pick('Porte', 'DOOR')}`;
+  byId<HTMLElement>('door-title').textContent = words.doorTitle;
+  byId<HTMLElement>('door-body').textContent = words.doorBody;
+  byId<HTMLButtonElement>('door-seal').textContent = words.doorSeal;
+  byId<HTMLButtonElement>('door-cancel').textContent = words.doorCancel;
 
   let piece: EchoMedia | null = null; // { kind: 'image' | 'audio', dataUrl, bytes, name }
   let door: Excerpt | null = null; // { kind: 'song' | 'video', id, startSeconds }
@@ -95,7 +159,7 @@ export function createMirrorSide(root: HTMLElement, { onWord, onAttached }: Mirr
     imageChip.disabled = chipsLocked;
     doorChip.disabled = chipsLocked;
     soundChip.disabled = sealing || (recording === null && !canRecord());
-    soundChip.textContent = recording !== null ? `✕ ${MIRROR_WORDS.recording}` : '＋ Son';
+    soundChip.textContent = recording !== null ? `✕ ${words.recording}` : `＋ ${speak.pick('Son', 'SOUND')}`;
     soundChip.classList.toggle('is-recording', recording !== null);
     if (!attached) {
       stopPlayback();
@@ -105,29 +169,29 @@ export function createMirrorSide(root: HTMLElement, { onWord, onAttached }: Mirr
       const isImage = piece.kind === 'image';
       thumb.className = isImage ? 'attach-thumb is-image' : 'attach-thumb is-audio';
       thumb.style.backgroundImage = isImage ? `url("${piece.dataUrl}")` : '';
-      kindLine.textContent = isImage ? MIRROR_WORDS.imageKind : MIRROR_WORDS.audioKind;
+      kindLine.textContent = isImage ? words.imageKind : words.audioKind;
       detailLine.textContent = piece.name !== '' ? `${piece.name} · ${kiloOctets(piece.bytes)} KO` : `${kiloOctets(piece.bytes)} KO`;
       noteLine.textContent = '';
-      removeButton.setAttribute('aria-label', MIRROR_WORDS.removeFragment);
-      removeButton.title = MIRROR_WORDS.removeFragment;
+      removeButton.setAttribute('aria-label', words.removeFragment);
+      removeButton.title = words.removeFragment;
       listenButton.hidden = piece.kind !== 'audio';
-      listenButton.textContent = listening ? MIRROR_WORDS.stop : MIRROR_WORDS.listen;
+      listenButton.textContent = listening ? words.stop : words.listen;
     } else if (door !== null) {
       thumb.className = 'attach-thumb is-door';
       thumb.style.backgroundImage = '';
       kindLine.textContent = EXCERPT_LABELS[door.kind];
       detailLine.textContent = doorHost(door);
-      noteLine.textContent = MIRROR_WORDS.sealedWithEcho;
-      removeButton.setAttribute('aria-label', MIRROR_WORDS.removeDoor);
-      removeButton.title = MIRROR_WORDS.removeDoor;
+      noteLine.textContent = words.sealedWithEcho;
+      removeButton.setAttribute('aria-label', words.removeDoor);
+      removeButton.title = words.removeDoor;
       listenButton.hidden = true;
     }
     originLine.hidden = sealing;
     originLine.disabled = sealing || resolving;
     originLine.classList.toggle('is-named', origin !== '');
-    if (resolving) originLine.textContent = ORIGIN_WORDS.resolving;
-    else if (origin !== '') originLine.textContent = ORIGIN_WORDS.named(origin);
-    else originLine.textContent = originFailed ? ORIGIN_WORDS.unreachable : ORIGIN_WORDS.rest;
+    if (resolving) originLine.textContent = origins.resolving;
+    else if (origin !== '') originLine.textContent = origins.named(origin);
+    else originLine.textContent = originFailed ? origins.unreachable : origins.rest;
     if (onAttached !== undefined) onAttached(piece !== null || door !== null);
   }
 
@@ -145,7 +209,7 @@ export function createMirrorSide(root: HTMLElement, { onWord, onAttached }: Mirr
     imageInput.value = '';
     if (file === null) return;
     try {
-      const image = await readImageFile(file);
+      const image = await readImageFile(file, speak);
       clearPiece();
       door = null;
       piece = image;
@@ -164,7 +228,7 @@ export function createMirrorSide(root: HTMLElement, { onWord, onAttached }: Mirr
       recording = await startRecording(async (blob) => {
         recording = null;
         try {
-          const audio = await recordedToMedia(blob);
+          const audio = await recordedToMedia(blob, speak);
           clearPiece();
           door = null;
           piece = audio;
@@ -172,7 +236,7 @@ export function createMirrorSide(root: HTMLElement, { onWord, onAttached }: Mirr
           onWord((error as Error).message);
         }
         render();
-      });
+      }, speak);
     } catch (error) {
       recording = null;
       onWord((error as Error).message);
@@ -210,7 +274,7 @@ export function createMirrorSide(root: HTMLElement, { onWord, onAttached }: Mirr
     if (pasted === '') return;
     const excerpt = parseLink(pasted);
     if (excerpt === null) {
-      onWord(MIRROR_WORDS.doorMalformed);
+      onWord(words.doorMalformed);
       return;
     }
     clearPiece();

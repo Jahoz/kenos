@@ -1,9 +1,11 @@
 import { careThemes } from '../guards/care';
 import { EXCERPT_LABELS, doorUrl } from '../ether/excerpt';
-import { MEDIA_WORDS, playDataUrl, stopPlayback } from '../ether/media';
+import { mediaWords, playDataUrl, stopPlayback } from '../ether/media';
 import { PLAQUE_LINES } from '../sky/plaque';
 import { DURATIONS, THEMES, type ThemeWire } from '../sky/tokens';
 import { resonanceMessage, type UserStats } from '../stats/stats';
+import { pactWords, seuilWords } from '../voice/threshold';
+import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
 import type { Echo } from '../ether/echo';
 import type { KenosPulse } from './haptics';
 import type { SilentSegment } from './breath';
@@ -43,6 +45,11 @@ export interface HudOptions {
   // The hand's haptic vocabulary (haptics.ts) — the page carries the
   // device's hand and the rule of calm.
   readonly pulse?: ((name: KenosPulse) => void) | undefined;
+  // The interface voice (kenos_voice.dart): the first journey's doors —
+  // the Seuil, L'Aube's pact, the Mirror, the reading and its fate —
+  // speak English on an English platform, French everywhere else.
+  // Absent, the canonical French answers.
+  readonly speak?: Speaker | undefined;
 }
 
 // An echo as the READER holds it: the single read handed its text over.
@@ -294,11 +301,103 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
   const moteNodes: HTMLSpanElement[] = [];
   const timers = new Map<HTMLElement, number>();
 
+  // The interface voice: French when no speaker came — never the
+  // platform's, here (voice.ts resolves the platform, the page decides).
+  const speak = options.speak ?? FRENCH_SPEAKER;
+
   ringArc.style.strokeDasharray = `${RING_LENGTH}`;
 
   // While the Seuil stands, the sky's furniture waits in the dark; it
   // comes with the crossing (skipSeuil and closeSeuil let it in).
   root.classList.add('is-seuil');
+
+  // ── The first journey's static doors ─────────────────────────────
+  // The Seuil's three rules and door, L'Aube's pact, the Mirror's own
+  // words, the reading's fate and trace — the words the Dart voices
+  // (onboarding_screen.dart, awakening_sas.dart, map_screen.dart,
+  // mirror_screen.dart, reveal_sheet.dart) live in index.html; the HUD
+  // dresses them once at init in the speaker's tongue. What the Dart
+  // leaves French stays French (the reception sheet, the plaque, the
+  // lecture, the territories).
+  function voiceStatic(): void {
+    const seuil = seuilWords(speak);
+    byId<HTMLElement>('seuil-motto').textContent = seuil.motto;
+    for (const [index, rule] of seuil.rules.entries()) {
+      byId<HTMLElement>(`seuil-rule-${index + 1}`).textContent = rule;
+    }
+    byId<HTMLElement>('seuil-teach').textContent = seuil.teach;
+    byId<HTMLButtonElement>('enter').textContent = seuil.enter;
+
+    const pact = pactWords(speak);
+    byId<HTMLElement>('aube-pact-name').textContent = pact.name;
+    byId<HTMLElement>('aube-terms').replaceChildren(
+      ...pact.terms.map((term) => {
+        const node = document.createElement('p');
+        node.textContent = term;
+        return node;
+      }),
+    );
+    byId<HTMLButtonElement>('aube-enter').textContent = pact.accept;
+
+    // The two doors of writing and their pebble (map_screen.dart).
+    const pebbleWord = speak.pick('Écrire', 'WRITE');
+    byId<HTMLElement>('pebble-name').textContent = pebbleWord;
+    pebble.setAttribute('aria-label', pebbleWord);
+    const sowDoor = root.querySelector<HTMLElement>('[data-gate="sow"]');
+    const echoDoor = root.querySelector<HTMLElement>('[data-gate="mirror"]');
+    if (sowDoor !== null) sowDoor.textContent = speak.pick('Semer une constellation', 'SOW A CONSTELLATION');
+    if (echoDoor !== null) echoDoor.textContent = speak.pick('Formuler un écho', 'FORMULATE AN ECHO');
+
+    // The Mirror's own words (mirror_screen.dart).
+    byId<HTMLElement>('mirror-kicker').textContent = speak.pick('MIROIR', 'MIRROR');
+    byId<HTMLElement>('mirror-sub').textContent = speak.pick('La formulation du vide', 'The shaping of the void');
+    byId<HTMLButtonElement>('mirror-renounce').textContent = speak.pick('Renoncer', 'RENOUNCE');
+    byId<HTMLElement>('intention-label').textContent = speak.pick('L\'INTENTION', 'THE INTENTION');
+    for (const button of intentionButtons) {
+      const theme = THEMES[button.dataset.theme as ThemeWire];
+      const label = button.querySelector<HTMLElement>('b');
+      if (theme !== undefined && label !== null) label.textContent = speak.pick(theme.intention, theme.intentionEn);
+    }
+    mirrorText.placeholder = speak.pick(
+      'Écris ce que tu ne dis nulle part.\nPersonne ne saura. Même pas toi, après.',
+      'Write what you say nowhere else.\nNo one will know. Not even you, after.',
+    );
+    byId<HTMLElement>('attach-line').textContent = speak.pick(
+      'Une seule chose peut voyager avec elle, scellée sous la même clé :',
+      'One single thing may travel with it, sealed under the same key:',
+    );
+    byId<HTMLElement>('mirror-law').textContent = speak.pick(
+      'UNE SEULE LECTURE — AUCUNE TRACE DE TOI — TU SAURAS QU\'ON T\'A LU',
+      'ONE SINGLE READING — NO TRACE OF YOU — YOU WILL KNOW IT WAS READ',
+    );
+
+    // The reading's furniture (reveal_sheet.dart).
+    revealCare.textContent = speak.pick('Si ces mots pèsent — un soutien existe', 'IF THESE WORDS WEIGH — SUPPORT EXISTS');
+    revealReport.textContent = speak.pick('Signaler', 'REPORT');
+    byId<HTMLButtonElement>('fate-relaunch').textContent = `↗ ${speak.pick('Relancer — un autre la lira', 'RELAUNCH — ANOTHER WILL READ IT')}`;
+    byId<HTMLButtonElement>('fate-rest').textContent = `↓ ${speak.pick('Reposer — le laisser en paix', 'LAY IT TO REST — LET IT SLEEP')}`;
+    byId<HTMLElement>('fate-hint').textContent = speak.pick(
+      'GLISSE VERS LE HAUT POUR RELANCER — VERS LE BAS POUR REPOSER',
+      'SWIPE UP TO RELAUNCH — DOWN TO LET IT REST',
+    );
+    byId<HTMLButtonElement>('fate-leave').textContent = speak.pick('Repartir sans rien', 'LEAVE WITH NOTHING');
+    // The trace's two lines (reveal_sheet.dart): the page breaks where
+    // the Dart does.
+    const traceHint = byId<HTMLElement>('trace-hint');
+    traceHint.replaceChildren();
+    const traceLines = speak.pick(
+      'Laisse une trace — une ligne, sans réponse possible.\nCelui qui a lancé cet écho ne saura jamais qui tu es.',
+      'Leave a trace — one line, no reply possible.\nWhoever released this echo will never know who you are.',
+    ).split('\n');
+    traceLines.forEach((line, index) => {
+      if (index > 0) traceHint.appendChild(document.createElement('br'));
+      traceHint.appendChild(document.createTextNode(line));
+    });
+    traceInput.placeholder = speak.pick('une ligne, puis le vide', 'one line, then the void');
+    byId<HTMLButtonElement>('trace-send').textContent = speak.pick('Envoyer la trace', 'SEND THE TRACE');
+    byId<HTMLButtonElement>('trace-skip').textContent = speak.pick('Repartir sans rien', 'LEAVE WITH NOTHING');
+  }
+  voiceStatic();
 
   // The seal's state, between the page and the cadence (SealEcho.canSend):
   // an empty page seals nothing — the door stays shut and dimmed, it
@@ -310,10 +409,10 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     const canSend = mirrorState.attached || mirrorText.value.trim().length > 0;
     mirrorSeal.disabled = mirrorState.sealing || mirrorState.cooldownSeconds > 0 || !canSend;
     mirrorSeal.textContent = mirrorState.sealing
-      ? 'Scellement…'
+      ? speak.pick('Scellement…', 'SEALING…')
       : mirrorState.cooldownSeconds > 0
         ? `Le ciel souffle — ${mirrorState.cooldownSeconds} s`
-        : 'Sceller & lancer';
+        : speak.pick('Sceller & lancer', 'SEAL & RELEASE');
     mirrorSeal.classList.toggle('is-busy', mirrorState.sealing);
   }
 
@@ -330,7 +429,7 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
       const chosen = other.dataset.theme === wire;
       other.classList.toggle('is-active', chosen);
       other.setAttribute('aria-checked', String(chosen));
-      if (chosen) intentionHint.textContent = THEMES[wire].hint;
+      if (chosen) intentionHint.textContent = speak.pick(THEMES[wire].hint, THEMES[wire].hintEn);
     }
   }
   for (const button of intentionButtons) {
@@ -902,7 +1001,10 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
       } else if (hasMedia) {
         const piece = document.createElement('div');
         piece.className = 'reveal-piece is-audio';
-        piece.innerHTML = '<p class="piece-scrambled">SIGNAL BROUILLÉ…</p>';
+        const scrambled = document.createElement('p');
+        scrambled.className = 'piece-scrambled';
+        scrambled.textContent = speak.pick('SIGNAL BROUILLÉ…', 'SIGNAL SCRAMBLED…');
+        piece.appendChild(scrambled);
         const body = document.createElement('div');
         body.className = 'piece-body';
         const play = document.createElement('button');
@@ -928,7 +1030,7 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
               play.textContent = '▷';
               const word = document.createElement('p');
               word.className = 'piece-word';
-              word.textContent = MEDIA_WORDS.fragmentDissolved;
+              word.textContent = mediaWords(speak).fragmentDissolved;
               piece.appendChild(word);
             },
           );
@@ -941,7 +1043,12 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
       if (hasDoor) {
         const piece = document.createElement('div');
         piece.className = 'reveal-piece is-door';
-        piece.innerHTML = '<p class="piece-scrambled">SIGNAL BROUILLÉ…</p>';
+        // The door's veil stays French (reveal_sheet.dart speaks the
+        // fragment's, never the door's).
+        const scrambled = document.createElement('p');
+        scrambled.className = 'piece-scrambled';
+        scrambled.textContent = 'SIGNAL BROUILLÉ…';
+        piece.appendChild(scrambled);
         const body = document.createElement('div');
         body.className = 'piece-body';
         const label = document.createElement('p');
@@ -949,18 +1056,21 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
         label.textContent = EXCERPT_LABELS[echo.excerpt.kind];
         const tale = document.createElement('p');
         tale.className = 'piece-tale';
-        tale.textContent = 'La porte s\u2019ouvre hors du vide — elle ne reviendra pas.';
+        tale.textContent = speak.pick(
+          'La porte s\u2019ouvre hors du vide — elle ne reviendra pas.',
+          'The door opens outside the void — it will not return.',
+        );
         const open = document.createElement('button');
         open.type = 'button';
         open.className = 'attach-act';
-        open.textContent = 'Ouvrir la porte';
+        open.textContent = speak.pick('Ouvrir la porte', 'OPEN THE DOOR');
         open.onclick = () => {
           // Outside the void, in the traveller's own browser or app.
           const tab = window.open(doorUrl(echo.excerpt!), '_blank', 'noopener,noreferrer');
           if (tab === null) {
             const word = document.createElement('p');
             word.className = 'piece-word';
-            word.textContent = 'LA PORTE EST FERMÉE.';
+            word.textContent = speak.pick('LA PORTE EST FERMÉE.', 'THE DOOR IS SHUT.');
             piece.appendChild(word);
           }
         };
@@ -1009,9 +1119,9 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     // The fate moment (V3.91): two hands — RELANCER, REPOSER — the sling
     // (swipe up relaunches, down lets it rest) and the quiet exit.
     showFate({ onDecide }: FateOptions): void {
-      revealMeta.textContent = 'L’ÉCHO S’EST DISSOUS.';
+      revealMeta.textContent = speak.pick('L’ÉCHO S’EST DISSOUS.', 'THE ECHO HAS DISSOLVED.');
       revealText.className = 'is-italic';
-      revealText.textContent = 'son destin t\'appartient';
+      revealText.textContent = speak.pick('son destin t\'appartient', 'its fate is yours now');
       show(revealReading, false);
       show(revealTrace, false);
       show(revealFate, true);
@@ -1045,7 +1155,7 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     showTrace({ onDecide }: TraceOptions): void {
       revealMeta.textContent = '';
       revealText.className = 'is-italic';
-      revealText.textContent = 'As-tu été touché ?';
+      revealText.textContent = speak.pick('As-tu été touché ?', 'Were you touched?');
       show(revealFate, false);
       show(revealTrace, true);
       revealExtra.classList.remove('is-fate');

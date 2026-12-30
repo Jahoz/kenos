@@ -1,11 +1,12 @@
 import * as THREE from 'three';
-import { CARE_MOMENT, HELP_LINES, PII_WARNING, careThemes, carriesIdentity } from '../guards/care';
-import { REPORT_REASONS, REPORT_WORDS } from '../guards/report';
+import { careMoment, careThemes, carriesIdentity, helpLines, piiWarning } from '../guards/care';
+import { reportReasons, reportWords } from '../guards/report';
 import { DURATIONS } from '../sky/tokens';
 import { driftLabel } from '../sky/laws';
+import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
 import type { Echo, Vestige } from '../ether/echo';
 import type { ConsumedEcho, EtherRepository } from '../ether/repository';
-import { ETHER_VOICES, etherFailure } from '../ether/wire';
+import { ETHER_VOICES, EtherError, etherFailure } from '../ether/wire';
 import type { KenosPulse } from './haptics';
 import type { Guards } from '../guards/guards';
 import type { TravelRig } from '../sky/rig';
@@ -240,6 +241,10 @@ export interface RitualOptions {
   // The hand's haptic vocabulary (haptics.ts) — the page carries the
   // device's hand and the rule of calm.
   readonly pulse: (name: KenosPulse) => void;
+  // The interface voice (kenos_voice.dart): the reading sheet, its fate
+  // and its trace speak English on an English platform — French
+  // canonical everywhere else.
+  readonly speak?: Speaker | undefined;
 }
 
 // The ritual's hand — what main.ts and the keyboard hold.
@@ -317,6 +322,7 @@ export function createRitual({
   onFall,
   guards,
   pulse,
+  speak = FRENCH_SPEAKER,
 }: RitualOptions): Ritual {
   // idle | holding | consuming | reading | fate | trace | sent | rebounded
   // | refused | lecture | reception | plaque
@@ -470,9 +476,12 @@ export function createRitual({
     // where it set out from when its author chose to say (origin_whisper).
     const ageSeconds = Math.max(0, (skyNowMs() - echo.createdAt) / 1000);
     const launchDistance = Math.hypot(echo.coordX - rig.x, echo.coordY - rig.y);
-    const meta = `${echo.theme.intention} · DÉRIVÉ PENDANT ${driftLabel(ageSeconds)}`;
-    const voyage = launchDistance > 0.01 ? ` · LANCÉ À ${launchDistance.toFixed(2)} A.L. DE TON ŒIL` : '';
-    const origin = read.origin ? ` · PARTI DE ${read.origin.toUpperCase()}` : '';
+    const meta = `${echo.theme.intention} · ${speak.pick(`DÉRIVÉ PENDANT ${driftLabel(ageSeconds)}`, `DRIFTED FOR ${driftLabel(ageSeconds)}`)}`;
+    const voyage =
+      launchDistance > 0.01
+        ? ` · ${speak.pick(`LANCÉ À ${launchDistance.toFixed(2)} A.L. DE TON ŒIL`, `LAUNCHED ${launchDistance.toFixed(2)} LY FROM YOUR EYE`)}`
+        : '';
+    const origin = read.origin ? ` · ${speak.pick(`PARTI DE ${read.origin.toUpperCase()}`, `SET OUT FROM ${read.origin.toUpperCase()}`)}` : '';
     hud.openReveal({ meta: `${meta}${voyage}${origin}` });
     hud.revealText(read.text, wantsReducedMotion());
     // What travelled with it — image, voice, door — stays SIGNAL BROUILLÉ
@@ -530,7 +539,9 @@ export function createRitual({
     if (ok) pendingFall = 'phoenix';
     phase = ok ? 'rebounded' : 'refused';
     showVerdict(
-      ok ? 'relancée vers l’éther pour un autre inconnu' : 'l’éther a refusé le rebond — repose un instant',
+      ok
+        ? speak.pick('relancée vers l’éther pour un autre inconnu', 'released back into the ether for another stranger')
+        : speak.pick('l’éther a refusé le rebond — repose un instant', 'the ether refused the rebound — rest a moment'),
       ok ? 'teal' : 'neutral',
       ok ? REBOUNDED_MS : REFUSED_MS,
     );
@@ -557,12 +568,13 @@ export function createRitual({
     }
     if (phase !== 'trace' || traceSending) return;
     traceSending = true;
+    const pii = piiWarning(speak);
     if (!traceIdentityOk && carriesIdentity(text)) {
       const goOn = await guards.confirm({
-        title: PII_WARNING.title,
-        body: PII_WARNING.traceBody,
-        confirmLabel: PII_WARNING.confirm,
-        takeBackLabel: 'Reprendre ma ligne',
+        title: pii.title,
+        body: pii.traceBody,
+        confirmLabel: pii.confirm,
+        takeBackLabel: speak.pick('Reprendre ma ligne', 'TAKE MY LINE BACK'),
       });
       if (!goOn || phase !== 'trace') {
         traceSending = false;
@@ -572,12 +584,13 @@ export function createRitual({
     }
     const themes = traceCareOk ? [] : careThemes(text);
     if (themes.length > 0) {
+      const care = careMoment(speak);
       const goOn = await guards.confirm({
-        title: CARE_MOMENT.title,
-        body: CARE_MOMENT.authorBody,
-        lines: HELP_LINES,
-        confirmLabel: 'Laisser la trace',
-        takeBackLabel: 'Reprendre ma ligne',
+        title: care.title,
+        body: care.authorBody,
+        lines: helpLines(speak),
+        confirmLabel: speak.pick('Laisser la trace', 'LEAVE THE TRACE'),
+        takeBackLabel: speak.pick('Reprendre ma ligne', 'TAKE MY LINE BACK'),
       });
       if (!goOn || phase !== 'trace') {
         traceSending = false;
@@ -598,24 +611,34 @@ export function createRitual({
     if (phase !== 'reading' || reporting || reading === null) return;
     reporting = true;
     const openedAt = performance.now();
+    const words = reportWords(speak);
     const reason = await guards.choose({
-      title: REPORT_WORDS.echoTitle,
-      body: REPORT_WORDS.echoBody,
-      choices: REPORT_REASONS,
-      cancelLabel: REPORT_WORDS.cancel,
+      title: words.echoTitle,
+      body: words.echoBody,
+      choices: reportReasons(speak),
+      cancelLabel: words.cancel,
     });
     reporting = false;
     // The question holds the window open, as the care moment does.
     if (phase === 'reading') extendReading(performance.now() - openedAt);
     if (typeof reason !== 'string' || phase !== 'reading' || reading === null) return;
-    const word = REPORT_REASONS.find((candidate) => candidate.value === reason);
+    const word = reportReasons(speak).find((candidate) => candidate.value === reason);
     if (word === undefined) return;
     const echoId = reading.echo.id;
     try {
       const recorded = await ether.reportEcho(echoId, word.value);
-      if (phase === 'reading') hud.machineWhisper(recorded ? REPORT_WORDS.echoFiled : REPORT_WORDS.echoAlready);
+      if (phase === 'reading') hud.machineWhisper(recorded ? words.echoFiled : words.echoAlready);
     } catch (error) {
-      if (phase === 'reading') hud.machineWhisper(ETHER_VOICES[etherFailure(error).code]);
+      // A KenosException keeps its French hudMessage in both tongues
+      // (echo_repository.dart); a nameless failure is the Dart's one
+      // voiced « injoignable » here.
+      if (phase === 'reading') {
+        hud.machineWhisper(
+          error instanceof EtherError
+            ? ETHER_VOICES[error.code]
+            : speak.pick("L'ÉTHER EST INJOIGNABLE.", 'THE ETHER IS UNREACHABLE.'),
+        );
+      }
     }
   }
 
@@ -655,7 +678,7 @@ export function createRitual({
     audio.bell('send');
     pulse('launch');
     phase = 'sent';
-    showVerdict('trace larguée dans le vide', 'neutral', SENT_MS);
+    showVerdict(speak.pick('trace larguée dans le vide', 'a trace released into the void'), 'neutral', SENT_MS);
   }
 
   function showVerdict(text: string, tone: 'teal' | 'neutral', holdMs: number): void {

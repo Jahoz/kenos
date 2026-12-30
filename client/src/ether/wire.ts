@@ -9,6 +9,7 @@
 // these RPCs (SECURITY DEFINER) — the law the Flutter client obeys, kept.
 
 import { THEMES, type EchoTheme } from '../sky/tokens';
+import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
 import type { Echo } from './echo';
 
 /** One row of `fetch_map_sector` — the map's metadata, never the text. */
@@ -121,9 +122,21 @@ export class EtherError extends Error {
 // Typed origin: PostgREST carries the server's `raise exception` token in
 // the error's message; anything else (network, serialization) is
 // genuinely unreachable.
+// What the ether said, whatever shape it came in: a PostgREST or Edge
+// failure is a plain object carrying `message` — not an Error instance
+// (seen live on the local stack, 30/12: the launch cadence answered
+// KENOS_RATE_LIMIT and was read as « injoignable »).
+function messageOf(cause: unknown): string {
+  if (typeof cause === 'object' && cause !== null && 'message' in cause) {
+    const message = (cause as { message: unknown }).message;
+    if (typeof message === 'string') return message;
+  }
+  return String(cause);
+}
+
 export function etherFailure(cause: unknown): EtherError {
   if (cause instanceof EtherError) return cause;
-  const message = cause instanceof Error ? cause.message : String(cause);
+  const message = cause instanceof Error ? cause.message : messageOf(cause);
   if (message.includes('KENOS_RATE_LIMIT')) return new EtherError('rateLimit');
   if (message.includes('KENOS_BRAISE_PASSED')) return new EtherError('braisePassed');
   if (message.includes('KENOS_DAILY_QUOTA')) return new EtherError('dailyQuota');
@@ -157,11 +170,15 @@ export const ETHER_VOICES: Readonly<Record<EtherCode, string>> = Object.freeze({
 });
 
 // seal_echo.dart: launchFailureMessage — the Mirror's answer when the
-// ether refuses a thought. The Mirror stays open; nothing is lost.
-export function launchFailureMessage(error: unknown): string {
+// ether refuses a thought (SealEcho.launchFailureMessage: the rate
+// limit keeps its own remedy; every other refusal is the ether's word).
+// The rate limit and the nameless failure are the Dart's only voiced
+// lines here — `speak` dresses them, French without one; a KenosException
+// keeps its French hudMessage in both tongues.
+export function launchFailureMessage(error: unknown, speak: Speaker = FRENCH_SPEAKER): string {
   if (error instanceof EtherError && error.code === 'rateLimit') {
-    return 'REVIENS DANS 20 SECONDES.\nFRICTION COMME VERTU.';
+    return speak.pick('REVIENS DANS 20 SECONDES.\nFRICTION COMME VERTU.', 'COME BACK IN 20 SECONDS.\nFRICTION AS A VIRTUE.');
   }
-  if (!(error instanceof EtherError)) return "L'ÉTHER A REFUSÉ L'ÉCHO.";
+  if (!(error instanceof EtherError)) return speak.pick("L'ÉTHER A REFUSÉ L'ÉCHO.", 'THE ETHER REFUSED THE ECHO.');
   return ETHER_VOICES[error.code];
 }

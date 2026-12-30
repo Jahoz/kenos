@@ -9,7 +9,7 @@ import { createAudio } from './audio/audio';
 import { createSymphony } from './audio/symphony';
 import { createAuthor, type Author } from './ether/author';
 import { breathLine, headline, silentSegments, BOOT_LABEL, LIVE_LABEL } from './app/breath';
-import { CARE_MOMENT, HELP_LINES } from './guards/care';
+import { CARE_MOMENT, helpLines, readerCare } from './guards/care';
 import { createCorpseStore, type CorpseRing } from './culture/corpse';
 import { CORPSE_WORDS, createCorpseSheets } from './culture/corpse-sheets';
 import { createCursor } from './app/cursor';
@@ -37,6 +37,7 @@ import { bootEther, readEtherEnv, type BootedEther } from './ether/service';
 import { ETHER_VOICES, etherFailure } from './ether/wire';
 import { QUIET_BEAT_MS, VIEW_BUDGET, createMapSync, type SkyRect } from './ether/sync';
 import { openKeystore } from './state/keystore';
+import { createSpeaker, readPlatformLanguages } from './voice/voice';
 
 // Switches for the judgment only (the proof's, kept):
 //   ?pitch=90      the sky stance (the 2D map) instead of the oblique one
@@ -149,7 +150,10 @@ async function boot(): Promise<void> {
   // Haptics is a comfort, not a law: the vocabulary is the product's, the
   // rule of calm is the platform's.
   const pulse = (name: KenosPulse): void => haptic(name, wantsReducedMotion());
-  const hud = createHud(document.body, { wantsReducedMotion, pulse });
+  // The voice (kenos_voice.dart): French canonical; English dresses the
+  // first journey only, and only on a platform that speaks it.
+  const speak = createSpeaker(readPlatformLanguages());
+  const hud = createHud(document.body, { wantsReducedMotion, pulse, speak });
 
   // The traveller's ledger and stars: the device's keys, in the Flutter
   // app's own format — a traveller crossing keeps everything (D5).
@@ -386,6 +390,7 @@ async function boot(): Promise<void> {
   const mirrorSide = createMirrorSide(document.body, {
     onWord: (text) => hud.mirrorWord(text),
     onAttached: (attached) => hud.setMirrorAttached(attached),
+    speak,
   });
 
   // The author's side and the reading ritual: two hands on the same sky —
@@ -398,6 +403,7 @@ async function boot(): Promise<void> {
     mirrorSide,
     guards,
     pulse,
+    speak,
     onLaunched: (echo) => {
       ledger.recordEchoSent();
       sealed.add(echo);
@@ -417,6 +423,7 @@ async function boot(): Promise<void> {
     wantsReducedMotion,
     skyNowMs,
     pulse,
+    speak,
     // The phoenix is one's own sealed star too: it is remembered the same.
     // The demo ether already seats it in its sky — the page shows it once.
     onRebound: (phoenix) => {
@@ -525,6 +532,7 @@ async function boot(): Promise<void> {
     hud,
     rig,
     pulse,
+    speak,
     wantsReducedMotion,
     // A line accepted: one constellation touched — and a closure of these
     // hands is told at once.
@@ -652,9 +660,9 @@ async function boot(): Promise<void> {
       .confirm({
         title: CARE_MOMENT.readerTitle,
         body: CARE_MOMENT.readerBody,
-        lines: HELP_LINES,
-        confirmLabel: 'Revenir au vide',
-        takeBackLabel: 'Revenir au vide',
+        lines: helpLines(speak),
+        confirmLabel: readerCare(speak).confirmLabel,
+        takeBackLabel: readerCare(speak).takeBackLabel,
         single: true,
       })
       .then(() => ritual.extendReading(performance.now() - openedAt));

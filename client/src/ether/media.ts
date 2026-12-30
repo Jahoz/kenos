@@ -4,6 +4,7 @@
 // the words are the product's; the browser's own picker stands for the
 // gallery, its own recorder for the microphone.
 
+import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
 import type { EchoMedia } from './echo';
 
 export const IMAGE_MAX_BYTES = 1048576;
@@ -13,7 +14,15 @@ const IMAGE_MAX_WIDTH = 1600;
 const IMAGE_QUALITY = 0.78;
 export const AUDIO_MAX_MS = 20000;
 
-export const MEDIA_WORDS = Object.freeze({
+export interface MediaWords {
+  readonly imageTooHeavy: string;
+  readonly imageRefused: string;
+  readonly audioTooHeavy: string;
+  readonly microphoneClosed: string;
+  readonly fragmentDissolved: string;
+}
+
+export const MEDIA_WORDS: MediaWords = Object.freeze({
   imageTooHeavy: 'CE FRAGMENT VISUEL EST TROP LOURD.',
   imageRefused: 'LE FRAGMENT VISUEL REFUSE DE VENIR.',
   audioTooHeavy: 'CE FRAGMENT SONORE EST TROP LOURD.',
@@ -21,18 +30,31 @@ export const MEDIA_WORDS = Object.freeze({
   fragmentDissolved: 'LE FRAGMENT SONORE S\u2019EST DISSOUT.',
 });
 
-function blobToDataUrl(blob: Blob): Promise<string> {
+// The words as the speaker says them (mirror_screen.dart,
+// reveal_sheet.dart) — French without one.
+export function mediaWords(speak: Speaker = FRENCH_SPEAKER): MediaWords {
+  if (!speak.isEnglish) return MEDIA_WORDS;
+  return Object.freeze({
+    imageTooHeavy: 'THIS VISUAL FRAGMENT IS TOO HEAVY.',
+    imageRefused: 'THE VISUAL FRAGMENT REFUSES TO COME.',
+    audioTooHeavy: 'THIS SOUND FRAGMENT IS TOO HEAVY.',
+    microphoneClosed: 'THE MICROPHONE STAYS SHUT.',
+    fragmentDissolved: 'THE SOUND FRAGMENT HAS DISSOLVED.',
+  });
+}
+
+function blobToDataUrl(blob: Blob, words: MediaWords): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
       const result = reader.result;
       if (typeof result !== 'string') {
-        reject(new Error(MEDIA_WORDS.imageRefused));
+        reject(new Error(words.imageRefused));
         return;
       }
       resolve(result);
     };
-    reader.onerror = () => reject(new Error(MEDIA_WORDS.imageRefused));
+    reader.onerror = () => reject(new Error(words.imageRefused));
     reader.readAsDataURL(blob);
   });
 }
@@ -44,27 +66,29 @@ export function kiloOctets(bytes: number): number {
 
 // An image re-encoded on the device: at most 1600 px wide, JPEG at 78 —
 // then weighed. Refused with the product's word when it will not come
-// or weighs too much.
-export async function readImageFile(file: File): Promise<EchoMedia> {
-  if (!file.type.startsWith('image/')) throw new Error(MEDIA_WORDS.imageRefused);
+// or weighs too much. `speak` dresses the refusal (mirror_screen.dart);
+// without one the canonical French answers.
+export async function readImageFile(file: File, speak: Speaker = FRENCH_SPEAKER): Promise<EchoMedia> {
+  const words = mediaWords(speak);
+  if (!file.type.startsWith('image/')) throw new Error(words.imageRefused);
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);
   } catch {
-    throw new Error(MEDIA_WORDS.imageRefused);
+    throw new Error(words.imageRefused);
   }
   const scale = Math.min(1, IMAGE_MAX_WIDTH / bitmap.width);
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));
   const context = canvas.getContext('2d');
-  if (context === null) throw new Error(MEDIA_WORDS.imageRefused);
+  if (context === null) throw new Error(words.imageRefused);
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', IMAGE_QUALITY));
-  if (blob === null) throw new Error(MEDIA_WORDS.imageRefused);
-  if (blob.size > IMAGE_MAX_BYTES) throw new Error(MEDIA_WORDS.imageTooHeavy);
-  return { kind: 'image', dataUrl: await blobToDataUrl(blob), bytes: blob.size, name: file.name };
+  if (blob === null) throw new Error(words.imageRefused);
+  if (blob.size > IMAGE_MAX_BYTES) throw new Error(words.imageTooHeavy);
+  return { kind: 'image', dataUrl: await blobToDataUrl(blob, words), bytes: blob.size, name: file.name };
 }
 
 // Whether this browser can record a voice at all.
@@ -78,14 +102,14 @@ export interface RecordingHandle {
 }
 
 // Twenty seconds at most, stopped by a timer. `onEnd` receives the
-// blob once — or the word of a closed microphone. The caller stops it
-// sooner with the returned handle.
-export async function startRecording(onEnd: (blob: Blob) => void): Promise<RecordingHandle> {
+// blob once — or the word of a closed microphone (dressed by `speak`,
+// mirror_screen.dart). The caller stops it sooner with the handle.
+export async function startRecording(onEnd: (blob: Blob) => void, speak: Speaker = FRENCH_SPEAKER): Promise<RecordingHandle> {
   let stream: MediaStream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch {
-    throw new Error(MEDIA_WORDS.microphoneClosed);
+    throw new Error(mediaWords(speak).microphoneClosed);
   }
   // The browser's own container (webm/opus, or mp4 on Safari).
   const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find((type) => MediaRecorder.isTypeSupported(type)) ?? '';
@@ -110,10 +134,12 @@ export async function startRecording(onEnd: (blob: Blob) => void): Promise<Recor
   };
 }
 
-// The recorded blob weighed and read, or refused with the product's word.
-export async function recordedToMedia(blob: Blob): Promise<EchoMedia> {
-  if (blob.size > AUDIO_MAX_BYTES) throw new Error(MEDIA_WORDS.audioTooHeavy);
-  return { kind: 'audio', dataUrl: await blobToDataUrl(blob), bytes: blob.size, name: '' };
+// The recorded blob weighed and read, or refused with the product's word
+// (dressed by `speak`, mirror_screen.dart).
+export async function recordedToMedia(blob: Blob, speak: Speaker = FRENCH_SPEAKER): Promise<EchoMedia> {
+  const words = mediaWords(speak);
+  if (blob.size > AUDIO_MAX_BYTES) throw new Error(words.audioTooHeavy);
+  return { kind: 'audio', dataUrl: await blobToDataUrl(blob, words), bytes: blob.size, name: '' };
 }
 
 // One voice at a time: the author's re-listening and the reader's

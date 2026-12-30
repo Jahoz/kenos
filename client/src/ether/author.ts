@@ -1,11 +1,12 @@
 import { ECHO_MAX_CHARS, LAUNCH_CADENCE_MS } from './demo';
-import { CARE_MOMENT, HELP_LINES, PII_WARNING, careThemes, carriesIdentity } from '../guards/care';
+import { careMoment, careThemes, carriesIdentity, helpLines, piiWarning } from '../guards/care';
 import { THEMES } from '../sky/tokens';
 import { clamp, driftLabel, launchCoords } from '../sky/laws';
+import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
 import type { Echo } from './echo';
 import type { KenosPulse } from '../app/haptics';
 import type { Guards } from '../guards/guards';
-import type { Hud } from '../app/hud';
+import type { MirrorBusyOptions, MirrorDraft, ReceptionOptions } from '../app/hud';
 import type { MirrorSide } from './mirror';
 import type { EtherRepository, Reception } from './repository';
 import { launchFailureMessage } from './wire';
@@ -37,12 +38,25 @@ export interface AuthorAudio {
   bell(sound: 'seal' | 'send'): void;
 }
 
+// The HUD (hud.ts), as the author drives the Mirror and the signal's sheet.
+export interface AuthorHud {
+  readonly mirrorOpen: boolean;
+  openMirror(): void;
+  closeMirror(): void;
+  mirrorValue(maxChars: number): MirrorDraft;
+  setMirrorBusy(options: MirrorBusyOptions): void;
+  mirrorScramble(text: string): Promise<void>;
+  restoreMirrorDraft(text: string): void;
+  machineWhisper(text: string): void;
+  openReception(options: ReceptionOptions): void;
+}
+
 // The author's wiring: the sky, the HUD, the bells, the Mirror's side,
 // the guards, the ether — the hand's haptics, and who is told of a launch
 // or a reception.
 export interface AuthorOptions {
   readonly sky: AuthorSky;
-  readonly hud: Hud;
+  readonly hud: AuthorHud;
   readonly audio: AuthorAudio;
   readonly ether: EtherRepository;
   readonly mirrorSide: MirrorSide;
@@ -52,6 +66,10 @@ export interface AuthorOptions {
   // The hand's haptic vocabulary (haptics.ts) — the page carries the
   // device's hand and the rule of calm.
   readonly pulse?: ((name: KenosPulse) => void) | undefined;
+  // The interface voice (kenos_voice.dart): the Mirror's guards and its
+  // refusals speak English on an English platform — French canonical
+  // everywhere else.
+  readonly speak?: Speaker | undefined;
 }
 
 // The signal's two ways out, beside the author's quiet door.
@@ -78,7 +96,7 @@ export interface Author {
   update(): void;
 }
 
-export function createAuthor({ sky, hud, audio, ether, mirrorSide, guards, onLaunched, onReception, pulse }: AuthorOptions): Author {
+export function createAuthor({ sky, hud, audio, ether, mirrorSide, guards, onLaunched, onReception, pulse, speak = FRENCH_SPEAKER }: AuthorOptions): Author {
   let sealing = false;
   let lastLaunchAtMs = -Infinity;
   let shownCooldown = -1;
@@ -127,22 +145,24 @@ export function createAuthor({ sky, hud, audio, ether, mirrorSide, guards, onLau
       if (text.length === 0 && attachments.media === null && attachments.excerpt === null) return;
 
       if (carriesIdentity(text) && !identityAcknowledged) {
+        const pii = piiWarning(speak);
         const goOn = await guards!.confirm({
-          title: PII_WARNING.title,
-          body: PII_WARNING.mirrorBody,
-          confirmLabel: 'Laisser quand même',
-          takeBackLabel: 'Reprendre ma pensée',
+          title: pii.title,
+          body: pii.mirrorBody,
+          confirmLabel: pii.confirm,
+          takeBackLabel: speak.pick('Reprendre ma pensée', 'TAKE MY THOUGHT BACK'),
         });
         if (!goOn) return;
         identityAcknowledged = true;
       }
       if (careThemes(text).length > 0 && !careAcknowledged) {
+        const care = careMoment(speak);
         const goOn = await guards!.confirm({
-          title: CARE_MOMENT.title,
-          body: CARE_MOMENT.authorBody,
-          lines: HELP_LINES,
-          confirmLabel: 'Sceller quand même',
-          takeBackLabel: 'Reprendre ma pensée',
+          title: care.title,
+          body: care.authorBody,
+          lines: helpLines(speak),
+          confirmLabel: speak.pick('Sceller quand même', 'SEAL ANYWAY'),
+          takeBackLabel: speak.pick('Reprendre ma pensée', 'TAKE MY THOUGHT BACK'),
         });
         if (!goOn) return;
         careAcknowledged = true;
@@ -194,7 +214,7 @@ export function createAuthor({ sky, hud, audio, ether, mirrorSide, guards, onLau
         shownCooldown = -1;
         hud.setMirrorBusy({ sealing: false, cooldownSeconds: 0 });
         hud.restoreMirrorDraft(text);
-        hud.machineWhisper(launchFailureMessage(error));
+        hud.machineWhisper(launchFailureMessage(error, speak));
       }
     },
 
@@ -208,9 +228,16 @@ export function createAuthor({ sky, hud, audio, ether, mirrorSide, guards, onLau
     // A signal landed: the star sealed on this device pulses ember.
     // Counted when it lands, never when it is seen (reception_controller).
     // The poll of the ether asks again and again: a signal already kept
-    // is not a new one.
+    // is not a new one — but a changed trace is learnt (the reader traced
+    // once the first poll had passed), without a second arrival.
     receive(reception: Reception): void {
-      if (receptions.has(reception.echoId)) return;
+      const known = receptions.get(reception.echoId);
+      if (known !== undefined) {
+        if (known.reply !== reception.reply) {
+          receptions.set(reception.echoId, { driftSeconds: reception.driftSeconds, reply: reception.reply });
+        }
+        return;
+      }
       receptions.set(reception.echoId, { driftSeconds: reception.driftSeconds, reply: reception.reply });
       sky.signal(reception.echoId);
       if (onReception !== undefined) onReception();

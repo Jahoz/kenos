@@ -69,6 +69,17 @@ describe('the ether’s refusals, each with its voice', () => {
     expect(first.message).toBe('KenosException(forbidden)');
   });
 
+  it('as PostgREST really answers — a plain object carrying the message', () => {
+    // Seen live on the local stack (30/12): the launch cadence refused a
+    // thought right after a phoenix, and the page said « injoignable ».
+    expect(etherFailure({ message: 'KENOS_RATE_LIMIT', code: 'P0001', details: null, hint: null }).code).toBe('rateLimit');
+    expect(etherFailure({ message: 'KENOS_DAILY_QUOTA', code: 'P0001', details: null, hint: null }).code).toBe('dailyQuota');
+    expect(etherFailure({ message: 'duplicate key value violates unique constraint', code: '23505' }).code).toBe('unreachable');
+    expect(etherFailure({ message: 42 }).code).toBe('unreachable');
+    expect(etherFailure({}).code).toBe('unreachable');
+    expect(etherFailure(null).code).toBe('unreachable');
+  });
+
   it('every code has one voice, and no two share one', () => {
     const voices = Object.values(ETHER_VOICES);
     expect(new Set(voices).size).toBe(voices.length);

@@ -86,7 +86,7 @@
        UNE CONSTELLATION over the teal-lit FORMULER UN ÉCHO. -->
   <div id="fold">
     <button type="button" id="pebble" aria-label="Écrire">
-      <span class="pebble-name" aria-hidden="true">Écrire</span>
+      <span class="pebble-name" id="pebble-name" aria-hidden="true">Écrire</span>
       <span class="pebble-ring" aria-hidden="true"><span class="pebble-dot"></span></span>
     </button>
     <div id="write-doors">
@@ -134,11 +134,11 @@
         <button type="button" id="fate-relaunch" class="door">↗ Relancer — un autre la lira</button>
         <button type="button" id="fate-rest" class="quiet">↓ Reposer — le laisser en paix</button>
       </div>
-      <p class="mono-hint">GLISSE VERS LE HAUT POUR RELANCER — VERS LE BAS POUR REPOSER</p>
+      <p class="mono-hint" id="fate-hint">GLISSE VERS LE HAUT POUR RELANCER — VERS LE BAS POUR REPOSER</p>
       <button type="button" id="fate-leave" class="quiet small">Repartir sans rien</button>
     </div>
     <div id="reveal-trace" hidden>
-      <p class="mono-hint">LAISSE UNE TRACE — UNE LIGNE, SANS RÉPONSE POSSIBLE.<br>CELUI QUI A LANCÉ CET ÉCHO NE SAURA JAMAIS QUI TU ES.</p>
+      <p class="mono-hint" id="trace-hint">LAISSE UNE TRACE — UNE LIGNE, SANS RÉPONSE POSSIBLE.<br>CELUI QUI A LANCÉ CET ÉCHO NE SAURA JAMAIS QUI TU ES.</p>
       <input id="trace-input" maxlength="140" placeholder="une ligne, puis le vide" autocomplete="off">
       <button type="button" id="trace-send" class="door">Envoyer la trace</button>
       <button type="button" id="trace-skip" class="quiet small">Repartir sans rien</button>
@@ -194,13 +194,13 @@
        the rest on the right, above. -->
   <section id="mirror" class="sheet" role="dialog" aria-label="Le Miroir">
     <header class="sheet-head">
-      <span class="kicker">MIROIR</span>
-      <span class="serif-sub">La formulation du vide</span>
+      <span class="kicker" id="mirror-kicker">MIROIR</span>
+      <span class="serif-sub" id="mirror-sub">La formulation du vide</span>
       <button type="button" id="mirror-renounce" class="door ghost small">Renoncer</button>
     </header>
     <div class="mirror-grid">
       <div class="mirror-intent">
-        <p class="mono-label">L'INTENTION</p>
+        <p class="mono-label" id="intention-label">L'INTENTION</p>
         <div id="intentions" role="radiogroup" aria-label="Intention">
           <button type="button" role="radio" aria-checked="false" data-theme="TEAL"><b>APAISER</b></button>
           <button type="button" role="radio" aria-checked="false" data-theme="INDIGO"><b>CONFIER</b></button>
@@ -213,7 +213,7 @@
         <span id="mirror-count" class="mirror-count">0 / 280</span>
       </div>
       <div class="mirror-side">
-        <p class="mono-hint attach-line">Une seule chose peut voyager avec elle, scellée sous la même clé :</p>
+        <p class="mono-hint attach-line" id="attach-line">Une seule chose peut voyager avec elle, scellée sous la même clé :</p>
         <div class="attach-chips">
           <button type="button" id="attach-image" class="chip">＋ Image</button>
           <button type="button" id="attach-sound" class="chip">＋ Son</button>
@@ -232,7 +232,7 @@
         </div>
         <button type="button" id="origin-line" class="origin-line">Nommer l’origine</button>
         <button type="button" id="mirror-seal" class="door">Sceller &amp; lancer</button>
-        <p class="mono-hint mirror-law">UNE SEULE LECTURE — AUCUNE TRACE DE TOI — TU SAURAS QU'ON T'A LU</p>
+        <p class="mono-hint mirror-law" id="mirror-law">UNE SEULE LECTURE — AUCUNE TRACE DE TOI — TU SAURAS QU'ON T'A LU</p>
       </div>
     </div>
     <p id="mirror-tale" role="status"></p>
@@ -255,7 +255,7 @@
        sealed with the echo — only the single reader will open it. -->
   <section id="door-dialog" class="sheet guard" role="dialog" aria-labelledby="door-title" hidden>
     <p id="door-title" class="guard-title">UNE PORTE CULTURELLE</p>
-    <p class="guard-body">Colle un lien Spotify ou YouTube.<br>Il voyagera scellé avec ton écho — seul le lecteur unique pourra l’ouvrir.</p>
+    <p class="guard-body" id="door-body">Colle un lien Spotify ou YouTube.<br>Il voyagera scellé avec ton écho — seul le lecteur unique pourra l’ouvrir.</p>
     <input id="door-input" type="url" maxlength="512" placeholder="https://…" autocomplete="off" spellcheck="false" inputmode="url" aria-label="Le lien">
     <div class="sling">
       <button type="button" id="door-seal" class="door">Sceller la porte</button>
@@ -376,13 +376,13 @@
   <section id="seuil" role="dialog" aria-label="Le Seuil">
     <div class="seuil-inner">
       <p class="seuil-name">KENOS</p>
-      <p class="seuil-motto">se vider de soi-même</p>
+      <p class="seuil-motto" id="seuil-motto">se vider de soi-même</p>
       <ol class="seuil-rules">
-        <li><span class="index">01</span><span>Aucun profil, aucun nom, aucune trace de toi. Ce que tu lances ici n'a pas de réponse — tu sauras seulement qu'on l'a lu.</span></li>
-        <li><span class="index">02</span><span>Chaque écho ne peut être lu qu'une seule fois, par une seule personne — jamais toi.</span></li>
-        <li><span class="index">03</span><span>Rien à gagner. Pas de likes, pas de commentaires. On donne pour se libérer.</span></li>
+        <li><span class="index">01</span><span id="seuil-rule-1">Aucun profil, aucun nom, aucune trace de toi. Ce que tu lances ici n'a pas de réponse — tu sauras seulement qu'on l'a lu.</span></li>
+        <li><span class="index">02</span><span id="seuil-rule-2">Chaque écho ne peut être lu qu'une seule fois, par une seule personne — jamais toi.</span></li>
+        <li><span class="index">03</span><span id="seuil-rule-3">Rien à gagner. Pas de likes, pas de commentaires. On donne pour se libérer.</span></li>
       </ol>
-      <p class="seuil-teach">POUR LIRE UN ÉCHO : MAINTIEN SON ÉTOILE TROIS SECONDES, À PORTÉE DE TON ŒIL.</p>
+      <p class="seuil-teach" id="seuil-teach">POUR LIRE UN ÉCHO : MAINTIEN SON ÉTOILE TROIS SECONDES, À PORTÉE DE TON ŒIL.</p>
       <button type="button" id="enter" class="door">Touche le vide pour entrer</button>
     </div>
   </section>
@@ -397,8 +397,8 @@
       <div id="aube-lines"></div>
       <p id="aube-signal" class="aube-signal" hidden></p>
       <div id="aube-pact" hidden>
-        <p class="aube-pact-name">LE PACTE DE L'ÉTHER</p>
-        <div class="aube-terms">
+        <p class="aube-pact-name" id="aube-pact-name">LE PACTE DE L'ÉTHER</p>
+        <div class="aube-terms" id="aube-terms">
           <p>Ici, personne n'a de nom. Ce que tu scelles part illisible — même pour nous.</p>
           <p>Une pensée, un seul inconnu, une seule lecture. Puis le vide.</p>
           <p>La seule ligne en clair est gardée : l'illicite brûle, la douleur reste libre.</p>

@@ -30,6 +30,13 @@ export function resolveVoice(platformLanguages: readonly string[]): Voice {
   return english ? 'english' : 'french';
 }
 
+/** The canonical voice as a speaker — what every factory falls back on when no speak option came (tests in node, the French default). */
+export const FRENCH_SPEAKER: Speaker = Object.freeze({
+  voice: 'french' as const,
+  isEnglish: false,
+  pick: (fr: string): string => fr,
+});
+
 export function createSpeaker(platformLanguages: readonly string[]): Speaker {
   const voice = resolveVoice(platformLanguages);
   return {

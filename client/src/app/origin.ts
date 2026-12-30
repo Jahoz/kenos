@@ -6,6 +6,8 @@
 // popular blocklists, geojs.io rows behind it). Fail-open by contract:
 // an unreachable shore means an unnamed light, never a blocked launch.
 
+import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
+
 const TIMEOUT_MS = 4000;
 // The ether bounds the shore's name at 96 characters (SQL law).
 const LABEL_MAX_CHARS = 96;
@@ -54,10 +56,29 @@ export async function resolveOrigin(): Promise<string | null> {
 }
 
 // The line's four states (mirror_screen.dart): rest, resolving, named
-// (a tap takes the name back), unreachable (a tap tries again).
-export const ORIGIN_WORDS = Object.freeze({
+// (a tap takes the name back), unreachable (a tap tries again). French
+// canonical; the English is the Dart's own (mirror_screen.dart,
+// _OriginLine) — first journey only.
+export interface OriginWords {
+  readonly rest: string;
+  readonly resolving: string;
+  readonly named: (label: string) => string;
+  readonly unreachable: string;
+}
+
+export const ORIGIN_WORDS: OriginWords = Object.freeze({
   rest: 'Nommer l\u2019origine',
   resolving: 'Nommer l\u2019origine…',
   named: (label: string): string => `PARTI DE ${label.toUpperCase()} — TOUCHER POUR RETIRER`,
   unreachable: 'ORIGINE INJOIGNABLE — TOUCHER POUR RÉESSAYER',
 });
+
+export function originWords(speak: Speaker = FRENCH_SPEAKER): OriginWords {
+  if (!speak.isEnglish) return ORIGIN_WORDS;
+  return Object.freeze({
+    rest: 'NAME THE ORIGIN',
+    resolving: 'NAMING THE ORIGIN…',
+    named: (label: string): string => `SET OUT FROM ${label.toUpperCase()} — TOUCH TO REMOVE`,
+    unreachable: 'ORIGIN UNREACHABLE — TOUCH TO TRY AGAIN',
+  });
+}
