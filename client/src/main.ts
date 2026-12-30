@@ -373,13 +373,14 @@ async function boot(): Promise<void> {
     isQuiet,
   });
   // A camera pulse arms the quiet beat — only the production ether is
-  // asked: the demo's sky is already whole.
+  // asked: the demo's sky is already whole. The ether is not asked before
+  // its session is born: the first ask would only take a 401.
   function cameraPulse(wallMs: number): void {
     const key = `${rig.x.toFixed(6)}|${rig.y.toFixed(6)}|${rig.zoom.toFixed(6)}|${rig.pitch.toFixed(6)}|${rig.yaw.toFixed(6)}`;
     if (key === lastPulseKey) return;
     lastPulseKey = key;
     lastPulseMs = wallMs;
-    if (live) sync.schedule(visibleRect());
+    if (live && sessionReady) sync.schedule(visibleRect());
   }
 
   // The production ether's session: one silent attempt at boot; a

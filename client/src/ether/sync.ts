@@ -142,8 +142,13 @@ export function createMapSync({ echoes, fetch, isQuiet, clock = () => Date.now()
       try {
         fresh = await fetch(ask);
       } catch {
-        // The ether is unreachable: the sky stands, and the next quiet
-        // beat asks again (the failed ask left its mark, the TTL holds).
+        // The ether refused or could not be reached — at a cold start the
+        // first ask runs before the session is born, and takes a 401.
+        // The sky stands, and the failed ask leaves no mark: the next
+        // quiet beat asks again, not in five minutes (seen live on the
+        // local ether, 30/12: an empty sky until the TTL had passed).
+        lastRect = null;
+        lastAt = null;
         return;
       }
       // A slower answer never lands over a faster one.
@@ -151,9 +156,13 @@ export function createMapSync({ echoes, fetch, isQuiet, clock = () => Date.now()
       landed = ticket;
       const sky = mergeSky(echoes, fresh, ask);
       // The hand outranks the ether: hold the write while the traveller
-      // still moves; it lands whole at the next quiet beat.
+      // still moves; it lands whole at the next quiet beat — which the
+      // sync arms itself: a sky that stopped moving pulses nothing, and
+      // the held answer must not wait for a journey (seen live on the
+      // local ether, 30/12: a cold start's sky stayed empty).
       if (isQuiet !== undefined && !isQuiet()) {
         pending = sky;
+        sync.schedule(rect);
         return;
       }
       pending = null;
@@ -176,6 +185,12 @@ export function createMapSync({ echoes, fetch, isQuiet, clock = () => Date.now()
       if (beat !== null) clearTimeout(beat);
       beat = setTimeout(() => {
         beat = null;
+        // The hand still moves at the beat: the beat comes back, the
+        // write waits.
+        if (isQuiet !== undefined && !isQuiet()) {
+          sync.schedule(rect);
+          return;
+        }
         sync.applyPendingSky();
         void sync.refreshViewport(rect);
       }, QUIET_BEAT_MS);
