@@ -233,6 +233,8 @@ export interface RitualOptions {
   readonly onForget: (id: string) => void;
   readonly onRead?: (() => void) | undefined;
   readonly onTrace?: (() => void) | undefined;
+  // A report the ether recorded (PORT_WEB_V4, S4).
+  readonly onReport?: (() => void) | undefined;
   readonly onConstellation?: ((ring: RitualRing) => void) | undefined;
   readonly onVestigeRead?: ((id: string) => void) | undefined;
   readonly onPlaque?: ((sight: RitualBodySight) => void) | undefined;
@@ -313,6 +315,7 @@ export function createRitual({
   onForget,
   onRead,
   onTrace,
+  onReport,
   onConstellation,
   // A vestige opened is a vestige read: the inventory stops counting it.
   onVestigeRead,
@@ -627,6 +630,7 @@ export function createRitual({
     const echoId = reading.echo.id;
     try {
       const recorded = await ether.reportEcho(echoId, word.value);
+      if (recorded && onReport !== undefined) onReport();
       if (phase === 'reading') hud.machineWhisper(recorded ? words.echoFiled : words.echoAlready);
     } catch (error) {
       // A KenosException keeps its French hudMessage in both tongues

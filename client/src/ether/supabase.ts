@@ -181,6 +181,15 @@ export class SupabaseEther implements EtherRepository {
     }
   }
 
+  // « ÉTEINDRE CE CORPS » (PORT_WEB_V4 S11): the anonymous session dies
+  // with the body. The ether is asked to revoke it; unreachable, the
+  // session still leaves this device (local scope) — the newborn opens
+  // another at the next start, and may launch.
+  async closeSession(): Promise<void> {
+    const { error } = await this.client.auth.signOut({ scope: 'global' });
+    if (error !== null) await this.client.auth.signOut({ scope: 'local' });
+  }
+
   async fetchStarMapInSector(minX: number, minY: number, maxX: number, maxY: number, maxTotal = MAX_TOTAL): Promise<Echo[]> {
     try {
       const { data, error } = await this.client.rpc('fetch_map_sector', {

@@ -30,7 +30,9 @@ export interface LedgerStorage {
   removeItem(key: string): void;
 }
 
-// The nine counts and the two dates the product remembers.
+// The nine counts and the two dates the product remembers — and five
+// more the port keeps (PORT_WEB_V4, S4): the phoenix, the report, the
+// wave. The Impact keeps its four figures; the Braise carries the rest.
 export interface UserStats {
   totalEchosSent: number;
   totalReceptionsReceived: number;
@@ -42,6 +44,15 @@ export interface UserStats {
   constellationsTouched: number;
   seenConstellations: number;
   lastVisitAt: string | null;
+  // « Échos créés » leaves the phoenix out, as the product kept it; the
+  // ledger does not.
+  reboundCount: number;
+  reportsFiled: number;
+  // The Symphonie: waves played, waves of one's own a stranger joined,
+  // accords the ether held.
+  wavesPlayed: number;
+  wavesJoined: number;
+  answersHeld: number;
 }
 
 const DATE_FIELDS: readonly (keyof UserStats)[] = Object.freeze(['lastEchoSentAt', 'lastVisitAt']);
@@ -64,6 +75,11 @@ export function emptyStats(): UserStats {
     constellationsTouched: 0,
     seenConstellations: 0,
     lastVisitAt: null,
+    reboundCount: 0,
+    reportsFiled: 0,
+    wavesPlayed: 0,
+    wavesJoined: 0,
+    answersHeld: 0,
   };
 }
 
@@ -153,6 +169,12 @@ export interface Ledger {
   /** The interception: an echo read, a mote of stardust. */
   recordEchoRead(): UserStats;
   recordConstellationTouched(): UserStats;
+  /** A phoenix rose from a read echo (S4: the server counts it, the ledger did not). */
+  recordRebound(): UserStats;
+  /** A report the ether recorded. */
+  recordReportFiled(): UserStats;
+  /** The Symphonie: a wave of one's own let go, one's own wave joined, an accord held. */
+  recordWave(event: 'played' | 'joined' | 'answer'): UserStats;
   /** The visit is recorded only when the sas has spoken. */
   recordVisit(now?: Date): UserStats;
   hasOnboarded(): boolean;
@@ -166,6 +188,9 @@ export interface Ledger {
   /** « ÉTEINDRE CE CORPS »: returns how many keys left, for the one who asked. */
   eraseAll(): number;
 }
+
+// The fields a single gesture adds one to.
+type CountedField = 'totalTracesLeft' | 'constellationsTouched' | 'reboundCount' | 'reportsFiled' | 'wavesPlayed' | 'wavesJoined' | 'answersHeld';
 
 export function createLedger(storage: LedgerStorage): Ledger {
   let stats: UserStats | null = null;
@@ -217,7 +242,7 @@ export function createLedger(storage: LedgerStorage): Ledger {
     return stats;
   }
 
-  function count(field: 'totalTracesLeft' | 'constellationsTouched', amount = 1): UserStats {
+  function count(field: CountedField, amount = 1): UserStats {
     const patch: Partial<UserStats> = {};
     patch[field] = current()[field] + amount;
     return change(patch);
@@ -261,6 +286,20 @@ export function createLedger(storage: LedgerStorage): Ledger {
 
     recordConstellationTouched(): UserStats {
       return count('constellationsTouched');
+    },
+
+    // A phoenix rose, a report reached the ether, a wave was played:
+    // counted once each, on the device and nowhere else.
+    recordRebound(): UserStats {
+      return count('reboundCount');
+    },
+
+    recordReportFiled(): UserStats {
+      return count('reportsFiled');
+    },
+
+    recordWave(event: 'played' | 'joined' | 'answer'): UserStats {
+      return count(event === 'played' ? 'wavesPlayed' : event === 'joined' ? 'wavesJoined' : 'answersHeld');
     },
 
     // The visit is recorded only when the sas has spoken: what was

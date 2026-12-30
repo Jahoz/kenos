@@ -247,7 +247,15 @@ interface SymphonyHand {
   pulse(name: 'waveEmit'): void;
 }
 
-export function createSymphony({ sky, audio, hud, rig, camera, pulse, ether }: {
+// What the ledger keeps of the instrument (stats.ts, PORT_WEB_V4 S4):
+// a wave let go, a wave of one's own that another joined, an accord held.
+export interface SymphonyCount {
+  wavePlayed(): void;
+  waveJoined(): void;
+  answerHeld(): void;
+}
+
+export function createSymphony({ sky, audio, hud, rig, camera, pulse, ether, count }: {
   sky: SymphonySky;
   audio: AudioEngine;
   hud: SymphonyHud;
@@ -257,6 +265,7 @@ export function createSymphony({ sky, audio, hud, rig, camera, pulse, ether }: {
   // The production ether. Absent, the instrument is the demo's: its
   // choir of ghosts plays, and nothing leaves the page.
   ether?: WavesEther | undefined;
+  count?: SymphonyCount | undefined;
 }): Symphony {
   let open = false;
   const waves: Wave[] = [];
@@ -400,6 +409,7 @@ export function createSymphony({ sky, audio, hud, rig, camera, pulse, ether }: {
     }
     sky.emitAnswer(centre.x, centre.y, wallMs);
     pushDesk({ answer: true });
+    count?.answerHeld();
     // A join just named is not talked over: the chord blooms and
     // sounds, and the one whose wave was joined keeps their word.
     if (wallMs - lastJoinNamedMs > JOIN_NAMED_MS) hud.machineWhisper('LE VIDE TIENT LA NOTE.');
@@ -457,6 +467,7 @@ export function createSymphony({ sky, audio, hud, rig, camera, pulse, ether }: {
       if (dice.next() > JOIN_CHANCE) continue;
       pending.push({ atMs: wallMs + JOIN_DELAY_MIN_MS + dice.next() * JOIN_DELAY_SPAN_MS, parent: wave, ghost });
       wave.joined = true;
+      if (wave.mine) count?.waveJoined();
       break;
     }
   }
@@ -526,10 +537,13 @@ export function createSymphony({ sky, audio, hud, rig, camera, pulse, ether }: {
     etherId.set(wave, remote.id);
     if (parentWave !== null) {
       parentWave.joined = true;
-      if (parentWave.mine && wallMs - lastJoinWhisperMs > WHISPER_GAP_MS) {
-        lastJoinWhisperMs = wallMs;
-        lastJoinNamedMs = wallMs;
-        hud.machineWhisper('UNE ONDE A REJOINT LA TIENNE.');
+      if (parentWave.mine) {
+        count?.waveJoined();
+        if (wallMs - lastJoinWhisperMs > WHISPER_GAP_MS) {
+          lastJoinWhisperMs = wallMs;
+          lastJoinNamedMs = wallMs;
+          hud.machineWhisper('UNE ONDE A REJOINT LA TIENNE.');
+        }
       }
     }
     const left = Math.max(0, remote.holdMs - remote.ageMs);
@@ -677,6 +691,7 @@ export function createSymphony({ sky, audio, hud, rig, camera, pulse, ether }: {
       wave.voice = null;
       held = null;
       pushDesk({ note: wave.note, timbre: wave.timbre, mine: true, rest: true });
+      count?.wavePlayed();
       cross(wave, wallMs - wave.startMs);
       scheduleJoins(wave, wallMs);
       tryAnswer(wave, wallMs);

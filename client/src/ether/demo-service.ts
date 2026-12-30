@@ -307,6 +307,9 @@ export class DemoEther implements EtherRepository {
     return null;
   }
 
+  // The demo has no session: an extinguished body leaves nothing open.
+  async closeSession(): Promise<void> {}
+
   /** The page goes away: the simulation's timers go with it. */
   dispose(): void {
     for (const handle of this.timers) clearTimeout(handle);

@@ -429,8 +429,12 @@ async function boot(): Promise<void> {
     onRebound: (phoenix) => {
       if (!echoes.some((known) => known.id === phoenix.id)) author?.addRebound(phoenix);
       sealed.add(phoenix);
+      // The server counts the rebirth; so does the ledger (S4).
+      ledger.recordRebound();
       return true;
     },
+    // A report the ether recorded (S4).
+    onReport: () => ledger.recordReportFiled(),
     // The echo leaves the sky for good: read to its end, or intercepted
     // elsewhere. The ether stops returning it, the page stops painting it.
     onForget: (id) => sync.forget(id),
@@ -522,6 +526,12 @@ async function boot(): Promise<void> {
     camera,
     pulse,
     ether: live && carriesRpc(rpcDoor) ? createSupabaseWaves(rpcDoor) : undefined,
+    // The ledger keeps the instrument's three gestures (S4).
+    count: {
+      wavePlayed: () => void ledger.recordWave('played'),
+      waveJoined: () => void ledger.recordWave('joined'),
+      answerHeld: () => void ledger.recordWave('answer'),
+    },
   });
 
   // V3.45 — a corpse these hands helped write has closed: told ONCE, then
@@ -781,7 +791,18 @@ async function boot(): Promise<void> {
     hud.closeImpact();
     // The newborn lands on the sky, not on the door it just left.
     window.history.replaceState(window.history.state, '', HASH_SPACE);
-    window.location.reload();
+    if (!live) {
+      window.location.reload();
+      return;
+    }
+    // S11: the anonymous session dies with the body. The product kept
+    // it — the re-born inherited an extinguished body, and launch_echo
+    // refused. The session leaves this device even when the ether
+    // cannot be reached to hear it; the newborn opens another at the
+    // next start. Nothing waits on the ether for more than a breath.
+    const closed = repository.closeSession === undefined ? Promise.resolve() : repository.closeSession().catch(() => undefined);
+    const breath = new Promise<void>((resolve) => window.setTimeout(resolve, 2500));
+    void Promise.race([closed, breath]).then(() => window.location.reload());
   });
   hud.onStance((name) => setStance(name));
   hud.onRecenter(() => {

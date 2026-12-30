@@ -129,6 +129,7 @@ function rigged(target: Echo, ether: EtherRepository, reduced = false) {
   const onRebound = vi.fn<(echo: Echo) => boolean>(() => true);
   const onRead = vi.fn<() => void>();
   const onTrace = vi.fn<() => void>();
+  const onReport = vi.fn<() => void>();
   const onViewSignal = vi.fn(() => true);
   const pulse = vi.fn<(name: KenosPulse) => void>();
   const rig = new TravelRig();
@@ -147,10 +148,11 @@ function rigged(target: Echo, ether: EtherRepository, reduced = false) {
     onForget,
     onRead,
     onTrace,
+    onReport,
     guards,
     pulse,
   });
-  return { ritual, ...sky, stage, onForget, onRebound, onRead, onTrace, onViewSignal, pulse };
+  return { ritual, ...sky, stage, onForget, onRebound, onRead, onTrace, onReport, onViewSignal, pulse };
 }
 
 // The ether's answer lands a few microtasks later.
@@ -267,6 +269,29 @@ describe('the fate, on the ashes', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
+  });
+
+  it('the ledger hears the report the ether recorded', async () => {
+    const { ether, reportEcho } = fakeEther();
+    const { ritual, onReport } = rigged(echo, ether);
+    await held(ritual);
+    vi.mocked(guards.choose).mockResolvedValueOnce('INAPPROPRIATE');
+    await ritual.report();
+    await settled();
+    expect(reportEcho).toHaveBeenCalledOnce();
+    expect(onReport).toHaveBeenCalledOnce();
+  });
+
+  it('a report the ether already heard of is not a report counted', async () => {
+    const { ether, reportEcho } = fakeEther();
+    reportEcho.mockResolvedValue(false);
+    const { ritual, onReport } = rigged(echo, ether);
+    await held(ritual);
+    vi.mocked(guards.choose).mockResolvedValueOnce('SPAM');
+    await ritual.report();
+    await settled();
+    expect(reportEcho).toHaveBeenCalledOnce();
+    expect(onReport).not.toHaveBeenCalled();
   });
 
   it('the phoenix relaunches from where it was intercepted, and keeps its parent’s hue', async () => {

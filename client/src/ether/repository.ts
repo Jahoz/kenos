@@ -74,4 +74,6 @@ export interface EtherRepository {
   burnReception(echoId: string): Promise<void>;
   /** A song door's borrowed voice: the URL of a thirty-second preview when the ether lends one. Null — never an error — keeps the voice outside the void. */
   fetchDoorPreview(trackId: string): Promise<string | null>;
+  /** « ÉTEINDRE CE CORPS » (PORT_WEB_V4 S11): the anonymous session dies with the body. Optional — the demo has none to close. */
+  closeSession?(): Promise<void>;
 }
