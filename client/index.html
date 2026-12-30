@@ -41,6 +41,32 @@
   <link rel="stylesheet" href="/src/styles.css">
 </head>
 <body>
+  <!-- The shell (web/index.html, V3.44–V3.94): the branded first paint,
+       the invitation to install, the whisper that the ether was
+       redeployed. No inline script, no inline style — the page's CSP
+       admits none; src/app/shell.ts decides. -->
+  <div id="kenos-splash" aria-hidden="true">
+    <div class="splash-word">K&nbsp;E&nbsp;N&nbsp;O&nbsp;S</div>
+  </div>
+
+  <div id="kenos-install" class="shell-bar" role="region" aria-label="Installer KENOS" hidden>
+    <div class="shell-bar-text">
+      KENOS peut vivre sur ton écran.<br>
+      <span id="kenos-install-hint" class="shell-bar-hint"></span>
+    </div>
+    <button type="button" id="kenos-install-go" class="shell-bar-go">INSTALLER</button>
+    <button type="button" id="kenos-install-no" class="shell-bar-no" aria-label="Fermer">✕</button>
+  </div>
+
+  <div id="kenos-fresh" class="shell-bar shell-bar-fresh" role="region" aria-label="L'éther s'est rafraîchi" hidden>
+    <div class="shell-bar-text">
+      L'ÉTHER S'EST RAFRAÎCHI.<br>
+      <span class="shell-bar-hint">RECHARGER POUR LE VIVRE.</span>
+    </div>
+    <button type="button" id="kenos-fresh-go" class="shell-bar-go">RECHARGER</button>
+    <button type="button" id="kenos-fresh-no" class="shell-bar-no" aria-label="Fermer">✕</button>
+  </div>
+
   <canvas id="sky" aria-label="Le ciel KENOS en trois dimensions"></canvas>
   <div id="labels" aria-hidden="true"></div>
 

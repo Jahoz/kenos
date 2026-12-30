@@ -31,6 +31,7 @@ import { createPost } from './sky/post';
 import { createRitual, type Ritual } from './app/ritual';
 import { createHashRouter, HASH_SPACE, parseHash, shareLink, SPACE, windowHost, type Route, type RouteKind } from './app/router';
 import { shareOrCopy, webShareHost } from './app/share';
+import { mountShell, tellShell, webShellHost } from './app/shell';
 import { createSealedStore, sealedToEcho } from './ether/sealed';
 import { awakeningLines, createLedger, hasAwakeningToTell, receptionsSinceLastVisit, signalsLine, type Ledger, type UserStats } from './stats/stats';
 import { TravelRig, BASE_DISTANCE, MAX_ZOOM, MIN_ZOOM, degToRad } from './sky/rig';
@@ -671,6 +672,11 @@ async function boot(): Promise<void> {
     const stats = ledger.stats;
     const pactPending = !ledger.hasPact();
     const news = hasAwakeningToTell(stats);
+    // The page is told which door stands (shell_word_web.dart): no accord
+    // waiting — the traveller stands on the sky; a waiting accord holds
+    // the install bar aside until its own button crossed it.
+    if (pactPending) tellShell('kenos-accord-waiting');
+    else tellShell('kenos-entered');
     if (!pactPending && !news) return Promise.resolve();
     // A signal waits only where a star still pulses.
     const waiting = news ? Math.min(receptionsSinceLastVisit(stats), author?.waitingSignals ?? 0) : 0;
@@ -686,7 +692,12 @@ async function boot(): Promise<void> {
         // The visit is recorded only when the sas has spoken: what was
         // unseen becomes seen, next time it stays silent about it.
         if (news) ledger.recordVisit();
-        if (pactPending) ledger.recordPact();
+        // The accord closes only one way — the button: reaching here with
+        // a pending pact means it was pressed, and the page may know.
+        if (pactPending) {
+          ledger.recordPact();
+          tellShell('kenos-entered');
+        }
       });
   }
 
@@ -1069,6 +1080,7 @@ async function boot(): Promise<void> {
     };
   }
 
+  let skyDrawn = false;
   function frame(wallMs: number): void {
     const dtMs = Math.min(64, wallMs - lastWallMs);
     lastWallMs = wallMs;
@@ -1173,6 +1185,12 @@ async function boot(): Promise<void> {
     post.render();
     guardBloom(wallMs);
     countFrame(wallMs);
+    // The first frame the sky drew is the page's own: the branded veil
+    // leaves (web/index.html listened for flutter-first-frame).
+    if (!skyDrawn) {
+      skyDrawn = true;
+      shell.ready();
+    }
     window.requestAnimationFrame(frame);
   }
 
@@ -1219,10 +1237,18 @@ async function boot(): Promise<void> {
   window.requestAnimationFrame(frame);
 }
 
+// The page's shell (web/index.html): the branded veil until the sky's first
+// frame, the invitation to install, the whisper of a fresher ether. It
+// mounts before the sky opens — the veil's safety net (the first touch)
+// must already listen, whatever the opening meets.
+const shell = mountShell(document, webShellHost());
+
 boot().catch((error: unknown) => {
   // A page that cannot open its sky says so, in its own tongue — and
-  // leaves the console to the one who looks.
+  // leaves the console to the one who looks. The veil lifts: the word
+  // must be readable.
   console.error('KENOS could not open its sky.', error);
+  shell.ready();
   const headline = document.getElementById('headline');
   if (headline !== null) headline.textContent = ETHER_VOICES.unreachable;
 });
