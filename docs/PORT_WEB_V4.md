@@ -120,7 +120,8 @@ migrations + pgTAP ; smoke nocturne 05:30 UTC.
 ```
 client/
   index.html                 le shell : écran de marque, barre d'installation,
-                             murmure de rafraîchissement (service worker)
+                             murmure de rafraîchissement — sans service
+                             worker (décision du 30/12, §7)
   src/
     main.ts                  bootstrap : session, seuil, routeur
     sky/                     le ciel V4, porté du POC en TS
@@ -187,7 +188,7 @@ fichier et, quand il existe, son test nommé ; ce qui manque est écrit tel quel
 | CARTE DU CIEL | `sky_map_sheet.dart` | hublot, schéma, 7 corps, légende, toucher (et tap sur un corps de la carte) = voyage | portée et testée (30/12) : hublot, schéma, sept corps, légende, toucher = voyage, le tap sur un corps de la carte voyage au corps (« a tap on a named body travels to the body, at its exact place ») ; **écart fermé** le 30/12 au soir (`e02cc8c`) : la CARTE est une feuille comme celle de la prod — plein écran, les sept départs, la légende, REFERMER, le voile, Échap, la bibliothèque sur l'appui long ; `carte-preuves.mjs` au téléphone et au bureau, captures `docs/assets/phase4-2026-12-30-carte-*` |
 | Voile portrait, thème | `portrait_guard.dart`, `dark_theme.dart` | « KENOS SE VIT DEBOUT. » sous 480 px de haut en paysage ; couleurs, polices, tracking | porté et testé (30/12) : « KENOS se vit debout. » sous 480 px de haut en paysage (« the line is where the product drew it — 480 »), un téléphone tenu debout est le bienvenu, sous le voile le ciel ne dessine rien (dérive 20), quatre polices ; `p4-paysages.mjs` rejoué le 30/12 (cinq formats, rien ne défile, le voile se lève quand on tourne le téléphone) ; couleurs et tracking non relus ligne à ligne |
 | Réduire les animations | `motion_preferences.dart`, `map_screen.dart` | tout ce qui s'arrête, ralentit, reste (inventaire ciel §4) ; **V3.73 : la dérive ralentit (le pas d'orbite de 12 à 48 ms, le battement × 5), elle ne s'arrête jamais** (dérive 14) ; transitions nulles, dissolution sautée | porté et testé (30/12) : la parallaxe se calme à 0,15 et reste vivante (« calms to 0.15 and stays alive — never zeroed »), l'horloge du ciel reste celle du mur (`sky/clock.ts`) — mesuré sur l'arbre fusionné : 1,000 s de ciel par seconde réelle sous réduction, 41 appels de rendu, 0 erreur —, ni chute ni dissolution, textes et pièces instantanés, pas d'étoile filante, la pulsation décorative du battement s'arrête ; écart assumé (dérive 14) : le pas d'orbite ralenti et le battement × 5 de V3.73 ne sont pas reproduits — une pensée dérive à son vrai âge, et le V4 dessine le ciel du Flutter |
-| Coquille du shell | `web/index.html`, `web/manifest.json`, `shell_word_web.dart` | écran de marque, barre d'installation, « L'ÉTHER S'EST RAFRAÎCHI. », événements `kenos-accord-waiting` / `kenos-entered` ; manifest PWA (installable, portrait, icônes maskables), métadonnées de partage et référencement, viewport clavier | portée et testée (30/12) : écran de marque, barre d'installation autonome, « L'ÉTHER S'EST RAFRAÎCHI. » en gardant la route, les événements `kenos-accord-waiting` / `kenos-entered`, manifest PWA installable et portrait avec quatre icônes, métadonnées de partage et référencement, viewport clavier (`app/shell.test.ts`, seize tests : « the reload keeps the address bar's door and busts the cache », « the page hears the word the app tells — the two words the Flutter page already knew ») ; pas une ligne inline (« the page carries no inline script ») |
+| Coquille du shell | `web/index.html`, `web/manifest.json`, `shell_word_web.dart` | écran de marque, barre d'installation, « L'ÉTHER S'EST RAFRAÎCHI. », événements `kenos-accord-waiting` / `kenos-entered` ; manifest PWA (installable, portrait, icônes maskables), métadonnées de partage et référencement, viewport clavier | portée et testée (30/12) : écran de marque, barre d'installation autonome, « L'ÉTHER S'EST RAFRAÎCHI. » en gardant la route, les événements `kenos-accord-waiting` / `kenos-entered`, manifest PWA installable et portrait avec quatre icônes, métadonnées de partage et référencement, viewport clavier (`app/shell.test.ts`, seize tests : « the reload keeps the address bar's door and busts the cache », « the page hears the word the app tells — the two words the Flutter page already knew ») ; pas une ligne inline (« the page carries no inline script ») ; la tranche `latin` des polices attendue (`font-display: block` : le mot de l'écran de marque ne change jamais de visage — `3065c73`), les signes nus habillés (`cf4be8e`), la carte de partage sans adresse (`f3ccaab`), l'icône maskable rendue par `tool/gen_icons.py` (elle était le logo Flutter depuis le 24/01 — §8, point 21) |
 
 ## 4. Dérives à trancher — le port ne les copie pas
 
@@ -706,6 +707,52 @@ cette phase attend le oui d'Hugo** (déploiement ; suppression à part).
 > mot de l'écran de marque passe encore de la police de repli à la
 > sienne quand elle arrive. Preuves :
 > `docs/assets/phase4-2026-12-30-pwa-*.jpg`.
+>
+> **La finition, dans la nuit du 30 au 31/12** (la fusion `7e79cb0`, puis
+> cinq commits). Les trois écarts ouverts : deux fermés, un documenté. Les
+> signes qu'aucune police ne porte (« ─ », « ＋ », les blocs du
+> brouillage, l'espace fine des milliers) sont habillés d'une police de
+> l'appareil (`app/naked.ts`, une garde tient la liste à la lettre —
+> `cf4be8e`) : le Seuil et le ciel ne demandent plus que les trois
+> tranches `latin`, et le parcours — Aube, Miroir, lecture, réception —
+> aucune à la demande. Les tranches `latin` sont attendues
+> (`font-display: block`, `3065c73`) : prouvé image par image sur une
+> ligne lente, la police du mot lue avant et après chaque capture — aucun
+> dessin du mot de l'écran de marque par la police de l'appareil ; les
+> mêmes octets remis en `swap` en dessinent quatre, vingt quand les
+> fichiers sont retenus 1,5 s. Le favicon redemandé par le routeur reste,
+> documenté. La carte de partage ne porte plus d'adresse (`f3ccaab`).
+>
+> Deux écarts trouvés en rejouant les preuves sur l'arbre fusionné.
+> **Le tap volé** (`3e01956`) : un tap sur un anneau du cadavre exquis
+> n'ouvrait rien une fois sur neuf à son centre — le ciel demandait les
+> lumières d'abord, et une étoile à portée répondait à la place (55
+> lectures sur 483). Le Dart pose les portes et les éclats au-dessus des
+> lumières, opaques. L'ordre et les formes vivent dans `sky/pick.ts` (une
+> porte est le carré entier de son côté), douze tests ; sur la page, 493
+> lectures sur 493 disent « constellation ». **Échap sur une lecture**
+> (`74ba672`) : le premier port refermait la lecture d'un écho (§5), la
+> réécriture du rituel (`8034eb1`) l'avait laissée muette pour les dix
+> secondes de la fenêtre ; le retour du système referme la feuille du
+> Dart — `leave()` reprend la lecture, l'écho est oublié, aucune chute ne
+> joue.
+>
+> Porte : 82 fichiers / 694 tests, premier chargement 317,3 Ko gz,
+> `fonts:check` tenu (149,5 Ko en première visite). Sur la
+> prévisualisation, la ligne du harnais (Slow 4G, CPU ×4) : visite froide
+> 641,6 → 422,0 Ko, le Seuil visible de 4,25 → 3,42 s ; visite chaude 40 →
+> 14,7 Ko ; 0 erreur console. Rejoués sur l'arbre final — sur le ciel
+> démo : les cinq regards (lecture, réception, plaque, vestige, Miroir),
+> le clavier sur les voiles, la bibliothèque tactile, les constellations
+> (quatre parcours entiers), les fantômes, la braise, les salons,
+> l'Observatoire (37/37) ; sur l'éther local : la Braise (32
+> vérifications, le lien jamais fuité), la couture (11/11), l'Observatoire
+> (53/53), les feuilles, 133 libellés, la langue, le clavier, la CARTE ;
+> 1 536 dessins TTF contre WOFF2, identiques. Mimosa, à chaque commit :
+> les trois avis (« code injection » au `no-html-sinks.test.ts:20`, deux
+> « cross-file taint » dans `main.ts`), la couverture incomplète ;
+> `scanner_enobufs` sans conclusion aux deux derniers — l'audit profond
+> reste à faire.
 
 > **La bascule, en commandes — chaque geste attend le oui d'Hugo.**
 > 1. Les fusions, dans l'ordre : portfolio-os #4, puis kenos #38, #39,
@@ -874,6 +921,49 @@ cette phase attend le oui d'Hugo** (déploiement ; suppression à part).
     ligne française, dans le bundle de l'app et dans la copie du V4.
     Corrigé dans les deux (« Se vider de soi-même pour faire place. »,
     `46aa699`). Le mot te revient.
+19. **L'audience, et la PWA — ce qui attend un mot** : le domaine (deux
+    adresses `.vercel.app` se répondent — `kenos-lemon` pour la prod,
+    `kenos-web-v4` pour la prévisualisation ; la page dit `kenos-lemon`
+    en canonical) ; le **nom réservé de Playfair Display** (licence OFL) :
+    nos tranches sont une version modifiée de la police et gardent son
+    nom — le renommer, demander, ou laisser ; `launch_handler` (reprendre
+    sa route à l'ouverture depuis le lanceur) n'est pas écrit ; **aucun
+    service worker** à la bascule (décision du 30/12 : une version périmée
+    l'emporte) ; le **retour du navigateur** sur une feuille ouverte n'est
+    pas branché (le Dart referme sa feuille ; le V4 ne connaît qu'Échap —
+    Roadmap+) ; l'installation réelle sur un téléphone Android et iOS, et
+    le masque du lanceur sur les icônes maskables, **jamais essayés**.
+20. **Deux fichiers d'une autre session** : `docs/RECIT_KIT.md` et
+    `docs/RECIT_KIT.md.tmp.3566.8c779895bc05`, non suivis, posés à la
+    racine des docs — jamais ouverts, jamais touchés ; ils restent où
+    ils sont.
+21. **Deux trouvailles du produit, corrigées dans le dépôt** :
+    `web/icons/Icon-maskable-192.png` était **le logo Flutter depuis le
+    24/01/2026** (la prod Android du web le porte encore — il changera à
+    son prochain déploiement) ; la carte de partage (`og-image.png`, les
+    deux clients) **imprimait `kenos-site.vercel.app`**, l'adresse du
+    mini-site. L'icône est rendue par `tool/gen_icons.py` (38,8 % du
+    cercle sûr) ; la carte est redessinée sans adresse, 128 Ko sans perte
+    — sa recette vit dans le commit `f3ccaab`, aucun générateur au dépôt
+    (un mot si tu en veux un, comme `gen_icons.py`).
+22. **La loi des signes nus** (mesurée dans Chrome le 30/12) : un signe
+    qu'aucune tranche d'une police ne couvre fait demander **les autres
+    tranches** avant le repli — 27,5 Ko pour un « ─ », près de 125 Ko à
+    l'heure d'une lecture unique. Décision : ces signes portent une police
+    de l'appareil, déclarée (`--naked`), et le produit les garde à la
+    caractère ; une garde (`naked.test.ts`) tient la liste. Une marge
+    connue : le crénage entre deux tranches d'une même police (31 dessins
+    sur 992 bougent de ≤ 0,51 px).
+23. **Le tap volé** (`3e01956`, à relire) : les portes des anneaux et les
+    éclats répondent avant l'étoile d'autrui, et une porte est le carré
+    entier de son côté — la pile du Dart. Ce que ça change pour la main :
+    un appui dans le carré d'une porte n'arme plus la tenue de l'étoile
+    derrière elle — il ouvre l'anneau, ou voyage ; l'étoile scellée de
+    l'utilisateur répond toujours la première. Se reprend sur un mot.
+24. **Échap sur une lecture** (`74ba672`, à relire) : Échap referme la
+    lecture d'un écho pendant sa fenêtre — l'écho est oublié, aucune
+    chute ne joue, comme le retour du système dans le Dart. Se reprend
+    sur un mot.
 
 ## 9. Roadmap+ — la Symphonie sur le réseau
 

@@ -30,7 +30,13 @@
   `cyrillic` ne viennent que si un texte en demande un signe
   (`unicode-range`). Même dessin qu'avec les
   TTF, prouvé au pixel (1 536 dessins comparés) ; un test tient la
-  parité union des tranches = police entière (`slices.test.ts`). Les
+  parité union des tranches = police entière (`slices.test.ts`). La
+  tranche `latin` est attendue (`font-display: block`) : le mot de
+  l'écran de marque ne se dessine jamais dans une police de repli ; les
+  autres tranches se remplacent (`swap`). Un signe qu'aucune tranche ne
+  porte est habillé d'une police de l'appareil (`app/naked.ts`) — sinon
+  Chrome demande les autres tranches avant de renoncer ; une garde
+  (`naked.test.ts`) tient la liste à la lettre. Les
   deux licences OFL sont à côté des TTF (`assets/fonts/OFL-*.txt`) ;
   Playfair Display y garde son nom réservé.
 - **La page comme une application** (PWA sans service worker — décision
@@ -38,11 +44,15 @@
   (`lang`, `dir`, quatre captures d'installation ; lu par Chrome
   lui-même, 0 erreur), iOS tenu pour une application (icône tactile
   180 px, barre d'état noire, le nom sur l'écran d'accueil), un favicon
-  de 48 px sous 3 Ko, une carte de partage qui dit ce qu'elle montre.
+  de 48 px sous 3 Ko, des icônes rendues par `../tool/gen_icons.py`
+  (les maskables comprises), une carte de partage sans adresse — elle
+  disait celle du mini-site — qui dit ce qu'elle montre.
 - **Le ciel V4** (`sky/`) : les lois (`laws.ts`, prouvées contre la sonde
   Dart — les valeurs dans `dart-parity.fixture.ts`), les mondes, le
   gouffre, la nébuleuse, le bloom, le voyage (`rig.ts`), les gestes
-  (`input.ts`), la plaque céleste. Hash stable (FNV-1a) : une étoile a la
+  (`input.ts`), la cible d'un tap (`pick.ts` — la pile du Dart : l'étoile
+  scellée, les portes des anneaux, les éclats, puis les lumières), la
+  plaque céleste. Hash stable (FNV-1a) : une étoile a la
   même orbite sur tout appareil.
 - **L'éther derrière un seul contrat** (`ether/repository.ts`) :
   l'éther de production (`supabase.ts` — session anonyme ouverte une
@@ -172,10 +182,12 @@ client/
     fonts.css           les @font-face des tranches — généré par tool/subset-fonts.mjs, jamais à la main
     fonts/              les dix tranches WOFF2 et coverage.json (ce que chacune porte et déclare)
     law/                le tampon de loi du ciel
-    sky/                le ciel : lois, mondes, gouffre, nébuleuse, rendu, voyage, gestes, plaque
+    sky/                le ciel : lois, mondes, gouffre, nébuleuse, rendu, voyage, gestes,
+                        la cible d'un tap (pick.ts), plaque
     ether/              l'éther : contrat, production, démo, scellement, synchro, auteur, média
     app/                la main : HUD, rituel de lecture, souffle, curseur, clavier, haptique,
-                        routeur #/…, partage, rivage, CARTE, coquille, voile portrait
+                        les signes nus (naked.ts), routeur #/…, partage, rivage, CARTE,
+                        coquille, voile portrait
     culture/            les constellations, les salons, les vestiges et leurs feuilles
     braise/             LA BRAISE : lien, bulletin, scellement, portes, réclamation, forge, mots
     observatory/        l'Observatoire : seuil, registre, spectre, CSV, semeur
