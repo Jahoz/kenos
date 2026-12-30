@@ -62,7 +62,9 @@ export interface AuthorOptions {
   readonly mirrorSide: MirrorSide;
   readonly guards?: Guards | undefined;
   readonly onLaunched?: ((echo: Echo) => void) | undefined;
-  readonly onReception?: (() => void) | undefined;
+  // A signal this hand did not know: the echo's id travels with it, so
+  // the device can remember it across a reload.
+  readonly onReception?: ((echoId: string) => void) | undefined;
   // The hand's haptic vocabulary (haptics.ts) — the page carries the
   // device's hand and the rule of calm.
   readonly pulse?: ((name: KenosPulse) => void) | undefined;
@@ -240,7 +242,7 @@ export function createAuthor({ sky, hud, audio, ether, mirrorSide, guards, onLau
       }
       receptions.set(reception.echoId, { driftSeconds: reception.driftSeconds, reply: reception.reply });
       sky.signal(reception.echoId);
-      if (onReception !== undefined) onReception();
+      if (onReception !== undefined) onReception(reception.echoId);
     },
 
     // Touching one's pulsing sealed star: the signal shows. Seeing it is

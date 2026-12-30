@@ -19,6 +19,13 @@ const CORPSE_GUIDE_KEY = 'kenos.corpse_guide';
 // local_echo_store.dart: the Symphonie explained itself once — erased
 // with the body (a re-born body hears it again).
 const FREQ_GUIDE_KEY = 'kenos.freq_guide';
+// The port's own: the signals this device already received. A signal
+// left for later comes back at every load — it pulses again, it is not
+// received twice. Erased with the body.
+const COUNTED_KEY = 'kenos.counted_signals';
+// A signal lives thirty days on the ether; two hundred ids is a long
+// memory for one hand.
+const COUNTED_MAX = 200;
 // local_echo_store.dart: the traveller's own stars, erased with the body.
 const SEALED_KEY = 'kenos.sealed_echoes';
 
@@ -164,6 +171,8 @@ export interface Ledger {
   recordEchoSent(now?: Date): UserStats;
   /** A reception landed: counted when it arrives, never when it is seen. */
   recordReceptionReceived(): UserStats;
+  /** True when this device never received this signal — and remembers it (a signal left for later is not received twice at the next load). */
+  countReception(echoId: string): boolean;
   /** The trace reached someone (the demo ether says yes). */
   recordTraceLeft(): UserStats;
   /** The interception: an echo read, a mote of stardust. */
@@ -248,6 +257,15 @@ export function createLedger(storage: LedgerStorage): Ledger {
     return change(patch);
   }
 
+  function readList(key: string): string[] {
+    try {
+      const parsed: unknown = JSON.parse(read(key) ?? '[]');
+      return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : [];
+    } catch {
+      return [];
+    }
+  }
+
   return {
     get stats(): UserStats {
       return current();
@@ -272,6 +290,16 @@ export function createLedger(storage: LedgerStorage): Ledger {
         totalReceptionsReceived: current().totalReceptionsReceived + 1,
         stardust: current().stardust + 1,
       });
+    },
+
+    // The signals this device received, by their echo's id: the ether
+    // returns every unburned one at each load, and a signal left for
+    // later must pulse again — not count again.
+    countReception(echoId: string): boolean {
+      const counted = readList(COUNTED_KEY);
+      if (counted.includes(echoId)) return false;
+      write(COUNTED_KEY, JSON.stringify([...counted, echoId].slice(-COUNTED_MAX)));
+      return true;
     },
 
     // The trace reached someone (the demo ether says yes).
@@ -344,7 +372,7 @@ export function createLedger(storage: LedgerStorage): Ledger {
     // artifacts and the two guides. Returns how many keys left, for
     // the one who asked.
     eraseAll(): number {
-      const keys = [STATS_KEY, PACT_KEY, ONBOARDED_KEY, ARTIFACT_MEMORY_KEY, CORPSE_GUIDE_KEY, FREQ_GUIDE_KEY, SEALED_KEY];
+      const keys = [STATS_KEY, PACT_KEY, ONBOARDED_KEY, ARTIFACT_MEMORY_KEY, CORPSE_GUIDE_KEY, FREQ_GUIDE_KEY, COUNTED_KEY, SEALED_KEY];
       const kept = keys.filter((key) => read(key) !== null);
       for (const key of keys) remove(key);
       stats = emptyStats();

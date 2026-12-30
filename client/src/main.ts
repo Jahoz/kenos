@@ -437,9 +437,11 @@ async function boot(): Promise<void> {
       ledger.recordEchoSent();
       sealed.add(echo);
     },
-    // A new signal lands: the device feels it (map_screen.dart).
-    onReception: () => {
-      ledger.recordReceptionReceived();
+    // A new signal lands: the device feels it (map_screen.dart). It is
+    // received once on this device — a signal left for later pulses
+    // again after a reload, it is not received twice.
+    onReception: (echoId) => {
+      if (ledger.countReception(echoId)) ledger.recordReceptionReceived();
       pulse('signal');
     },
   });
