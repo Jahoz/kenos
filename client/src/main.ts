@@ -33,6 +33,7 @@ import { createMirrorSide } from './ether/mirror';
 import { orbitLine, plaqueWord } from './sky/plaque';
 import { createPost } from './sky/post';
 import { createRitual, type Ritual } from './app/ritual';
+import { mountPortraitVeil } from './app/portrait';
 import { createHashRouter, HASH_SPACE, parseHash, shareLink, SPACE, windowHost, type Route, type RouteKind } from './app/router';
 import { shareOrCopy, webShareHost } from './app/share';
 import { mountShell, tellShell, webShellHost } from './app/shell';
@@ -1217,8 +1218,12 @@ async function boot(): Promise<void> {
     hud.labels(sky.bodySights);
 
     renderer.info.reset();
-    post.render();
-    guardBloom(wallMs);
+    // A held phone lying flat meets the portrait veil
+    // (portrait_guard.dart): under it, the sky draws nothing.
+    if (!portrait.standing()) {
+      post.render();
+      guardBloom(wallMs);
+    }
     countFrame(wallMs);
     // The first frame the sky drew is the page's own: the branded veil
     // leaves (web/index.html listened for flutter-first-frame).
@@ -1271,6 +1276,10 @@ async function boot(): Promise<void> {
 
   window.requestAnimationFrame(frame);
 }
+
+// The portrait guard (portrait_guard.dart): a held phone lying flat meets
+// the quiet veil — mounted first, above the branded veil itself.
+const portrait = mountPortraitVeil(document);
 
 // The page's shell (web/index.html): the branded veil until the sky's first
 // frame, the invitation to install, the whisper of a fresher ether. It

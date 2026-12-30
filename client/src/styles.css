@@ -175,6 +175,45 @@
   }
 }
 
+/* ── The portrait guard (portrait_guard.dart): portrait is KENOS's
+   posture. Wide viewports are welcomed; only a held phone lying flat
+   meets this quiet veil — above every sheet, every bar, the veil of
+   the first paint itself. app/portrait.ts decides. ── */
+#portrait-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  background: var(--void);
+  text-align: center;
+}
+
+.portrait-word {
+  margin: 0;
+  color: rgba(244, 244, 246, 0.9);
+  font-family: var(--serif);
+  font-size: 21px;
+  font-style: italic;
+}
+
+.portrait-hint {
+  margin: 22px 0 0;
+  color: rgba(20, 184, 166, 0.75);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 3px;
+}
+
+/* The hand of the page has nothing to show under the veil. */
+body.is-lying-flat #cursor,
+body.is-lying-flat #hold-ring {
+  display: none;
+}
+
 html,
 body {
   margin: 0;
