@@ -61,8 +61,17 @@ rm -rf "$STAGE"
 mkdir -p "$STAGE"
 cp -R client/dist/. "$STAGE/"
 # Headers only: a staged directory is deployed as the files it is — never
-# rebuilt anywhere else.
-jq 'del(.framework, .installCommand, .buildCommand, .outputDirectory)' client/vercel.json > "$STAGE/vercel.json"
+# rebuilt anywhere else. And the staged CSP names the ONE ether this build
+# speaks to: its exact host, where the repository's carries the wildcard
+# (the demo knows no host). Nothing else on that cloud may be reached.
+jq --arg host "$host" '
+  (.headers[] | select(.source == "/(.*)") | .headers[] | select(.key == "Content-Security-Policy") | .value)
+    |= (sub("https://\\*\\.supabase\\.co"; "https://" + $host)
+      | sub("wss://\\*\\.supabase\\.co"; "wss://" + $host))
+  | del(.framework, .installCommand, .buildCommand, .outputDirectory)
+' client/vercel.json > "$STAGE/vercel.json"
+grep -q -F -- "https://$host" "$STAGE/vercel.json" || die "the staged CSP does not name the ether — nothing was deployed"
+if grep -q -F -- '*.supabase.co' "$STAGE/vercel.json"; then die "the staged CSP still carries the wildcard — nothing was deployed"; fi
 cp -R .vercel "$STAGE/.vercel"
 
 # ── Preview ────────────────────────────────────────────────────────────
@@ -75,6 +84,13 @@ PREVIEW="$(printf '%s\n' "$DEPLOY_LOG" | grep -oE 'https://[a-z0-9.-]+\.vercel\.
 [ -n "$PREVIEW" ] || { printf '%s\n' "$DEPLOY_LOG" >&2; die "no preview address in the deployment's answer"; }
 echo "preview: $PREVIEW"
 sleep 5
+
+# The headers as SERVED: the page's CSP names the ether, exactly, and no
+# other cloud of its kind.
+csp="$(curl -fsSI "$PREVIEW/" | tr -d '\r' | grep -i '^content-security-policy:' | head -1)"
+[ -n "$csp" ] || die "the preview serves no CSP. Nothing reached production."
+printf '%s' "$csp" | grep -q -F -- "https://$host" || die "the preview's CSP does not name the ether — the page could not speak to it. Nothing reached production."
+if printf '%s' "$csp" | grep -q -F -- '*.supabase.co'; then die "the preview's CSP still carries the wildcard. Nothing reached production."; fi
 
 # ── The smoke reads the preview, on the real ether ─────────────────────
 echo "── smoke on the preview ($PREVIEW) ──"
