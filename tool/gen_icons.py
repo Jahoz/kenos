@@ -2,7 +2,9 @@
 """KENOS icon generator (pure stdlib, no dependencies).
 
 Renders the app icon at every required size for Web (PWA manifest),
-Android (mipmap densities) and iOS (asset catalog).
+Android (mipmap densities) and iOS (asset catalog), and the two images the
+web client V4's page asks for on its own: its favicon (48 px, under 3 KB)
+and iOS's touch icon (180 px).
 
 Art direction — Cosmic Zen identity:
 - Void Black background (#030508) with two diffuse nebulae (indigo, teal)
@@ -30,39 +32,68 @@ WHITE = (244, 244, 246)
 BASE = Path(__file__).resolve().parent.parent
 
 # Every destination this script may ever write: (relpath, size, pad,
-# only_if_exists). Literals only — nothing dynamic, nothing input-derived.
+# only_if_exists, options). Literals only — nothing dynamic, nothing
+# input-derived. The options are "supersample" (render at that multiple
+# of the size, then average down: a smoother small icon than a direct
+# render, which draws square stars and a hard ring at 48 px — read at 16,
+# 32 and 48 px, 30/12) and "filters" (the PNG's rows choose their filter,
+# see encode_png). Every icon already in the repository keeps the plain
+# path, so it regenerates byte for byte.
 TARGETS = (
     # Web (PWA).
-    ("web/icons/Icon-512.png", 512, 0.0, False),
-    ("web/icons/Icon-192.png", 192, 0.0, False),
-    ("web/icons/Icon-maskable-512.png", 512, 0.10, False),
+    ("web/icons/Icon-512.png", 512, 0.0, False, {}),
+    ("web/icons/Icon-192.png", 192, 0.0, False, {}),
+    ("web/icons/Icon-maskable-512.png", 512, 0.10, False, {}),
     # Android mipmaps.
-    ("android/app/src/main/res/mipmap-mdpi/ic_launcher.png", 48, 0.0, False),
-    ("android/app/src/main/res/mipmap-hdpi/ic_launcher.png", 72, 0.0, False),
-    ("android/app/src/main/res/mipmap-xhdpi/ic_launcher.png", 96, 0.0, False),
-    ("android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png", 144, 0.0, False),
-    ("android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png", 192, 0.0, False),
+    ("android/app/src/main/res/mipmap-mdpi/ic_launcher.png", 48, 0.0, False, {}),
+    ("android/app/src/main/res/mipmap-hdpi/ic_launcher.png", 72, 0.0, False, {}),
+    ("android/app/src/main/res/mipmap-xhdpi/ic_launcher.png", 96, 0.0, False, {}),
+    ("android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png", 144, 0.0, False, {}),
+    ("android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png", 192, 0.0, False, {}),
     # iOS asset catalog (overwrite existing template filenames only).
-    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@1x.png", 20, 0.0, True),
-    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@2x.png", 40, 0.0, True),
-    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@3x.png", 60, 0.0, True),
-    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@1x.png", 29, 0.0, True),
-    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@2x.png", 58, 0.0, True),
-    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@3x.png", 87, 0.0, True),
-    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@1x.png", 40, 0.0, True),
-    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@2x.png", 80, 0.0, True),
-    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@3x.png", 120, 0.0, True),
-    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-60x60@2x.png", 120, 0.0, True),
-    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-60x60@3x.png", 180, 0.0, True),
-    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-76x76@1x.png", 76, 0.0, True),
-    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-76x76@2x.png", 152, 0.0, True),
-    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-83.5x83.5@2x.png", 167, 0.0, True),
-    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png", 1024, 0.0, True),
+    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@1x.png", 20, 0.0, True, {}),
+    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@2x.png", 40, 0.0, True, {}),
+    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@3x.png", 60, 0.0, True, {}),
+    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@1x.png", 29, 0.0, True, {}),
+    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@2x.png", 58, 0.0, True, {}),
+    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@3x.png", 87, 0.0, True, {}),
+    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@1x.png", 40, 0.0, True, {}),
+    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@2x.png", 80, 0.0, True, {}),
+    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@3x.png", 120, 0.0, True, {}),
+    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-60x60@2x.png", 120, 0.0, True, {}),
+    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-60x60@3x.png", 180, 0.0, True, {}),
+    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-76x76@1x.png", 76, 0.0, True, {}),
+    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-76x76@2x.png", 152, 0.0, True, {}),
+    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-83.5x83.5@2x.png", 167, 0.0, True, {}),
+    ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png", 1024, 0.0, True, {}),
+    # The web client V4's page: its favicon (index.html declares 48x48; the
+    # page's cache revalidates it on every visit, so it has a ceiling of
+    # 3 KB) and the icon iOS reads when a traveller adds the page to the
+    # home screen (180 px, the 3x touch size — never the maskable, whose
+    # margin is counted).
+    ("client/public/favicon.png", 48, 0.0, False, {"supersample": 4, "filters": True}),
+    ("client/public/icons/apple-touch-icon.png", 180, 0.0, False, {"supersample": 2, "filters": True}),
 )
 
 
-def encode_png(w: int, h: int, rgb: bytearray) -> bytes:
-    """Encode an RGB buffer as a PNG — pure function, no filesystem."""
+def _paeth(a: int, b: int, c: int) -> int:
+    """PNG's Paeth predictor over three neighbour bytes."""
+    p = a + b - c
+    pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+    if pa <= pb and pa <= pc:
+        return a
+    return b if pb <= pc else c
+
+
+def encode_png(w: int, h: int, rgb: bytearray, filters: bool = False) -> bytes:
+    """Encode an RGB buffer as a PNG — pure function, no filesystem.
+
+    With `filters`, every row takes the filter (none, Sub, Up, Average,
+    Paeth) that leaves the smallest residues — libpng's heuristic: about a
+    quarter less on a sky's gradients. Without it, the historical encoding
+    stands (filter 0 everywhere), so every icon already in the repository
+    regenerates byte for byte.
+    """
 
     def chunk(tag: bytes, data: bytes) -> bytes:
         return (
@@ -72,11 +103,43 @@ def encode_png(w: int, h: int, rgb: bytearray) -> bytes:
             + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
         )
 
-    raw = bytearray()
     stride = w * 3
+    raw = bytearray()
+    prev = bytearray(stride)
+
+    def residues(data: bytes) -> int:
+        """A filtered row's cost: its bytes read as signed residues."""
+        return sum(v if v < 128 else 256 - v for v in data)
+
     for y in range(h):
-        raw.append(0)  # filter type 0
-        raw += rgb[y * stride : (y + 1) * stride]
+        line = rgb[y * stride : (y + 1) * stride]
+        if filters:
+            def left_of(i: int) -> int:
+                return line[i - 3] if i >= 3 else 0
+
+            def above_left(i: int) -> int:
+                return prev[i - 3] if i >= 3 else 0
+
+            left = bytes((line[i] - left_of(i)) & 0xFF for i in range(stride))
+            up = bytes((line[i] - prev[i]) & 0xFF for i in range(stride))
+            average = bytes((line[i] - ((left_of(i) + prev[i]) >> 1)) & 0xFF for i in range(stride))
+            paeth = bytes((line[i] - _paeth(left_of(i), prev[i], above_left(i))) & 0xFF for i in range(stride))
+            # Each candidate: its filter type, the row as it will be
+            # written, and what it costs.
+            candidates = (
+                (0, bytes(line), sum(line)),
+                (1, left, residues(left)),
+                (2, up, residues(up)),
+                (3, average, residues(average)),
+                (4, paeth, residues(paeth)),
+            )
+            kind, data, _ = min(candidates, key=lambda candidate: candidate[2])
+            raw.append(kind)
+            raw += data
+        else:
+            raw.append(0)  # filter type 0
+            raw += line
+        prev = line
 
     return (
         b"\x89PNG\r\n\x1a\n"
@@ -84,6 +147,28 @@ def encode_png(w: int, h: int, rgb: bytearray) -> bytes:
         + chunk(b"IDAT", zlib.compress(bytes(raw), 9))
         + chunk(b"IEND", b"")
     )
+
+
+def downsample(size: int, big: int, rgb: bytearray) -> bytearray:
+    """Average a big×big render into size×size (a box filter), pure function."""
+    factor = big // size
+    out = bytearray(size * size * 3)
+    for y in range(size):
+        for x in range(size):
+            r = g = b = 0
+            for dy in range(factor):
+                row = (y * factor + dy) * big
+                for dx in range(factor):
+                    i = (row + x * factor + dx) * 3
+                    r += rgb[i]
+                    g += rgb[i + 1]
+                    b += rgb[i + 2]
+            cells = factor * factor
+            o = (y * size + x) * 3
+            out[o] = r // cells
+            out[o + 1] = g // cells
+            out[o + 2] = b // cells
+    return out
 
 
 class _Lcg:
@@ -225,7 +310,7 @@ def render(size: int, pad: float = 0.0) -> bytearray:
 
 def main() -> None:
     print("Rendering KENOS icons:")
-    for rel, size, pad, only_if_exists in TARGETS:
+    for rel, size, pad, only_if_exists, options in TARGETS:
         # Resolve and prove containment: a literal table entry can never
         # carry traversal, and any hypothetical '../' would be collapsed
         # by resolve() then rejected by is_relative_to.
@@ -234,9 +319,14 @@ def main() -> None:
             raise ValueError(f"destination outside the project: {rel}")
         if only_if_exists and not dest.exists():
             continue
+        factor = options.get("supersample", 1)
+        image = render(size * factor, pad=pad)
+        if factor > 1:
+            image = downsample(size, size * factor, image)
         dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(encode_png(size, size, render(size, pad=pad)))
-        print(f"  {rel} ({size}x{size})")
+        png = encode_png(size, size, image, filters=options.get("filters", False))
+        dest.write_bytes(png)
+        print(f"  {rel} ({size}x{size}, {len(png)} bytes)")
     print("Done.")
 
 
