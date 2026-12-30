@@ -8,7 +8,7 @@ import { HOLD_ARC_SLICES, HOLD_ARC_STROKE_PX, HOLD_GLOW_ALPHA, HOLD_GLOW_BLUR_PX
 import { createSlingTracker, SLING_SLOP_PX } from './sling';
 import { pactWords, seuilWords } from '../voice/threshold';
 import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
-import { noteName } from '../audio/note-name';
+import { setNoteName } from './note-label';
 import { WAVE_TIMBRES } from '../audio/symphony';
 import type { Echo } from '../ether/echo';
 import type { KenosPulse } from './haptics';
@@ -723,7 +723,7 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
   // the legend, in the hue of the timbre that sounds.
   function symphonyTouch(note: number | null, timbre: number | null): void {
     dressSymphonyLegend();
-    symphonyNote.textContent = note === null ? '' : noteName(note);
+    setNoteName(symphonyNote, note);
     const hue = timbre === null ? undefined : WAVE_TIMBRES[timbre];
     symphonyNote.style.color = hue === undefined ? '' : `#${hue.color.toString(16).padStart(6, '0')}`;
     timbreChips.forEach((chip, index) => chip.classList.toggle('is-lit', index === timbre));

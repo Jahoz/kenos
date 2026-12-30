@@ -2,7 +2,7 @@
 // the syllable — what the pad and the desk say of the note under the finger.
 import { describe, expect, it } from 'vitest';
 import { PENTATONIC } from './audio';
-import { noteName, scaleOctaves } from './note-name';
+import { noteName, noteParts, scaleOctaves } from './note-name';
 
 describe('the names of the scale', () => {
   it('spans DO₂ to LA₅ — twenty notes, the lowest the second octave’s DO', () => {
@@ -30,5 +30,25 @@ describe('the names of the scale', () => {
       { note: 10, octave: 4, name: 'DO₄' },
       { note: 15, octave: 5, name: 'DO₅' },
     ]);
+  });
+
+  it('splits a name into its syllable and its octave, the digit written plain', () => {
+    expect(noteParts(0)).toEqual({ syllable: 'DO', octave: '2' });
+    expect(noteParts(9)).toEqual({ syllable: 'LA', octave: '3' });
+    expect(noteParts(19)).toEqual({ syllable: 'LA', octave: '5' });
+  });
+
+  it('keeps every name the meeting of its parts — twenty notes, each its own octave under its syllable', () => {
+    for (let index = 0; index < PENTATONIC.length; index += 1) {
+      const parts = noteParts(index);
+      if (parts === null) throw new Error(`note ${index} has no parts`);
+      expect(noteName(index)).toBe(`${parts.syllable}${String.fromCodePoint(0x2080 + Number(parts.octave))}`);
+    }
+  });
+
+  it('is nothing for a note off the scale', () => {
+    expect(noteParts(20)).toBeNull();
+    expect(noteParts(-1)).toBeNull();
+    expect(noteParts(2.5)).toBeNull();
   });
 });

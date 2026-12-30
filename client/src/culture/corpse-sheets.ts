@@ -41,7 +41,8 @@ import type { ContributeResult, ConstellationRepository, CorpseLine, SeededConst
 import type { ConstellationSync } from './sync';
 import { ETHER_VOICES } from '../ether/wire';
 import { liftOf } from '../audio/symphony';
-import { noteName, scaleOctaves } from '../audio/note-name';
+import { scaleOctaves } from '../audio/note-name';
+import { setNoteName } from '../app/note-label';
 import {
   breathCount,
   breathOf,
@@ -87,6 +88,8 @@ const REPLAY_DELAY_MS = 200;
 const LIVE_FRAME_MS = 40;
 const LIVE_STEP_MS = 200;
 const NUDGE_MS = 900;
+// A song armed waits its delay, and this grace, before its line gives up.
+const SONG_ARMED_GRACE_MS = 1500;
 // The figure above the closed poem: 104 CSS px, drawn at twice the density.
 const FIGURE_CSS_PX = 104;
 const FIGURE_DPR = 2;
@@ -421,9 +424,12 @@ export function createCorpseSheets(
   // the band its cursor crosses, the instant it began, the button that
   // stops it, and whether the pad's notes swell with it.
   let listening: { readonly band: HTMLElement; readonly line: BreathLine; readonly button: HTMLButtonElement; readonly word: string; readonly onPad: boolean; startedAtMs: number; steppedAt: number } | null = null;
-  // The song read from a closed ring: its line under the figure, and the
-  // instant its cursor starts from.
+  // The song read from a closed ring: its line under the figure, when the
+  // line was armed, and when the song itself began — its clock is the
+  // song's, never a guess beside it.
   let songLine: BreathLine | null = null;
+  let songArmedAtMs: number | null = null;
+  let songArmedWaitMs = 0;
   let songStartedAtMs: number | null = null;
   let songSteppedAt = -1;
   // The line's own clock: a frame while something must move — the breath
@@ -635,7 +641,7 @@ export function createCorpseSheets(
   for (const octave of scaleOctaves()) {
     const label = document.createElement('span');
     label.className = 'pad-octave';
-    label.textContent = octave.name;
+    setNoteName(label, octave.note);
     label.style.top = `${(((PENTATONIC.length - 1 - octave.note) / PENTATONIC.length) * 100).toFixed(2)}%`;
     pad.appendChild(label);
   }
@@ -798,6 +804,7 @@ export function createCorpseSheets(
     frame = 0;
     listening = null;
     songLine = null;
+    songArmedAtMs = null;
     songStartedAtMs = null;
     hearButton.textContent = HEAR_WORD;
     listenButton.textContent = LISTEN_WORD;
@@ -903,7 +910,7 @@ export function createCorpseSheets(
     stopListening();
     taps = added;
     const hue = HUE_CSS[hueOf(x)]!;
-    padNote.textContent = noteName(note);
+    setNoteName(padNote, note);
     padNote.style.color = hue;
     // A touch is heard at once, held a moment. No haptic on a note: the
     // product's pad keeps the hand silent here (corpse_screen.dart pulses
@@ -934,7 +941,7 @@ export function createCorpseSheets(
     taps = withoutLast(taps);
     clockStartMs = clockAfterRemoval(taps, performance.now());
     const last = taps[taps.length - 1];
-    padNote.textContent = last === undefined ? '' : noteName(last.note);
+    setNoteName(padNote, last === undefined ? null : last.note);
     renderPad();
     lastLiveMs = 0;
     refreshComposer();
@@ -1240,6 +1247,8 @@ export function createCorpseSheets(
     const current = ring;
     if (current === null) throw new Error('the song plays without its ring');
     songAlive = true;
+    // The line under the figure starts with the song — the same instant.
+    songStartedAtMs = performance.now();
     let atMs = 0;
     phrases.forEach((phrase, p) => {
       const station = starAt(p, phrases.length, current.id);
@@ -1264,21 +1273,36 @@ export function createCorpseSheets(
   // animation, under a reduced motion.
   function startSongLine(phrases: ParsedPhrase[], delayMs: number): void {
     songLine = breathOf(songSlots(phrases, SONG_PHRASE_GAP_MS));
-    songStartedAtMs = performance.now() + delayMs;
+    // Armed: the song begins by its own timer — the line's clock will be
+    // the song's own instant (playSong), never a guess beside it.
+    songArmedAtMs = performance.now();
+    songStartedAtMs = null;
     songSteppedAt = -1;
     renderBreath(songBreath, songLine);
     moveCursor(songBreath, null);
     lightPhrase(-1);
     wake();
+    // The delay is the caller's own; it is only remembered for the wait.
+    songArmedWaitMs = delayMs;
   }
 
   function tickSong(nowMs: number): boolean {
     const line = songLine;
-    if (line === null || songStartedAtMs === null) return false;
-    const elapsedMs = nowMs - songStartedAtMs;
-    // The song has not begun yet.
-    if (elapsedMs < 0) return true;
-    if (!songAlive || elapsedMs >= line.totalMs) {
+    if (line === null) return false;
+    if (!songAlive) {
+      // Not begun yet: the cursor waits, a breath at most; a song stopped
+      // before it began lets the line go.
+      const armedAt = songArmedAtMs;
+      if (songStartedAtMs === null && armedAt !== null && nowMs - armedAt < songArmedWaitMs + SONG_ARMED_GRACE_MS) return true;
+      moveCursor(songBreath, null);
+      lightPhrase(-1);
+      return false;
+    }
+    const startedAt = songStartedAtMs;
+    // Alive: its start is written the same instant — the next frame has it.
+    if (startedAt === null) return true;
+    const elapsedMs = nowMs - startedAt;
+    if (elapsedMs >= line.totalMs) {
       moveCursor(songBreath, null);
       lightPhrase(-1);
       return false;

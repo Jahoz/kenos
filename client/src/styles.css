@@ -4602,12 +4602,21 @@ body.is-reduced #machine-whisper {
   position: absolute;
   left: 7px;
   display: flex;
-  align-items: center;
+  align-items: baseline;
   height: 5%;
   margin: 0;
   font-size: 9px;
   letter-spacing: 1px;
   color: rgba(244, 244, 246, 0.45);
+}
+
+/* The octave's digit of a note's name (app/note-label.ts): written plain,
+   a little smaller than its syllable, on the baseline — read at four
+   times a phone's density, a font's own subscript stood four pixels
+   tall and four seams read all « DO ». */
+.note-octave {
+  font-size: 0.8em;
+  font-style: normal;
 }
 
 .pad-end {
@@ -4751,6 +4760,9 @@ body.is-reduced #machine-whisper {
   text-align: right;
   text-transform: uppercase;
   color: rgba(244, 244, 246, 0.62);
+  /* « HUIT NOTES — LE MAXIMUM » folds in two balanced lines — not
+     « HUIT NOTES — LE » over a « MAXIMUM » left alone. */
+  text-wrap: balance;
 }
 
 .ring-count.is-nudged {
@@ -4825,8 +4837,51 @@ body.is-reduced .pad-dot.is-sounding {
 
   /* The whole sentence on one line: fifty-seven signs in 326 px. */
   .pad-hint {
+    margin-top: 4px;
     font-size: 8px;
     letter-spacing: 0.8px;
+  }
+
+  /* A phrase that precedes: its line and its ear take as little as the
+     sheet standing whole — the second traveller's sheet holds four pixels
+     of air more than its content (measured on a phone: 808 px of content
+     under a ceiling of 812). */
+  .ring-breath.is-previous {
+    height: 16px;
+    margin-top: 2px;
+  }
+
+  #ring-listen {
+    margin-top: 0;
+  }
+
+  /* The three gestures hold their place whether the phrase is heard or
+     not: the ear on its own line — its word shortens to « Arrêter »
+     while it listens —, the two corrections under it. Wrapped in a row,
+     « Effacer » leapt from one line to the other at each listening. */
+  #ring-phrase-acts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "hear hear"
+      "undo erase";
+    justify-items: center;
+  }
+
+  #ring-hear {
+    grid-area: hear;
+  }
+
+  #ring-undo {
+    grid-area: undo;
+  }
+
+  #ring-erase {
+    grid-area: erase;
+  }
+
+  #ring-give {
+    margin-top: 10px;
   }
 }
 /* ── End of the composer ── */
