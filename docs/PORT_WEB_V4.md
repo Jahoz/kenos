@@ -201,7 +201,7 @@ recommandation sauf refus.
 | 3 | **Les échos scellés disparaissent de la carte** au bout de ~5 min et d'un geste (`refreshViewport` retire tout `isMine` absent de l'éther, qui n'y renvoie jamais les siens). À vérifier à l'exécution. Établi par lecture de code le 29/12 : la démo est touchée aussi — `sendEcho` ne range pas l'écho dans l'éther simulé (`local_echo_repository.dart:328-345`). | Le port garde les siens visibles — l'Aube dit « Tes N échos dérivent encore ». Joué dans le POC (`kenos.sealed_echoes`, vérifié au rechargement). |
 | 4 | **Le rivage (`origin`) n'atteint jamais le lecteur** sur la voie scellée (`bundle.origin` lu sur la branche héritage seulement). | Le port le lit. |
 | 5 | **`KENOS_DAILY_QUOTA`, `KENOS_REBOUND_DENIED`, `KENOS_STILL_OPEN`, `KENOS_FORBIDDEN`** tombent dans « L'ÉTHER EST INJOIGNABLE. » | Une voix par code, table unique. |
-| 6 | **La mémoire d'artefacts survit à « ÉTEINDRE CE CORPS »** (`eraseAll` oublie `kenos.artifact_memory`), alors que CLAUDE.md promet que tout s'efface. | **H** : oubli, ou intention assumée (les artefacts sont publics, pas des confidences) ? |
+| 6 | **La mémoire d'artefacts survit à « ÉTEINDRE CE CORPS »** (`eraseAll` oublie `kenos.artifact_memory`), alors que CLAUDE.md promet que tout s'efface. | **H** : oubli, ou intention assumée (les artefacts sont publics, pas des confidences) ? — **tranché le 30/12 sous mandat** : oubli — l'extinction emporte `kenos.artifact_memory`, ce que CLAUDE.md promet ; se remet en question sur un mot. |
 | 7 | **Trois domaines de coordonnées** : serveur `[-0,6, 1,6]`, naissance `[-0,55, 1,55]`, dépôt Supabase re-serre à `[0, 1]` ; `rebound_echo` et `emit_frequency` refusent au-delà. « PARTAGER CE LIEU » est cassé pour Polaris, souvent pour Vénus et les errants (`SkyLink.parse` rejette hors du carré). Les anneaux semés hors du carré sont invisibles. | Client : accepte `[-0,6, 1,6]`, liens compris. Le SQL (rebound, ondes, boîte des anneaux) : vague backend séparée (D4). |
 | 8 | **Cicatrices mal projetées sur écran non carré** (`size.width/height` contre une caméra à échelle uniforme). | Échelle uniforme. |
 | 9 | **La CARTE DU CIEL dessine les errants à 0,55** alors qu'ils volent à 0,98. | Corrigé. |
@@ -210,8 +210,14 @@ recommandation sauf refus.
 | 12 | **Le CSV du registre omet** `vestiges_published`, `braises_passed` ; `salons_open` parsé, jamais affiché. | Corrigé. |
 | 13 | **Voix anglaise partielle** : HUD, souffles, territoires, guide des anneaux, plaques, CARTE, vestiges, réception, « DESTRUCTION IMMINENTE », « SIGNAL BROUILLÉ… » restent en français, même en anglais. | Tout ce qui est voisé passe par la table ; la liste « jamais traduit » reste (loi AGENTS.md). **H** pour la liste exacte. |
 | 14 | **« Réduire les animations » : le produit calme, le POC fige.** V3.73 (`map_screen.dart`, `_onOrbitTick` et le battement) ralentit la dérive — le pas d'orbite de 12 à 48 ms, le battement × 5 — et ne l'arrête jamais : « un ciel figé se lit comme une app cassée » (rapport S25). Le POC, lui, gèle l'horloge du ciel au chargement. | Le port calme, il ne fige pas ; le POC est ramené à la loi (29/12, vérifié au harnais — 0,20 s de ciel par seconde réelle sous réduction). |
-| 15 | **Le rivage contredit la CSP.** « NOMMER L'ORIGINE » interroge deux tiers directement depuis le navigateur (`origin_whisper.dart` : ipwho.is, puis get.geojs.io en repli) ; la CSP du §5.2 n'admet que `self` et l'origine Supabase. Passer par une Edge ne servirait à rien : le tiers doit voir l'adresse du voyageur pour la nommer. | **H** : (a) `connect-src` admet ces deux hôtes, nommément — recommandé ; (b) le rivage est abandonné. |
-| 16 | **La session anonyme persistée n'est pas une clé de D5.** Le plugin Supabase la garde dans le localStorage ; à la bascule, un voyageur garde une session vivante que le client neuf ne lit pas — il en ouvrirait une seconde. Nom exact de la clé sur le web : à vérifier en phase 1. | D5 la lit (treizième clé) ; à défaut, le client neuf signe la sienne explicitement et l'ancienne meurt avec sa purge. |
+| 15 | **Le rivage contredit la CSP.** « NOMMER L'ORIGINE » interroge deux tiers directement depuis le navigateur (`origin_whisper.dart` : ipwho.is, puis get.geojs.io en repli) ; la CSP du §5.2 n'admet que `self` et l'origine Supabase. Passer par une Edge ne servirait à rien : le tiers doit voir l'adresse du voyageur pour la nommer. | **H** : (a) `connect-src` admet ces deux hôtes, nommément — recommandé ; (b) le rivage est abandonné. — **(a) appliquée le 30/12 sous mandat** (`4235c2d`) ; en production la porte de déploiement remplace le joker `*.supabase.co` par l'hôte exact de l'éther. |
+| 16 | **La session anonyme persistée n'est pas une clé de D5.** Le plugin Supabase la garde dans le localStorage ; à la bascule, un voyageur garde une session vivante que le client neuf ne lit pas — il en ouvrirait une seconde. Nom exact de la clé sur le web : à vérifier en phase 1. | D5 la lit (treizième clé) ; à défaut, le client neuf signe la sienne explicitement et l'ancienne meurt avec sa purge. — **faite** : le client persiste sa session sous la clé de la bibliothèque (`sb-<ref>-auth-token`) ; le 30/12, sur une même origine, un profil qui a servi le Flutter est lu entier par le V4 (même corps, 0 inscription). |
+| 17 | **« L'ÉTHER S'EST RAFRAÎCHI. » perd la route** : le Flutter recharge la racine, le voyageur perd son lien de salon ou de lieu. | Le V4 recharge en gardant le fragment (`#/…`). |
+| 18 | **Ce que les mains ont donné n'est jamais oublié** : le Dart ne taille jamais la mémoire d'un anneau mort. | S10 : une réponse **entière** de l'éther seule dit « mort » (au-delà de cent anneaux, un absent peut être au-delà de la page) ; et un anneau tenu derrière une porte de salon est caché par loi, jamais mort par absence — la synchro lit les portes avant de juger (`culture/sync.ts`). |
+| 19 | **La CARTE ne dit rien au survol** : sur le bureau, ni nom ni curseur sur un astre de la feuille. | Ajouté sur le bureau seulement (V4, « même mieux ») ; au doigt, la loi du Dart. |
+| 20 | **Sous le voile portrait, le Flutter continue de peindre le ciel.** | Le V4 n'y dessine rien (0 appel de rendu sous le voile, prouvé le 30/12) : la page tient debout ou se tait. |
+| 21 | **La coquille du Flutter tient en deux scripts inline** (écran de marque, barre d'installation), que la CSP interdit. | Portée en module et en feuille (`app/shell.ts`) : même mots, mêmes délais, jamais une ligne inline. |
+| 22 | **Le tampon de loi** dit « V3.94 » dans le Dart. | Le V4 pose « V4 » (`law/stamp.ts`). |
 
 Les dérives de la couche statistiques ont leur table à part : §10.3.
 
@@ -565,11 +571,21 @@ et quitte `main`. **Chaque geste de cette phase attend le oui d'Hugo**
    date ; elle se referme ligne par ligne, test nommé ou capture datée.
    Trois dérives du même audit attendent un mot : 14 (la réduction
    calme, jamais ne fige — suivie par le client, vérifiée le 30/12), 15
-   (le rivage et la CSP — non porté, la CSP reste stricte), 16 (la
-   session persistée — lue par le client sous la clé de la bibliothèque).
+   (le rivage et la CSP — option (a) appliquée le 30/12 : la CSP admet
+   les deux hôtes, nommément ; et en production la porte de déploiement
+   remplace le joker de l'éther par son hôte exact), 16 (la session
+   persistée — lue par le client sous la clé de la bibliothèque ;
+   prouvé le 30/12 sur un profil qui a servi le Flutter, capture
+   `docs/assets/phase4-2026-12-30-v4-profil-flutter-lu.jpg`).
 7. **La couche statistiques** (§10) : trois mots — S3 (le nombre de
-   l'Aube), S4 (compter les ondes), S18 (la durée de vie du registre du
-   serveur).
+   l'Aube : l'option recommandée est appliquée, `stats/stats.ts`), S4
+   (compter les ondes : appliqué, test « once per gesture »), S18 (la
+   durée de vie du registre du serveur : **reste à toi** — aucune
+   rétention de `kenos_metrics_daily` n'est posée ; Roadmap+). La vague
+   backend S16 / S17 est posée sur la branche du port
+   (`supabase/migrations/20261230060000_metrics_truth.sql`, pgTAP
+   `supabase/tests/metrics_truth.sql`) : à appliquer en production
+   avant la pose (§7, phase 5).
 8. **La phase 1** (§7) : branche `port/phase-1-ciel`, poussée le 30/12,
    PR en brouillon empilée sur Jahoz/kenos#38 — à merger après lui. Trois
    mots sur ce qu'elle a décidé seule : (a) le titre du dialogue de soin
@@ -580,8 +596,10 @@ et quitte `main`. **Chaque geste de cette phase attend le oui d'Hugo**
    EST INJOIGNABLE. ») ; (c) sur l'éther de production, aucun anneau
    n'est montré avant la phase 3.
 9. **Le lien de lieu** (« PARTAGER CE LIEU », « UN ŒIL T'A CONDUIT ICI. ») :
-   non porté — mimosa a refusé son écriture dans le POC (faux positif
-   sur le graphe du fichier), et rien n'a été contourné.
+   porté en phase 3 (`app/share.ts`, la route `#/ciel/x/y`, tests
+   `app/share.test.ts`), prouvé au harnais. Dans le POC, mimosa avait
+   refusé son écriture (faux positif sur le graphe du fichier) et rien
+   n'avait été contourné.
 10. **Un avis de mimosa à lire** : au commit de `main.ts` (30/12), deux
     constats « moyen » de « taint inter-fichiers présumé » —
     `client/src/main.ts:329` (la synchro du ciel : les lignes de l'éther
@@ -615,7 +633,9 @@ et quitte `main`. **Chaque geste de cette phase attend le oui d'Hugo**
     « LA VOIX S'EST DISSOUTE. » au lieu de sonner (l'hôte des aperçus n'a
     pu être observé : l'éther local n'a pas d'identifiants Spotify) ;
     (b) `connect-src https://ipwho.is https://get.geojs.io` — le rivage
-    (dérive 15), porté et silencieux tant que la CSP est stricte. Et un
+    (dérive 15) : la CSP les admet depuis le 30/12 (`4235c2d`) ; la porte
+    de déploiement garde ces deux hôtes et remplace le joker
+    `*.supabase.co` par l'hôte exact de l'éther. Et un
     défaut du Flutter à avoir en tête pour la bascule : la plaque d'un
     astre peut couvrir une lecture unique (§7) — le V4 ne le reproduit
     pas. Mimosa, aux deux commits : mêmes avis « moyen » que le point 10
