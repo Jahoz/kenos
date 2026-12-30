@@ -88,7 +88,12 @@ make db-sow-vestiges SOW_ARGS="--count 20"  # IA : semer des éclats vérifiés 
 make prod-reset            # LAUNCH RESET (cloud) : efface le vécu de test, garde le généré (artefacts curatorisés + vestiges + KEK), le Jardiner replante 14 anneaux
 make prod-sow              # RETIRED (Hugo, 2026-09-29) : refuse et explique — le ciel se nourrit de VESTIGES désormais (Observatoire SEMER, ou prod-vestiges-sow → review → prod-vestiges-emit)
 make e2e                   # Boucle réelle sur PostgREST local
-make deploy-web            # App PWA → kenos-lemon.vercel.app (build .env.cloud + Vercel CLI, gates intégrés)
+make deploy-web            # Client V4 → kenos-lemon.vercel.app : la porte en trois gestes gardés (scripts/deploy_v4.sh — bundle portant l'éther, aperçu fumé, promotion de cet aperçu, portes sur prod)
+make deploy-web-preview    # Client V4 : aperçu Vercel fumé, la production intacte
+make deploy-rollback       # Production : retour au déploiement précédent (le Flutter, après la bascule)
+make deploy-web-legacy     # Flutter PWA → kenos-lemon.vercel.app (build .env.cloud + Vercel CLI, gates intégrés) — déployable à l'identique pendant la bascule
+make client-check          # Client V4 : lint · types · tests · build · budget (≤ 350 Ko gz)
+make db-push               # Migrations → le projet cloud LIÉ (--remote obligatoire depuis le CLI 3.7 ; make db-push-dry les liste)
 make deploy-site           # Landing → kenos-site.vercel.app (Vercel séparé, SANS lien git ; épingle l'alias — jamais de déploiement par push)
 python3 tool/gen_audio.py  # Régénère les assets audio (std-lib only)
 python3 tool/gen_icons.py  # Régénère les icônes Web/Android/iOS (std-lib only)
@@ -106,7 +111,7 @@ Canaux de test (registry `../LOCAL_DEV_PORTS.json`) :
 ```bash
 flutter build web --release && (cd build/web && python3 -m http.server 4308)  # PWA :4308
 (cd site && python3 -m http.server 4307)                                      # Site :4307
-(cd poc/sky3d && pnpm start)                                                  # Ciel V4 three.js (POC devenu la base du client de remplacement — docs/PORT_WEB_V4.md ; branche `poc/sky3d`, non mergée) :4309 — poc/sky3d/README.md
+(cd client && pnpm dev)                                                    # Client V4 three.js (le port TypeScript du POC — docs/PORT_WEB_V4.md ; démo sans configuration) : port affiché par Vite ; `pnpm preview` sert la page construite
 flutter emulators --launch Medium_Phone_API_36.1 && flutter run -d emulator-5554  # Android
 ```
 

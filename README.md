@@ -54,6 +54,29 @@ Sans identifiants Supabase, l'app démarre en **MODE DÉMO LOCAL** : un éther
 simulé d'une douzaine d'échos, avec la sémantique exacte du backend (lecture
 unique atomique incluse). Idéal pour découvrir l'expérience.
 
+## Le client web V4 (three.js)
+
+Le client three.js qui **remplace** l'app Flutter vit dans `client/` :
+même backend, même format de clés locales — un voyageur qui traverse garde
+tout. Le plan, la liste de parité et le phasage sont dans
+[`docs/PORT_WEB_V4.md`](docs/PORT_WEB_V4.md) ; le dossier a son
+[`client/README.md`](client/README.md).
+
+```bash
+make client-install      # pnpm install --frozen-lockfile
+make client-dev          # le serveur de développement — l'éther de démo, sans configuration
+make client-check        # lint · types · tests · build · budget (≤ 350 Ko gz) — la CI, en local
+make deploy-web-preview  # construit pour le vrai éther, pose un APERÇU et le fume — la prod intacte
+make deploy-web          # la porte de production : aperçu fumé, puis promotion de CET aperçu, puis portes
+make deploy-rollback     # ramène la production au déploiement précédent
+make deploy-web-legacy   # le Flutter, déployable à l'identique (les sept jours de la bascule)
+```
+
+La porte est gardée trois fois : le V4 lit son éther **au build** (sans ses
+deux variables, il ouvrirait la démo — sur l'adresse de prod, ce serait la
+catastrophe), le bundle doit porter l'hôte de l'éther, et la CSP servie nomme
+cet hôte exact — jamais le joker du cloud.
+
 ## Convention portfolio
 
 - Projet enregistré dans [`../LOCAL_DEV_PORTS.json`](../LOCAL_DEV_PORTS.json)
@@ -65,10 +88,11 @@ unique atomique incluse). Idéal pour découvrir l'expérience.
 ## Brancher le vrai éther (Supabase)
 
 1. Créer un projet sur [supabase.com](https://supabase.com).
-2. Lier le projet puis appliquer **toutes** les migrations (11 à ce
-   jour — échos, réceptions, Ether Seal, culling, fréquences,
-   signalements, médias, purge consolidée, sling-shot, lignage,
-   constellations, extraits) :
+2. Lier le projet puis appliquer **toutes** les migrations (une
+   quarantaine à ce jour — échos, réceptions, Ether Seal, culling,
+   fréquences, signalements, médias, purge consolidée, sling-shot, lignage,
+   constellations, extraits, garde des traces, vague de la Symphonie,
+   vérité des mesures, gardes de la Braise) :
 
 ```bash
 supabase link --project-ref <ref>
@@ -108,10 +132,11 @@ bandeau `KENOS // LIAISON ÉTABLIE` des premières versions n'existe plus.
 L'authentification est **anonyme et silencieuse** (`signInAnonymously`) :
 aucune donnée personnelle.
 
-## Tester l'app (trois canaux)
+## Tester l'app (quatre canaux)
 
 | Canal | Commande | Note |
 |-------|----------|------|
+| **V4 (web)** | `make client-check` puis `make client-dev` | le client three.js ; sans configuration il parle à l'éther de démo |
 | **PWA (web)** | `flutter build web --release` puis servir `build/web` sur **:4308** | Installable comme PWA (manifest + icônes + service worker). Démo locale : http://localhost:4308 |
 | **Android** | `flutter emulators --launch Medium_Phone_API_36.1` puis `flutter run -d emulator-5554` | APK debug installable directement (`flutter build apk --debug`) |
 | **iOS** | `flutter run -d <simulateur>` | Xcode 26.6 présent — **runtime simulateur à télécharger** (Xcode → Settings → Platforms, ou `xcodebuild -downloadPlatform iOS`) |
@@ -130,6 +155,7 @@ make analyze     # flutter analyze — 0 issue
 make test        # 415 tests Dart : chiffrement, culling, contrôleurs, parcours UI
 make db-test     # 373 invariants SQL (pgTAP) : RPC + tentatives d'effraction RLS
 make e2e         # boucle complète sur le PostgREST local réel (28 vérifications)
+make client-check  # le client V4 : lint, types, tests, build, budget
 ```
 
 Le test `app_flow_test.dart` rejoue le parcours réel : seuil → carte →
