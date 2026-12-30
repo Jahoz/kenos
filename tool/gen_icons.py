@@ -2,9 +2,10 @@
 """KENOS icon generator (pure stdlib, no dependencies).
 
 Renders the app icon at every required size for Web (PWA manifest),
-Android (mipmap densities) and iOS (asset catalog), and the two images the
-web client V4's page asks for on its own: its favicon (48 px, under 3 KB)
-and iOS's touch icon (180 px).
+Android (mipmap densities) and iOS (asset catalog), and the images the
+web client V4's page asks for on its own: the four icons of its manifest
+(the web's art, written here rather than copied by hand — one source),
+its favicon (48 px, under 3 KB) and iOS's touch icon (180 px).
 
 Art direction — Cosmic Zen identity:
 - Void Black background (#030508) with two diffuse nebulae (indigo, teal)
@@ -40,10 +41,12 @@ BASE = Path(__file__).resolve().parent.parent
 # see encode_png). Every icon already in the repository keeps the plain
 # path, so it regenerates byte for byte.
 TARGETS = (
-    # Web (PWA).
+    # Web (PWA). The maskable pair keeps the 10 % margin a launcher's mask
+    # eats: its bright art stays inside the safe circle (80 % of the icon).
     ("web/icons/Icon-512.png", 512, 0.0, False, {}),
     ("web/icons/Icon-192.png", 192, 0.0, False, {}),
     ("web/icons/Icon-maskable-512.png", 512, 0.10, False, {}),
+    ("web/icons/Icon-maskable-192.png", 192, 0.10, False, {}),
     # Android mipmaps.
     ("android/app/src/main/res/mipmap-mdpi/ic_launcher.png", 48, 0.0, False, {}),
     ("android/app/src/main/res/mipmap-hdpi/ic_launcher.png", 72, 0.0, False, {}),
@@ -66,6 +69,12 @@ TARGETS = (
     ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-76x76@2x.png", 152, 0.0, True, {}),
     ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-83.5x83.5@2x.png", 167, 0.0, True, {}),
     ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png", 1024, 0.0, True, {}),
+    # The web client V4's manifest (client/public/manifest.webmanifest): the
+    # same four as the web's, byte for byte — one source of art.
+    ("client/public/icons/Icon-512.png", 512, 0.0, False, {}),
+    ("client/public/icons/Icon-192.png", 192, 0.0, False, {}),
+    ("client/public/icons/Icon-maskable-512.png", 512, 0.10, False, {}),
+    ("client/public/icons/Icon-maskable-192.png", 192, 0.10, False, {}),
     # The web client V4's page: its favicon (index.html declares 48x48; the
     # page's cache revalidates it on every visit, so it has a ceiling of
     # 3 KB) and the icon iOS reads when a traveller adds the page to the
