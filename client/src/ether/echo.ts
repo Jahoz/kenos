@@ -35,7 +35,9 @@ export interface Echo {
 }
 
 // A vestige on the drift (vestige.dart, assets/vestiges.json): culture,
-// never a confidence — re-lisible, it never burns.
+// never a confidence — re-lisible, it never burns. `kind` is the word the
+// panel speaks (CITATION, ÉTYMOLOGIE…); `x` and `y` its true place in the
+// [0,1] sky, `at` where it rests on the sky (laid clear of other bodies).
 export interface Vestige {
   readonly id: string;
   readonly kind: string;
@@ -44,4 +46,29 @@ export interface Vestige {
   readonly x: number;
   readonly y: number;
   readonly at: { readonly x: number; readonly y: number };
+  // When the ether grew the shard (V3.58); absent or null — the bundled
+  // canon, timeless by definition.
+  readonly createdAt?: number | null;
+  // The device's memory of it (artifact_memory.dart): read within the
+  // week — a visible ghost; kept in the reliquaire — ember, owed.
+  readonly read?: boolean;
+  readonly kept?: boolean;
+  // Born within the moon of favour (V3.58b): it looks the part.
+  readonly fresh?: boolean;
+}
+
+// A shard of the curated library as the Dart's domain holds it
+// (vestige.dart): what a repository answers, before the page lays it on
+// the sky. `kind` is the wire's own word (quote, etymology, haiku,
+// history, fact); the label it wears is kindLabel's (culture/).
+export interface VestigeShard {
+  readonly id: string;
+  readonly kind: string;
+  readonly text: string;
+  readonly source: string;
+  readonly x: number;
+  readonly y: number;
+  // V3.58 — when the ether grew the shard. Null: the bundled library,
+  // the offline canon, timeless by definition.
+  readonly createdAt: number | null;
 }

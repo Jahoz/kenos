@@ -2,15 +2,16 @@
 // supabase/migrations — fetch_map_sector (20260901100000_lineage_map),
 // launch_echo (20260927110000_seed_one_law), rebound_echo and leave_trace
 // (20260904043728_observatory), fetch_receptions and burn_reception
-// (0002_echo_receptions), report_echo (20260831101837_echo_reports); the
-// Edge consume-media's bundle; echo_repository.dart's KenosException.
+// (0002_echo_receptions), report_echo (20260831101837_echo_reports),
+// fetch_vestiges (20260917180000_vestige_freshness); the Edge
+// consume-media's bundle; echo_repository.dart's KenosException.
 //
 // The client never touches the `echoes` table: everything goes through
 // these RPCs (SECURITY DEFINER) — the law the Flutter client obeys, kept.
 
 import { THEMES, type EchoTheme } from '../sky/tokens';
 import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
-import type { Echo } from './echo';
+import type { Echo, VestigeShard } from './echo';
 
 /** One row of `fetch_map_sector` — the map's metadata, never the text. */
 export interface MapSectorRow {
@@ -45,6 +46,17 @@ export interface ReceptionRow {
   readonly read_at: string | null;
   readonly drift_seconds: number | null;
   readonly reply_text: string | null;
+}
+
+/** One row of `fetch_vestiges` — the library's live shards for a locale, newest first: public culture, deliberately readable. */
+export interface VestigeRow {
+  readonly id: string;
+  readonly kind: string;
+  readonly text: string;
+  readonly source: string;
+  readonly x: number | null;
+  readonly y: number | null;
+  readonly created_at: string | null;
 }
 
 /** What the Edge `consume-media` hands the single reader. */
@@ -89,6 +101,33 @@ export function echoFromRow(row: MapSectorRow, isMine = false, nowMs: number = D
     excerpt: null,
     origin: '',
     media: null,
+  };
+}
+
+function isRow(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+/**
+ * Vestige.fromJson (vestige.dart) — a shard as `fetch_vestiges` answers
+ * it. A row that does not read is null: the Dart would let the whole
+ * library fall to the bundle on one bad row; the port keeps the others.
+ */
+export function vestigeFromRow(row: unknown): VestigeShard | null {
+  if (!isRow(row)) return null;
+  const { id, kind, text, source, x, y, created_at } = row;
+  if (typeof id !== 'string' || typeof kind !== 'string' || typeof text !== 'string') return null;
+  // DateTime.tryParse: a date the ether mangles reads as timeless —
+  // never as an error.
+  const parsed = typeof created_at === 'string' ? Date.parse(created_at) : Number.NaN;
+  return {
+    id,
+    kind,
+    text,
+    source: typeof source === 'string' ? source : '',
+    x: typeof x === 'number' ? x : 0.5,
+    y: typeof y === 'number' ? y : 0.5,
+    createdAt: Number.isNaN(parsed) ? null : parsed,
   };
 }
 

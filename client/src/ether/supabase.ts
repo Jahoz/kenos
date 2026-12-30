@@ -25,7 +25,7 @@ import { excerptFromRef, excerptRef, type Excerpt } from './excerpt';
 import type { ConsumedEcho, EtherRepository, ReboundInput, Reception, SendEchoInput } from './repository';
 import { MAX_PER_SECTOR, MAX_TOTAL } from './sector-grid';
 import { openBytes, openOrNull, seal, sealBytesWithKey, sealMediaBytes } from './seal';
-import { EtherError, echoFromRow, etherFailure, parseMoment, type ConsumedBundle, type LaunchedRow, type MapSectorRow, type ReceptionRow, type ReboundRow } from './wire';
+import { EtherError, echoFromRow, etherFailure, parseMoment, type ConsumedBundle, type LaunchedRow, type MapSectorRow, type ReceptionRow, type ReboundRow, type VestigeRow } from './wire';
 
 // The slice of the backend this ether speaks, in supabase-js's own
 // shape — hand-written from the migrations, so every rpc below is typed
@@ -40,6 +40,10 @@ export interface KenosDatabase {
         Args: { p_min_x: number; p_min_y: number; p_max_x: number; p_max_y: number; p_max_per_sector: number; p_max_total: number };
         Returns: MapSectorRow[];
       };
+      // The curated library, locale-first with the French canon as the
+      // honest fallback (20260917180000_vestige_freshness.sql). Read
+      // through the VestigeRepository (culture/vestige-repository.ts).
+      fetch_vestiges: { Args: { p_locale?: string }; Returns: VestigeRow[] };
       launch_echo: {
         Args: {
           p_ciphertext: string;
