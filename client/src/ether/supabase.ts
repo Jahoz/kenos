@@ -213,8 +213,21 @@ export class SupabaseEther implements EtherRepository {
     });
   }
 
-  /** Anonymous session: silent sign-in, one attempt; a kept one is reused. */
-  async ensureSession(): Promise<void> {
+  // The attempt in flight: two hands asking at once (the boot's reach and
+  // a salon's landing on the same frame) would sign in twice — two
+  // anonymous bodies for one device. One attempt at a time.
+  private sessionAttempt: Promise<void> | null = null;
+
+  /** Anonymous session: silent sign-in, one attempt; a kept one is reused. A second ask while one is in flight waits for it. */
+  ensureSession(): Promise<void> {
+    if (this.sessionAttempt !== null) return this.sessionAttempt;
+    this.sessionAttempt = this.openSession().finally(() => {
+      this.sessionAttempt = null;
+    });
+    return this.sessionAttempt;
+  }
+
+  private async openSession(): Promise<void> {
     try {
       const { data } = await this.client.auth.getSession();
       if (data.session !== null) return;

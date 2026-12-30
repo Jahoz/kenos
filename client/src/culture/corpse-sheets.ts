@@ -9,6 +9,13 @@
 // truth before the hand moves: the peek says whether a ring still takes
 // a line, the ether says whether these hands already gave, the reading
 // opens on this device what the ether hands back sealed.
+//
+// LE SALON (corpse_screen.dart, V3.19): the sower chooses WHO the ring
+// waits for — the void, or a salon. A salon ring is sown behind a door
+// (`invited`): the anchor is held from the drop and the first line is
+// given behind the door, by the salons' own hand (salons.ts), then the
+// link — once. A line given behind a door presents its key: the claim IS
+// the contribution.
 
 import { PENTATONIC, type AudioEngine } from '../audio/audio';
 import type { KenosPulse } from '../app/haptics';
@@ -30,11 +37,11 @@ import {
   type RingStore,
 } from './corpse';
 import { contributeRefusalMessage, isCorpseRefusal, reportRefusalMessage, seedRefusalMessage } from './wire';
-import type { ContributeResult, ConstellationRepository, CorpseLine } from './repository';
+import type { ContributeResult, ConstellationRepository, CorpseLine, SeededConstellation } from './repository';
 import type { ConstellationSync } from './sync';
 import { ETHER_VOICES } from '../ether/wire';
 import { liftOf } from '../audio/symphony';
-import { resolveResting } from '../sky/laws';
+import { resolveResting, type Vec2 } from '../sky/laws';
 import { PALETTE } from '../sky/tokens';
 import { REPORT_REASONS, reportReasons, reportWords } from '../guards/report';
 import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
@@ -128,6 +135,37 @@ export interface GivenLine {
   readonly closed: boolean;
 }
 
+// Who the ring waits for (corpse_screen.dart, CorpseAudience): the void —
+// any drifting stranger — or a salon, chosen guests behind a shareable link.
+export type Audience = 'ether' | 'salon';
+
+// LE SALON: a line given behind a door presents its key — the claim IS the
+// contribution (constellation_sheets.dart, showContributeSheet).
+export interface ContributeDoor {
+  readonly inviteToken: string;
+  // Told once, when the sheet has gone: whether the line was given, or
+  // the hand kept its silence (map_screen.dart, _corpseSeeded;
+  // salon_claim_screen.dart, _poseLine).
+  readonly onLeft?: ((given: boolean) => void) | undefined;
+}
+
+// The sowing sheet's words, by audience (corpse_screen.dart): the salon
+// was never translated — French, in both voices.
+const AUDIENCE_WORDS: Readonly<Record<Audience, { name: string; title: string; tale: string; hint: string }>> = Object.freeze({
+  ether: {
+    name: 'CONSTELLATION',
+    title: 'Un poème à l’aveugle',
+    tale: 'Des inconnus y écriront une ligne chacun,\nchacun voyant seulement la ligne qui le précède — ou une phrase de notes, au rythme des doigts qui la joue.\nRefermé, le poème devient un artefact : lisible par tous.',
+    hint: 'L’ANNEAU NAÎTRA PRÈS DE LÀ OÙ REPOSE TON REGARD',
+  },
+  salon: {
+    name: 'LE SALON',
+    title: 'Un poème à l’aveugle,\nentre invités',
+    tale: 'Des invités y écriront une ligne chacun,\nchacun voyant seulement la ligne qui le\nprécède. L’anneau restera caché tant que\nle poème se fait — refermé, il rejoindra\nl’éther : lisible par tous.',
+    hint: 'L’ANNEAU NAÎTRA CACHÉ — TU RECEVRAS LE LIEN À PARTAGER',
+  },
+});
+
 // What the sheets take from the page: the ether's repository and the
 // rings the page holds, the device's storage, the sound and the guards,
 // the hud and the rig, the hand's haptics and motion wish — and what a
@@ -153,6 +191,11 @@ export interface CorpseSheetsOptions {
   // forces it there).
   readonly speak?: Speaker | undefined;
   readonly onGiven?: ((ring: CorpseRing, given: GivenLine) => void) | undefined;
+  // LE SALON: a ring sown behind a door (map_screen.dart, _corpseSeeded)
+  // — the anchor is held from the drop, the first line is given behind
+  // the door, then the link, once. The page's hand (salons.ts); absent,
+  // no ring can be sown in a salon.
+  readonly onSalonSeeded?: ((seeded: SeededConstellation, at: Vec2) => void) | undefined;
 }
 
 // One touch on the composer's pad: its note, its instant, where it fell.
@@ -167,7 +210,9 @@ export interface PadTap {
 // one-time guide and Échap.
 export interface CorpseSheets {
   openSeed(): void;
-  openContribute(target: CorpseRing): void;
+  // A line behind a door (`door`): the key is presented at the peek and
+  // at the line, and the page is told when the sheet is left.
+  openContribute(target: CorpseRing, door?: ContributeDoor): void;
   openReading(target: CorpseRing): Promise<void>;
   // A tap on a ring: closed, it is read; open, it takes a line — unless
   // these hands already gave.
@@ -235,7 +280,7 @@ const hueOf = (x: number): number => clamp(Math.floor(x * 4), 0, 3);
 
 export function createCorpseSheets(
   root: HTMLElement,
-  { repository, store, sync, storage, audio, guards, hud, rig, pulse, wantsReducedMotion, speak = FRENCH_SPEAKER, onGiven }: CorpseSheetsOptions,
+  { repository, store, sync, storage, audio, guards, hud, rig, pulse, wantsReducedMotion, speak = FRENCH_SPEAKER, onGiven, onSalonSeeded }: CorpseSheetsOptions,
 ): CorpseSheets {
   // The reading's voice: the artifact's words (constellation_sheets.dart)
   // and the report's.
@@ -287,6 +332,49 @@ export function createCorpseSheets(
   const deadBack = byId<HTMLButtonElement>('ring-dead-back');
   const guide = byId('guide');
   const guideEnter = byId<HTMLButtonElement>('guide-enter');
+  // ── LE SALON: who the ring waits for ────────────────────────────────
+  const sowName = byId('sow-name');
+  const sowTitle = byId('sow-title');
+  const sowTale = byId('sow-tale');
+  const sowHint = byId('sow-hint');
+  const audienceChoices = [...sow.querySelectorAll<HTMLButtonElement>('[data-audience]')];
+  const audienceOf = (choice: HTMLButtonElement): Audience => choice.dataset.audience === 'salon' ? 'salon' : 'ether';
+  // The sheet opens on the void, as the Dart's screen does (a new State
+  // each time its route opens).
+  let audience: Audience = 'ether';
+  // The door a line is given behind, while the sheet stands.
+  let door: ContributeDoor | null = null;
+
+  // The sheet dresses itself for its audience (corpse_screen.dart, build).
+  function dressAudience(): void {
+    const words = AUDIENCE_WORDS[audience];
+    sow.classList.toggle('is-salon', audience === 'salon');
+    sowName.textContent = words.name;
+    sowTitle.textContent = words.title;
+    sowTale.textContent = words.tale;
+    sowHint.textContent = words.hint;
+    for (const choice of audienceChoices) {
+      const on = audienceOf(choice) === audience;
+      choice.classList.toggle('is-on', on);
+      choice.setAttribute('aria-checked', on ? 'true' : 'false');
+    }
+  }
+
+  for (const choice of audienceChoices) {
+    // Without the salons' hand, no ring can be sown in a salon: the door
+    // stays closed, and says so.
+    if (audienceOf(choice) === 'salon' && onSalonSeeded === undefined) {
+      choice.disabled = true;
+      choice.title = 'Les salons ne sont pas portés dans cette page';
+      continue;
+    }
+    choice.onclick = () => {
+      if (sowing || audienceOf(choice) === audience) return;
+      audience = audienceOf(choice);
+      dressAudience();
+    };
+  }
+  // ── End of the salon ────────────────────────────────────────────────
 
   let which: 'sow' | 'write' | 'read' | null = null;
   let ring: CorpseRing | null = null;
@@ -337,7 +425,18 @@ export function createCorpseSheets(
   }
 
   function close(): void {
-    if (which === null) return;
+    shut('left');
+  }
+
+  // The sheet goes — by the line given, or by the hand that kept its
+  // silence — and the door it stood behind is told once.
+  function shut(how: 'given' | 'left'): void {
+    const behind = door;
+    door = null;
+    if (which === null) {
+      behind?.onLeft?.(false);
+      return;
+    }
     still();
     for (const timer of fadeTimers) clearTimeout(timer);
     fadeTimers.clear();
@@ -353,6 +452,7 @@ export function createCorpseSheets(
     taps = [];
     clockStartMs = 0;
     lineInput.value = '';
+    behind?.onLeft?.(how === 'given');
   }
 
   // ── Sound: one note at its place, held as long as it must ────────────
@@ -407,6 +507,8 @@ export function createCorpseSheets(
 
   function openSeed(): void {
     close();
+    audience = 'ether';
+    dressAudience();
     which = 'sow';
     show(sow);
   }
@@ -418,6 +520,7 @@ export function createCorpseSheets(
     sowSong.disabled = true;
     sowPoem.textContent = 'Semer…';
     sowSong.textContent = 'Semer…';
+    const sownIn = audience;
     // The seed is sealed, then it leaves (corpse_screen.dart, _drop).
     pulse('seal');
     try {
@@ -431,10 +534,18 @@ export function createCorpseSheets(
         },
         store.shown().map((other) => other.seed),
       );
-      const seeded = await repository.seed({ x: at.x, y: at.y, kind });
+      const seeded = await repository.seed({ x: at.x, y: at.y, kind, invited: sownIn === 'salon' });
       store.markSown(seeded.meta.id);
       audio.bell('send');
       pulse('launch');
+      if (seeded.inviteToken !== null) {
+        // LE SALON: the door is held from the very drop — even a sower who
+        // closes both sheets without copying the link keeps their ember
+        // anchor, and the door with it. The first line is given behind
+        // the door, then the link — once (map_screen.dart, _corpseSeeded).
+        onSalonSeeded?.(seeded, at);
+        return;
+      }
       // The ether's whole truth about the fresh ring (the server picks a
       // random target): it comes back with the landing — then the
       // contribution sheet opens, just after the seed (map_screen.dart).
@@ -573,10 +684,11 @@ export function createCorpseSheets(
     refreshGive();
   }
 
-  function openContribute(target: CorpseRing): void {
+  function openContribute(target: CorpseRing, behind?: ContributeDoor): void {
     close();
     which = 'write';
     ring = target;
+    door = behind ?? null;
     // While the sheet stands, the demo's ghosts keep away: the tail shown
     // must still be the last when the line is given.
     store.hold(ring.id);
@@ -619,11 +731,12 @@ export function createCorpseSheets(
   // sky being far — fail-open, the send will say its own truth.
   async function peek(): Promise<void> {
     const asked = ring;
+    const key = door?.inviteToken;
     if (asked === null) return;
     let line: CorpseLine | null = null;
     let refused = '';
     try {
-      line = await repository.peekPrevious(asked.id);
+      line = await repository.peekPrevious(asked.id, key);
       if (asked.state !== 'OPEN') line = null;
     } catch (error) {
       if (isCorpseRefusal(error)) refused = contributeRefusalMessage(error);
@@ -682,19 +795,22 @@ export function createCorpseSheets(
     sending = true;
     refreshGive();
     const given = ring;
+    const key = door?.inviteToken;
     try {
-      const result: ContributeResult = await repository.contribute({ id: given.id, text: payload });
-      close();
-      // A line given is a seal (constellation_sheets.dart).
-      pulse('seal');
+      const result: ContributeResult = await repository.contribute({ id: given.id, text: payload, inviteToken: key });
       // One line per stranger per corpse, remembered: the sky will never
       // again OFFER composition to hands that already gave.
       if (store.memory !== null) store.memory.markContributed(given.id);
+      // A line given is a seal (constellation_sheets.dart).
+      pulse('seal');
       const closed = result.count >= given.target;
       hud.machineWhisper(givenWord(song, closed));
       if (onGiven !== undefined) onGiven(given, { count: result.count, closed });
       // The ether's truth settles on the sky (map_screen.dart).
       void sync.refresh();
+      // The sheet goes last — and the door it stood behind is told, the
+      // line given (constellation_sheets.dart: the ack, then the pop).
+      shut('given');
     } catch (error) {
       sending = false;
       refreshGive();
@@ -706,7 +822,11 @@ export function createCorpseSheets(
         hud.machineWhisper(contributeRefusalMessage(error));
         if (error.code === 'closed' || error.code === 'notFound') {
           void sync.refresh();
-          openContribute(store.ringById(given.id) ?? given);
+          // The sheet opens again on the ether's truth — behind the same
+          // door, which is told only when this sheet is left for good.
+          const behind = door ?? undefined;
+          door = null;
+          openContribute(store.ringById(given.id) ?? given, behind);
         }
       } else {
         // The sky is far: nothing was refused — said so, and the line

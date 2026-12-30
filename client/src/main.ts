@@ -17,6 +17,7 @@ import { createDemoConstellations, DemoConstellations } from './culture/demo';
 import type { ConstellationRepository } from './culture/repository';
 import { SupabaseConstellations, wireOf } from './culture/supabase';
 import { createConstellationSync } from './culture/sync';
+import { createSalons } from './culture/salons';
 import { createCursor } from './app/cursor';
 import { createSkyClock } from './sky/clock';
 import { createStarKeys } from './app/focus';
@@ -46,6 +47,7 @@ import { bootEther, readEtherEnv, type BootedEther } from './ether/service';
 import { ETHER_VOICES, etherFailure } from './ether/wire';
 import { QUIET_BEAT_MS, VIEW_BUDGET, createMapSync, type SkyRect } from './ether/sync';
 import { openKeystore } from './state/keystore';
+import { openSalonAnchors, type SalonAnchors } from './state/salon-anchors';
 import { createSpeaker, readPlatformLanguages } from './voice/voice';
 
 // Switches for the judgment only (the proof's, kept):
@@ -112,6 +114,9 @@ export interface Sky3dHandle {
   readonly symphony: ReturnType<typeof createSymphony>;
   readonly rings: ReturnType<typeof createRingStore>;
   readonly corpse: ReturnType<typeof createCorpseSheets>;
+  // ── Salons ── the doors this device holds, their layers, and their memory.
+  readonly salons: ReturnType<typeof createSalons>;
+  readonly salonAnchors: SalonAnchors;
   readonly sealed: ReturnType<typeof createSealedStore>;
   readonly guards: ReturnType<typeof createGuards>;
   readonly post: ReturnType<typeof createPost>;
@@ -470,6 +475,9 @@ async function boot(): Promise<void> {
       ledger.recordConstellationTouched();
       if (given.closed) tellClosure(ring);
     },
+    // ── Salons ── a ring sown behind a door: the anchor, the first line
+    // behind the door, then the link — once (the Salons block below).
+    onSalonSeeded: (seeded, at) => salons.seeded(seeded, at),
   });
 
   // The demo ether's clock — the purge, the ghosts' lines — lands as the
@@ -489,6 +497,45 @@ async function boot(): Promise<void> {
     if (document.visibilityState === 'visible' && sessionReady) void ringSync.refresh();
   });
   // ── End of the Constellations block ──────────────────────────────────
+  // ── Salons ──────────────────────────────────────────────────────────
+  // LE SALON (V3.19, V3.31, V3.53): the doors this device holds — ember
+  // seeds on the sky, visible to their holder alone — the invited guest's
+  // threshold on `#/c/<key>`, and the link, shown once (culture/salons.ts;
+  // the memory is state/salon-anchors.ts, in the product's own format).
+  const salonAnchors = openSalonAnchors(storage);
+  const salons = createSalons(document.body, {
+    repository: culture,
+    anchors: salonAnchors,
+    memory: rings.memory,
+    store: rings,
+    occupied: [...skyEther.vestiges, ...skyEther.artifacts].map((body) => body.at),
+    hud,
+    pulse,
+    shareHost: webShareHost(),
+    origin: () => window.location.origin,
+    onboarded: () => ledger.hasOnboarded(),
+    // The anonymous session must exist before a door is knocked — the
+    // ether's own attempt, one at a time.
+    awaitSession: async () => {
+      if (live) await repository.ensureSession();
+    },
+    contribute: (ring, door) => corpse.openContribute(ring, door),
+    readArtifact: (ring) => corpse.openReading(ring),
+    sync: ringSync,
+    toVoid: () => router.replace(SPACE),
+    // The demo's guests may come once a link left this device; on the
+    // production ether the strangers are real.
+    onLinkShared: ghosts === null ? undefined : (id) => ghosts.inviteGuests(id),
+  });
+  // Each held door is asked the ether's truth in the background once the
+  // session stands, and again when the traveller comes back to the sky
+  // (map_screen.dart, _loadSalonDoors) — on the boot's own reach, never a
+  // second one.
+  void reachEther().then(() => salons.refreshDoors());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && sessionReady) void salons.refreshDoors();
+  });
+  // ── End of the Salons block ────────────────────────────────────────
   const mirrorSide = createMirrorSide(document.body, {
     onWord: (text) => hud.mirrorWord(text),
     onAttached: (attached) => hud.setMirrorAttached(attached),
@@ -742,6 +789,8 @@ async function boot(): Promise<void> {
     if (except !== 'impact' && hud.impactOpen) hud.closeImpact();
     if (except !== 'frequencies' && symphony.open) symphony.setOpen(false);
     if (except !== 'cadavre' && corpse.open) corpse.close();
+    // ── Salons ── the claim and the question go; the link's panel stands until its own word.
+    if (except !== 'salon') salons.leave();
   }
   // A door that closed by its own hand leaves the address bar (router.dart
   // pops): read each frame — cheaper than a callback in every sheet.
@@ -771,6 +820,18 @@ async function boot(): Promise<void> {
     if (!ledger.hasSeenSymphonyGuide()) hud.showSymphonyGuide(() => ledger.markSymphonyGuideSeen());
   }
   landings.set('frequencies', landDoor(openSymphony));
+  // ── Salons ── LE SALON carries its OWN threshold (router.dart): a fresh
+  // guest on `#/c/<key>` reads the rules first — the Seuil already stands
+  // — and the door opens back after ENTRER; a traveller who crossed it
+  // meets the claim, which judges the key and says so.
+  landings.set('salon', (route) => {
+    if (route.kind !== 'salon') return;
+    if (!ledger.hasOnboarded()) {
+      returnTo = `#/c/${route.token}`;
+      return;
+    }
+    void salons.claim(route.token);
+  });
   // A place in the void (V3.49): the eye lands where a stranger stood —
   // and the HUD says so. Coordinates only: the sky's own public metadata.
   landings.set('ciel', (route) => {
@@ -860,6 +921,8 @@ async function boot(): Promise<void> {
     ledger.eraseAll();
     // The body's own stars go with it.
     sealed.erase();
+    // ── Salons ── every held door goes dark at once (impact_screen.dart, eraseAll).
+    salons.eraseAll();
     hud.closeImpact();
     // The newborn lands on the sky, not on the door it just left.
     window.history.replaceState(window.history.state, '', HASH_SPACE);
@@ -902,6 +965,9 @@ async function boot(): Promise<void> {
     } else if (author?.mirrorOpen) author.close();
     else if (corpse.escape()) {
       // The ring's sheet closed — a song in the air with it.
+    } else if (salons.escape()) {
+      // ── Salons ── the claim or the untouched door's question closed; the
+      // link's panel never does, and nothing beneath it answers.
     } else if (ritual.phase === 'lecture') ritual.closeLecture();
     else if (ritual.phase === 'plaque') ritual.closePlaque();
     else if (ritual.phase === 'reception') ritual.closeReception();
@@ -914,7 +980,7 @@ async function boot(): Promise<void> {
   // ── Gestures ───────────────────────────────────────────────────────────
   // While a sheet speaks — the reading, the Mirror, a ring's — the sky
   // listens but does not travel.
-  const skyIsFree = (): boolean => ritual.phase === 'idle' && !(author?.mirrorOpen ?? false) && !corpse.open && !vestigeSheets.libraryOpen;
+  const skyIsFree = (): boolean => ritual.phase === 'idle' && !(author?.mirrorOpen ?? false) && !corpse.open && !vestigeSheets.libraryOpen && !salons.open;
 
   const actions = {
     holdStart(x: number, y: number): boolean {
@@ -1048,6 +1114,8 @@ async function boot(): Promise<void> {
       symphony,
       rings,
       corpse,
+      salons,
+      salonAnchors,
       sealed,
       guards,
       post,
@@ -1085,6 +1153,8 @@ async function boot(): Promise<void> {
     cameraPulse(wallMs);
 
     sky.update(skyNowMs(), wallMs, view);
+    // ── Salons ── the held doors follow the eye.
+    salons.layout({ camera, width: view.width, height: view.height, zoom: rig.zoom });
     starKeys.update(entered);
     ritual.update(wallMs);
     author?.update();
@@ -1153,7 +1223,7 @@ async function boot(): Promise<void> {
     // Whatever takes the foot of the sky — a sheet of the ritual, the
     // Mirror, a ring, the impact, the map, the desk, a question — makes
     // the doors of writing step back.
-    hud.setFoldAway(SHEET_PHASES.has(ritual.phase) || (author?.mirrorOpen ?? false) || corpse.open || hud.impactOpen || mapVisible || symphony.open || guards.open);
+    hud.setFoldAway(SHEET_PHASES.has(ritual.phase) || (author?.mirrorOpen ?? false) || corpse.open || hud.impactOpen || mapVisible || symphony.open || guards.open || salons.open);
     // The page's reduced stance, for what only CSS can hold.
     document.body.classList.toggle('is-reduced', view.reducedMotion);
     if (stance !== lastStanceShown) {

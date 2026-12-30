@@ -2920,3 +2920,289 @@ body.is-library #hint {
   }
 }
 /* ── End of the vestiges ── */
+
+/* ── Salons (salon_claim_screen.dart, salon_share_sheet.dart, salon_anchor_store.dart) ──
+   The doors this device holds: ember seeds on the sky, visible to their
+   holder alone; the invited guest's threshold and the link shown once —
+   two full screens of void, as the product's own panels; the untouched
+   door's question. The salons were never translated: French only. */
+
+/* While a salon layer stands, the sky's furniture waits in the dark —
+   as it does behind the Seuil. */
+body.is-salon #hud,
+body.is-salon #stances,
+body.is-salon #fold,
+body.is-salon #origin,
+body.is-salon #hint,
+body.is-salon #labels,
+body.is-salon #cursor,
+body.is-salon #hold-ring {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.salon-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  padding: 18px 26px 26px;
+  overflow-y: auto;
+  background: var(--void);
+  transition: opacity 500ms ease;
+}
+
+.salon-layer[hidden] {
+  display: none;
+}
+
+/* The link's panel stands above every sheet: nothing reaches the sky
+   through it. */
+#salon-share {
+  z-index: 9;
+}
+
+/* The blind line stands over the claim: the claim no longer takes a
+   touch, and the void behind it says nothing. */
+#salon-claim.is-behind {
+  pointer-events: none;
+}
+
+.salon-inner {
+  box-sizing: border-box;
+  width: min(560px, 100%);
+  text-align: center;
+}
+
+.salon-inner .sheet-head {
+  justify-content: space-between;
+}
+
+.salon-inner .sheet-head .kicker {
+  letter-spacing: 4px;
+}
+
+.kicker.is-ember {
+  color: rgba(245, 158, 11, 0.6);
+}
+
+.mono-label.is-ember {
+  color: rgba(245, 158, 11, 0.8);
+}
+
+.salon-inner .corpse-title {
+  margin-top: 36px;
+  /* The Dart's titles break where they say so (\n). */
+  white-space: pre-line;
+}
+
+.salon-inner .doors {
+  margin-top: 28px;
+}
+
+/* The door has not answered yet: an ember ring, turning (the Dart's
+   CircularProgressIndicator, 18 px, a hairline). */
+.salon-wait {
+  display: grid;
+  place-items: center;
+  padding: 40px 0 28px;
+}
+
+.salon-wait[hidden] {
+  display: none;
+}
+
+.salon-spinner {
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 1.2px solid rgba(245, 158, 11, 0.22);
+  border-top-color: var(--ember);
+  border-radius: 50%;
+  animation: salon-turn 1100ms linear infinite;
+}
+
+@keyframes salon-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+#salon-figure {
+  display: block;
+  width: 150px;
+  height: 150px;
+  margin: 8px auto 0;
+}
+
+#salon-claim-invited .corpse-title {
+  margin-top: 26px;
+}
+
+#salon-claim-pose {
+  margin-top: 22px;
+}
+
+#salon-claim-invited .mono-hint.is-dim {
+  margin-top: 14px;
+}
+
+/* The key, once: selectable, framed in ember — never elsewhere. */
+.salon-link {
+  margin: 30px 0 0;
+  padding: 12px 14px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 1.7;
+  letter-spacing: 1px;
+  word-break: break-all;
+  user-select: all;
+  color: rgba(244, 244, 246, 0.85);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+#salon-share .mono-hint {
+  letter-spacing: 2px;
+  line-height: 1.8;
+  color: rgba(245, 158, 11, 0.75);
+}
+
+#salon-share-done {
+  margin-top: 18px;
+}
+
+/* The untouched door's question: a void panel, ember-framed, its shadow
+   dimming the whole sky around it (the Dart's barrier) without taking a
+   touch from it. */
+.salon-question {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 6;
+  box-sizing: border-box;
+  width: min(380px, calc(100vw - 32px));
+  padding: 24px;
+  text-align: center;
+  background: var(--void);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  border-radius: 8px;
+  box-shadow: 0 0 0 100vmax rgba(3, 5, 8, 0.54);
+  transform: translate(-50%, -50%);
+}
+
+.salon-question[hidden] {
+  display: none;
+}
+
+.salon-question .mono-label {
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+.salon-question .serif-sub {
+  margin: 14px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgba(244, 244, 246, 0.6);
+}
+
+.salon-question .quiet {
+  margin-top: 12px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+}
+
+/* The anchors on the sky: laid over the canvas, beneath the HUD — the
+   layer takes no touch, each door takes its own. */
+#salon-anchors {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* A held door: a constellation's gate (68 CSS px, grown by the eye —
+   salons.ts sizes it), an ember seed at its heart and a thin ember halo,
+   nothing more. The holder sees WHERE the ring sleeps, never WHAT it
+   holds (_SalonAnchorPainter). ROSE stays reserved for destruction, and
+   nothing here moves on its own. */
+.salon-anchor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.salon-anchor[hidden] {
+  display: none;
+}
+
+.salon-anchor > span {
+  position: absolute;
+  display: block;
+  box-sizing: border-box;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.salon-anchor-seed,
+.salon-anchor-mine {
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+
+.salon-anchor-seed {
+  width: 4.2px;
+  height: 4.2px;
+  background: rgba(245, 158, 11, 0.9);
+}
+
+.salon-anchor-halo {
+  inset: 14px;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+/* 'Ta main est dans ce corps' — the shared orbit grammar, ember. */
+.salon-anchor-mine {
+  display: none;
+  width: 8.4px;
+  height: 8.4px;
+  border: 1.1px solid rgba(245, 158, 11, 0.45);
+}
+
+.salon-anchor.is-mine .salon-anchor-mine {
+  display: block;
+}
+
+.salon-anchor:focus-visible {
+  outline: 1px solid rgba(245, 158, 11, 0.6);
+  outline-offset: 4px;
+}
+
+/* The sowing sheet, dressed for a salon (corpse_screen.dart): its name
+   in ember, its title breaking where the Dart's does. */
+#sow.is-salon .sheet-head .kicker {
+  color: rgba(245, 158, 11, 0.6);
+}
+
+#sow-title {
+  white-space: pre-line;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .salon-layer {
+    transition: none;
+  }
+
+  .salon-spinner {
+    animation: none;
+  }
+}
+/* ── End of the salons ── */
