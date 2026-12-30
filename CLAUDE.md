@@ -148,8 +148,11 @@ Après avoir exécuté `supabase/migrations/0001_kenos_init.sql` dans le SQL Edi
   fenêtre de 10 min après lecture, jamais éditable) ; l'auteur la voit une
   seule fois (voir = brûler). Aucun identité, aucun fil, jamais de réponse.
 - ROSE (`#F43F5E`/`#FB7185`) est réservé à la destruction, jamais sélectionnable.
-- **Purge** : `kenos_purge()` (échos > 30 j, audit > 1 j, réceptions non
-  lues > 30 j) — câblage `pg_cron` fourni commenté dans la migration 0004.
+- **Purge** : `kenos_purge()` (échos > 30 j, audit des lectures > 1 j,
+  réceptions > 30 j — lues ou non, tout part au même horizon ; ondes > 60 s)
+  — elle plie les lecteurs actifs de la veille et du jour dans
+  `kenos_metrics_daily` AVANT de brûler le journal. Câblage `pg_cron`
+  actif : `20260906100100_reaper_cron.sql` (`kenos-purge`, horaire à :17).
 - **Constellations (cadavre exquis)** : lignes scellées sur l'appareil.
   V3.13 (règle classique, arbitrage Hugo 2026-09-03) : `peek_previous_line`
   montre la ligne qui précède (une seule, scellée, ouverte sur l'appareil),

@@ -78,9 +78,11 @@ supabase db push
    (Équivalent manuel : exécuter chaque fichier de
    [`supabase/migrations/`](supabase/migrations/) dans l'ordre dans le
    SQL Editor.)
-3. (Optionnel, purge des échos dérivants) activer l'extension `pg_cron`
-   puis décommenter le bloc cron livré **prêt à l'emploi** en fin de
-   migration 0004 (`kenos-purge`, quotidien à 03:17 UTC).
+3. Le `pg_cron` se câble tout seul : la migration
+   `20260906100100_reaper_cron.sql` active l'extension et planifie
+   `kenos-purge` (horaire, à :17) et `kenos-garden` (quotidien, 07:30 UTC) —
+   idempotent, jamais deux fois. Sur un projet hébergé où `pg_cron` n'est
+   pas disponible, les deux fonctions restent appelables à la main.
 3bis. (Optionnel, la voix dans le vide — V3.10b') pour que les portes
    musicales proposent un extrait Spotify de 30 s dans la fenêtre de
    lecture : créer une app sur [developer.spotify.com](https://developer.spotify.com)
@@ -101,8 +103,10 @@ flutter run \
   --dart-define=SUPABASE_ANON_KEY=eyJhbGciOi...
 ```
 
-Le HUD affiche alors `KENOS // LIAISON ÉTABIE`. L'authentification est
-**anonyme et silencieuse** (`signInAnonymously`) : aucune donnée personnelle.
+La première ligne du HUD dit alors LIAISON (DÉMO sans identifiants) — le
+bandeau `KENOS // LIAISON ÉTABLIE` des premières versions n'existe plus.
+L'authentification est **anonyme et silencieuse** (`signInAnonymously`) :
+aucune donnée personnelle.
 
 ## Tester l'app (trois canaux)
 
@@ -124,7 +128,7 @@ catalog iOS, pur stdlib).
 ```bash
 make analyze     # flutter analyze — 0 issue
 make test        # 415 tests Dart : chiffrement, culling, contrôleurs, parcours UI
-make db-test     # 283 invariants SQL (pgTAP) : RPC + tentatives d'effraction RLS
+make db-test     # 373 invariants SQL (pgTAP) : RPC + tentatives d'effraction RLS
 make e2e         # boucle complète sur le PostgREST local réel (28 vérifications)
 ```
 
@@ -231,9 +235,12 @@ si l'on relâche.
    dense n'affame jamais un quartier calme. Le mode démo applique les
    mêmes constantes (`SectorGrid`).
 10. **Purge de l'éther** : `kenos_purge()` détruit les échos dérivant
-    depuis plus de 30 jours, le journal d'audit au-delà d'un jour et les
-    réceptions non lues au même horizon — câblage `pg_cron` livré prêt,
-    commenté, dans la migration.
+    depuis plus de 30 jours, le journal d'audit des lectures au-delà d'un
+    jour, les réceptions au-delà de 30 jours (lues ou non — tout part au
+    même horizon), les ondes au-delà d'une minute — et, avant de brûler le
+    journal, plie les lecteurs actifs de la veille et du jour dans le
+    registre quotidien. Câblage `pg_cron` : `20260906100100_reaper_cron.sql`
+    (`kenos-purge`, horaire à :17).
 11. **Haptique et accessibilité** : vocabulaire haptique dédié
     (battement du hold, deuil du burn, signal de réception…) qui respecte
     « réduire les animations » : le mouvement décoratif se fige, la
@@ -248,8 +255,9 @@ si l'on relâche.
 
 - ~~E2E encryption réel~~ ✅ v1.1 — Ether Seal (clé éphémère par écho,
   escrow Vault, échange atomique à l'interception).
-- ~~Purge `pg_cron` des échos dérivants > 30 jours~~ ✅ v1.1 —
-  `kenos_purge()` + bloc cron prêt, commenté, dans la migration 0004.
+- ~~Purge `pg_cron` des échos dérivants > 30 jours~~ ✅ —
+  `kenos_purge()` ; câblage `pg_cron` posé en V3.20 par
+  `20260906100100_reaper_cron.sql` (horaire à :17).
 - ~~Culling par secteur (RPC viewport)~~ ✅ v1.1 — `fetch_map_sector`,
   grille 8×8, parité démo exacte.
 - ~~Haptique enrichie + « réduire les animations »~~ ✅ v1.1 —

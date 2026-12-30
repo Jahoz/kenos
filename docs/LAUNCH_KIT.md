@@ -187,7 +187,9 @@ la relecture humaine d'À RELIRE couvre ce cas par design).
    fait sortir un éclat du ciel (réversible : REMETTRE), sans le
    détruire.
 5. **Mesurer** : le registre porte `vestiges_live`, les propositions
-   en attente, et `vestiges_published` dans le spectre.
+   en attente, et compte `vestiges_published` — hors du spectre : ses
+   quatre souffles sont les échos, les souffles, les cadavres et les
+   voyageurs (corrigé le 30/12/2026, PORT_WEB_V4 S8).
 
 Les traductions EN restent un rituel d'outil
 (`tool/translate_vestiges.dart`, staging humain) — Roadmap+ : les

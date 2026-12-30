@@ -5,19 +5,20 @@
 -- (scripts/smoke_prod.sh) proves the ether still WORKS; nothing told
 -- the guardian whether anyone sailed it. This is that glance:
 --
---   series_7d   the Observatory's ledger, last 7 days incl. today
---               (launches, consumptions, rebounds, traces, reports,
---               rings seeded/closed, lines, new users, active readers)
+--   series_7d   the Observatory's ledger, last 7 days incl. today —
+--               its fifteen counters, the whole series admin_fetch_metrics
+--               serves (PORT_WEB_V4 S19: the watch had stayed at ten)
 --   live        the sky right now (drifting echoes, users, rings,
---               vestiges, open reports) — same shapes the admin
---               dashboard's live block carries
+--               salons, vestiges, proposals, open reports, braises) —
+--               same shapes the admin dashboard's live block carries
 --   db          a pulse: postmaster age, database size, connections
 --
 -- The astronomer never reads the messages: they count the stars. No
 -- table is written, no function with side effects is called, no
 -- anonymous user is created (unlike the smoke — so this probe never
--- bumps new_users itself). One statement so prod_admin.sh `file` runs
--- it whole.
+-- bumps new_users itself; and since 20261230060000 the smoke's dissolved
+-- body takes its own birth back). One statement so prod_admin.sh `file`
+-- runs it whole.
 --
 -- Run (or: make prod-watch):
 --   bash scripts/prod_admin.sh file supabase/snippets/prod_watch.sql
@@ -33,7 +34,9 @@ select jsonb_pretty(jsonb_build_object(
                    m.echoes_launched, m.echoes_consumed, m.echoes_rebound,
                    m.traces_left, m.reports_filed,
                    m.corpses_seeded, m.corpses_closed, m.lines_contributed,
-                   m.new_users, m.active_readers
+                   m.new_users, m.active_readers, m.salons_seeded,
+                   m.corpses_reported, m.corpses_retracted,
+                   m.vestiges_published, m.braises_passed
               from public.kenos_metrics_daily m
              where m.day > current_date - 7
         ) d
@@ -47,10 +50,19 @@ select jsonb_pretty(jsonb_build_object(
         'constellations_closed',
             (select count(*) from public.kenos_constellations
               where state = 'CLOSED'),
+        'salons_open',
+            (select count(*) from public.kenos_constellations
+              where state = 'OPEN' and invite_token_hash is not null),
         'vestiges_live',
             (select count(*) from public.kenos_vestiges where live),
+        'vestige_proposals_pending',
+            (select count(*) from public.kenos_vestige_proposals),
         'reports_open',
-            (select count(*) from public.kenos_echo_reports)
+            (select count(*) from public.kenos_echo_reports),
+        'constellation_reports_open',
+            (select count(*) from public.kenos_constellation_reports),
+        'braises_pending',
+            (select count(*) from public.kenos_passages)
     ),
     'culture', (
         select case when to_regclass('public.kenos_artifact_backlog') is null
