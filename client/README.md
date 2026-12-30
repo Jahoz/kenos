@@ -1,13 +1,12 @@
 # client/ — le client web V4 de KENOS
 
 > Le client three.js qui remplace l'app Flutter
-> ([`docs/PORT_WEB_V4.md`](../docs/PORT_WEB_V4.md)). Phase 0 (la
-> frontière et l'échafaudage), phase 1 (le ciel et la boucle, sur
-> l'éther réel) et phase 2 (les médias et les portes) sont posées ; la
-> bascule n'arrive qu'en phase 5 — l'app
-> Flutter (`web/`, `lib/`) reste en prod jusqu'alors. La maquette
-> [`poc/sky3d/`](../poc/sky3d/) reste la preuve de la loi ; ce dossier
-> en est le port TypeScript, ligne pour ligne.
+> ([`docs/PORT_WEB_V4.md`](../docs/PORT_WEB_V4.md)). Les phases 0 à 4
+> du plan sont posées — le ciel, la boucle, les médias, la culture sur
+> l'éther, la porte de parité ; la bascule (phase 5) n'arrive que sur le
+> mot d'Hugo, et l'app Flutter (`web/`, `lib/`) reste en prod jusqu'alors.
+> La maquette [`poc/sky3d/`](../poc/sky3d/) reste la preuve de la loi ;
+> ce dossier en est le port TypeScript, ligne pour ligne.
 
 ## Ce qui est posé
 
@@ -17,68 +16,91 @@
 - **Un seul langage, un bundle tenu** (décision D2 : même dépôt,
   dossier `client/`). Budget : moins de 350 Ko gz au chargement
   (`budget.json`, `scripts/check-budget.mjs`), posé en CI comme dernier
-  pas. three.js est un morceau à part, mesuré comme tel.
+  pas. three.js et le client Supabase sont des morceaux à part, mesurés
+  comme tels ; le traceur de code QR ne se charge qu'à la forge de la
+  Braise.
 - **Le ciel V4** (`sky/`) : les lois (`laws.ts`, prouvées contre la sonde
-  Dart — 336 valeurs dans `dart-parity.fixture.ts`), les mondes, le
+  Dart — les valeurs dans `dart-parity.fixture.ts`), les mondes, le
   gouffre, la nébuleuse, le bloom, le voyage (`rig.ts`), les gestes
-  (`input.ts`). Hash stable (FNV-1a) : une étoile a la même orbite sur
-  tout appareil.
+  (`input.ts`), la plaque céleste. Hash stable (FNV-1a) : une étoile a la
+  même orbite sur tout appareil.
 - **L'éther derrière un seul contrat** (`ether/repository.ts`) :
-  l'éther de production (`supabase.ts` — session anonyme,
-  `fetch_map_sector`, `consume-media`, `launch_echo`, `rebound_echo`,
-  `leave_trace`, `report_echo`, `fetch_receptions`, `burn_reception`) et
-  l'éther de démo (`demo-service.ts`, `demo.ts` — même sémantique que le
-  backend : latence, lecture atomique, élagage, trace à un tir, signaux
-  simulés). La page ouvre l'un ou l'autre (`service.ts`) selon sa
-  configuration ; le HUD dit **LIAISON** sur le premier, **DÉMO** sur le
-  second.
+  l'éther de production (`supabase.ts` — session anonyme ouverte une
+  seule fois à la fois, `fetch_map_sector`, `consume-media`,
+  `launch_echo`, `rebound_echo`, `leave_trace`, `report_echo`,
+  `fetch_receptions`, `burn_reception`, `forge_passage`,
+  `claim_passage`) et l'éther de démo (`demo-service.ts`, `demo.ts` —
+  même sémantique que le backend : latence, lecture atomique, élagage,
+  trace à un tir, signaux simulés, invités fantômes). La page ouvre l'un
+  ou l'autre (`service.ts`) selon sa configuration ; le HUD dit
+  **LIAISON** sur le premier, **DÉMO** sur le second.
 - **La synchro du ciel** (`ether/sync.ts`) : marge 0,95, budget 180, TTL
-  5 min, ciel retenu pendant le geste, battement de quietude de 350 ms.
-  Une particularité assumée (dérive 3 du plan) : ses propres étoiles
-  scellées ne quittent jamais le ciel.
-- **La boucle entière** (`app/`, `culture/`, `audio/`, `guards/`,
-  `stats/`) : Seuil, Aube et pacte, HUD et ses deux lignes, portes et
-  pli, nœud d'origine et Impact, plaque céleste, CARTE, Miroir, tenue,
-  lecture par l'éther, destin, trace, signal, réception, anneaux du
-  cadavre exquis, Symphonie, gardes (anonymat, soin), registre du
-  voyageur.
+  5 min, ciel retenu pendant le geste. Une particularité assumée (dérive
+  3 du plan) : ses propres étoiles scellées ne quittent jamais le ciel.
+- **La boucle entière** (`app/`, `audio/`, `guards/`, `stats/`,
+  `voice/`) : Seuil, Aube et pacte, HUD et ses deux lignes, portes et
+  pli, nœud d'origine et Impact, plaque céleste, CARTE DU CIEL (le
+  toucher voyage, le tap sur un corps aussi), Miroir, tenue, lecture par
+  l'éther, destin, trace, signal, réception, Symphonie, gardes
+  (anonymat, soin, signalement), registre du voyageur, la voix
+  (français canonique, anglais du premier parcours).
+- **La culture sur l'éther** (`culture/`) : les constellations — semis
+  dans le vide ou **en salon**, la porte intacte, la ligne à l'aveugle,
+  la chanson et son pad, la lecture refermée, le reliquaire ; **les
+  salons** — l'ancre ember sur le ciel, visible de son holder seul, le
+  seuil de l'invité sur `#/c/<clé>` et ses sept états, le lien montré une
+  fois (`salon-share.ts`, une barrière que seul « J'AI PARTAGÉ » ferme) ;
+  les vestiges et leur bibliothèque ; la synchro des anneaux et sa loi
+  S10 (seule une réponse entière de l'éther dit qu'un anneau est mort,
+  et un anneau tenu derrière une porte est caché, jamais mort).
+- **LA BRAISE** (`braise/`) : la forge et son lien `#/pass/<clé>`, le
+  bulletin scellé (jusqu'à huit ancêtres, HKDF — épinglé au vecteur
+  RFC 5869), le code QR dessiné paresseusement, la réclamation en six
+  états, l'extinction derrière la barrière rose, la fusion S12 du
+  registre. **Une seule route vers l'extinction**, comme dans le Dart
+  (`impact_screen.dart`) : la forge, refusée par l'éther pour un corps
+  qui a déjà transmis. Les portes de salon que le bulletin porte sont
+  les mêmes que celles du ciel — un seul magasin (`state/salon-anchors.ts`).
+- **L'Observatoire** (`observatory/`) : le seuil du gardien (courriel et
+  mot de passe, second client, session en mémoire seulement), le registre
+  et ses mesures, le spectre 7 / 30 / 90 jours, **VOIR DANS LE CIEL**,
+  **RETRANCHER** et sa confirmation, l'archive CSV de quinze colonnes,
+  le semeur d'éclats ; un Observatoire de démo cohérent avec ses étagères.
+- **La Symphonie sur le réseau** (`audio/waves-ether.ts`,
+  `audio/symphony.ts`) : une onde tenue, une phrase, une onde rejointe —
+  `emit_frequency` et `fetch_nearby_frequencies`, interrogés toutes les
+  demi-secondes ; la chorale de fantômes n'existe qu'en démo.
+- **La coquille du shell** (`app/shell.ts`, `app/portrait.ts`) : l'écran
+  de marque et la barre d'installation du Flutter, portés sans une ligne
+  inline (la CSP l'interdit) — mêmes mots, mêmes délais ; « L'ÉTHER S'EST
+  RAFRAÎCHI. » recharge en gardant la route ; sous 480 px de haut en
+  paysage, le voile « KENOS SE VIT DEBOUT. » et un ciel qui ne dessine
+  rien.
 - **Les média et les portes** (`ether/media.ts`, `ether/seal.ts`,
   `ether/excerpt.ts`) : l'image est redimensionnée et recompressée en
   JPEG (0,78, 1600 px), le son enregistré par le `MediaRecorder` du
   navigateur et reconnu par ses magic bytes (webm, sinon mp4) ; un
-  fragment est scellé sous la clé de l'écho (AES-256-GCM) et déposé
-  dans l'éther **en octets scellés**, comme le fait le Dart — jamais en
-  texte. Le plafond (1 Mio, 512 Kio) pèse l'objet tel qu'il est stocké :
-  un fragment trop lourd est refusé avant le lancement, pas dissous
-  après la lecture. La porte culturelle est la référence d'une chanson
-  ou d'une vidéo, scellée puis en base64. À la lecture d'une chanson,
-  « ÉCOUTER UN FRAGMENT » demande à l'Edge `door-preview` la voix
-  empruntée (un aperçu de trente secondes) — jamais sans demande, tu à
-  la combustion, et nulle quand l'éther n'en a pas : seule une adresse
-  `https://` est une voix.
-- **Les clés locales dans le format Flutter** (`state/keystore.ts`) :
-  le client lit et écrit le `flutter_secure_storage` web nativement — un
-  voyageur qui traverse garde tout (décision D5). La session anonyme
-  reste sous la même clé que la bibliothèque Supabase.
-- **La voix** (`voice/voice.ts`, `kenos_voice.dart`) : français
-  canonique ; l'anglais habille le premier parcours seul — le Seuil, le
-  pacte, le Miroir, la révélation, le soin du lecteur — et seulement sur
-  une plateforme qui le parle. Chaque factory qui parle prend un `speak`
-  optionnel (`createSpeaker(readPlatformLanguages())` dans `main.ts`),
-  français par défaut ; le contenu de l'utilisateur n'est jamais traduit.
-- **L'horloge du ciel est le mur** (`sky/clock.ts`) : comme le ticker
-  d'orbite du Dart lit `DateTime.now()` à chaque tick, le ciel est où il
-  est, qui que soit qui regarde — une page revenue d'un arrière-plan ne
-  rajeunit pas les échos. La réduction du mouvement calme les effets,
-  jamais l'horloge.
-- **La CSP stricte** (`vercel.json`) : `self` et l'origine Supabase,
-  rien d'autre ; `script-src` sans `unsafe-inline` ; `object-src 'none'`
-  ; `frame-ancestors 'none'` ; `Referrer-Policy: no-referrer`. Deux
-  lignes attendent le mot d'Hugo : `media-src https://p.scdn.co` (sans
-  elle l'aperçu Spotify dit « LA VOIX S'EST DISSOUTE. » au lieu de
-  sonner) et `connect-src https://ipwho.is https://get.geojs.io` (le
-  rivage, dérive 15 — porté dans `app/origin.ts`, en échec ouverte, mais
-  silencieux tant que la CSP est stricte).
+  fragment est scellé sous la clé de l'écho (AES-256-GCM) et déposé dans
+  l'éther **en octets scellés**, comme le fait le Dart — jamais en
+  texte. Le plafond (1 Mio, 512 Kio) pèse l'objet tel qu'il est stocké.
+  La porte culturelle est la référence d'une chanson ou d'une vidéo,
+  scellée puis en base64. À la lecture d'une chanson, « ÉCOUTER UN
+  FRAGMENT » demande à l'Edge `door-preview` la voix empruntée — jamais
+  sans demande, tuée à la combustion.
+- **Les clés locales dans le format Flutter** (`state/keystore.ts`,
+  `stats/keys.ts`) : le client lit et écrit le `flutter_secure_storage`
+  web nativement — un voyageur qui traverse garde tout (décision D5). La
+  session anonyme reste sous la même clé que la bibliothèque Supabase.
+  Les clés d'un corps sont nommées une fois (`BODY_KEYS`) et s'effacent
+  ensemble — la mémoire d'artefacts et les signaux comptés avec (dérive
+  6).
+- **La CSP** (`vercel.json`) : `script-src 'self'` sans `unsafe-inline`,
+  `object-src 'none'`, `frame-ancestors 'none'`,
+  `Referrer-Policy: no-referrer`. Elle admet l'hôte des aperçus musicaux
+  (`p.scdn.co`) et les deux rives du rivage (`ipwho.is`, `get.geojs.io`)
+  — deux décisions du plan (dérive 15). En production, la porte de
+  déploiement remplace le joker `*.supabase.co` par l'hôte exact de
+  l'éther.
 - **Le DOM est une surface nouvelle** : tout contenu utilisateur passe
   par `textContent`, jamais `innerHTML` — le lint `no-unsanitized`
   l'interdit (`eslint.config.js`). La porte culturelle est toujours
@@ -97,11 +119,17 @@ pnpm check        # lint · typecheck · test · build · budget — la CI, en l
 pnpm preview      # sert dist/ — la page construite, comme en prod
 ```
 
+Depuis la racine du dépôt : `make client-install`, `make client-dev`,
+`make client-check`.
+
 **L'éther de production** : deux variables d'environnement, dans un
 `.env.local` jamais commité (ou dans l'environnement de Vercel) —
 `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY`. Une clé
 publiable est publique par conception ; rien d'autre n'atteint le
-client. Sans les deux, la page tourne sur l'éther de démo.
+client. Sans les deux, la page tourne sur l'éther de démo — c'est
+pourquoi la porte de production (`scripts/deploy_v4.sh`) vérifie que le
+bundle construit porte l'hôte de l'éther avant de poser quoi que ce
+soit.
 
 **Le harnais** : `window.__sky3d` (lecture seule et quelques gestes)
 n'existe que sous le serveur de développement ou avec `?debug=1`. Sur
@@ -114,18 +142,21 @@ ouvert.
 
 ```
 client/
-  index.html            la page : le canvas, les feuilles, le HUD
+  index.html            la page : le canvas, les feuilles, le HUD, la coquille
   src/
-    main.ts             l'amorçage : un cycle, l'éther, la synchro
+    main.ts             l'amorçage : un cycle, l'éther, les synchros, les routes, les feuilles
     law/                le tampon de loi du ciel
-    sky/                le ciel : lois, mondes, gouffre, nébuleuse, rendu, voyage, gestes
-    ether/              l'éther : contrat, production, démo, scellement, synchro, auteur
-    app/                la main : HUD, rituel de lecture, souffle, curseur, clavier, haptique
-    culture/            les anneaux du cadavre exquis et leurs feuilles
-    audio/              le drone, les cloches, les instruments, la Symphonie
+    sky/                le ciel : lois, mondes, gouffre, nébuleuse, rendu, voyage, gestes, plaque
+    ether/              l'éther : contrat, production, démo, scellement, synchro, auteur, média
+    app/                la main : HUD, rituel de lecture, souffle, curseur, clavier, haptique,
+                        routeur #/…, partage, rivage, CARTE, coquille, voile portrait
+    culture/            les constellations, les salons, les vestiges et leurs feuilles
+    braise/             LA BRAISE : lien, bulletin, scellement, portes, réclamation, forge, mots
+    observatory/        l'Observatoire : seuil, registre, spectre, CSV, semeur
+    audio/              le drone, les cloches, les instruments, la Symphonie et son réseau
     guards/             anonymat, soin, signalement, le dialogue
-    stats/              le registre du voyageur
-    state/              le magasin de clés au format Flutter
+    stats/              le registre du voyageur et la liste de ses clés
+    state/              le magasin de clés au format Flutter, les scellés, la mémoire d'artefacts, les ancres
     voice/              la voix (français canonique, anglais du premier parcours)
   public/               manifest PWA, icônes, vignette de partage
   scripts/check-budget.mjs
@@ -133,27 +164,28 @@ client/
   vite.config.ts        base relative, morceaux, cible ES2022
   vitest.config.ts      les tests de la loi, dans node
   eslint.config.js      typescript-eslint + no-unsanitized
-  vercel.json           la prévisualisation et sa CSP
+  vercel.json           la prévisualisation, ses en-têtes et sa CSP
 ```
 
-## Pas encore
+## Ce qui reste
 
-Phases 3 à 5 du plan : les constellations sur l'éther réel (la
-production montre ses vestiges mais aucun anneau — les cinq de la démo
-ne sont pas présentés comme des poèmes d'étrangers), les salons, la
-Braise, l'Observatoire, la porte de parité, la bascule. De la phase 2
-même, restent ouverts : les deux lignes de CSP (l'aperçu Spotify et le
-rivage, ci-dessus), le fragment lancé du Flutter et lu par le V4 (même
-route `consume-media` que le texte — à jouer en phase 4), et l'éther de
-production (joué sur une stack locale seulement). De la phase 1 :
-`returnTo` (la relecture du Seuil à chaque navigation — elle attend le
-routeur `/#/…` de la phase 3), et les écarts de casse entre le français
-du client et celui du Dart.
+- **La bascule** (phase 5) : `KENOS_BASCULE=1 make deploy-web` — le mot
+  d'Hugo, les migrations de l'éther posées d'abord. La porte les
+  vérifie, fume un aperçu, promeut cet aperçu, puis lit l'adresse de
+  production ; `make deploy-rollback` revient au déploiement précédent ;
+  le Flutter reste déployable à l'identique (`make deploy-web-legacy`).
+- **S18** (la durée de vie du registre du serveur) : Roadmap+, sur un mot.
+- **Son et haptique sur un vrai téléphone** : non vérifiés en session
+  sans appareil relié — à entendre sur un S25.
+- **La garde des traces** (V3.88) n'a jamais été posée en production :
+  hors du portage, signalée.
 
 La parité croisée avec le Flutter est prouvée sur une stack locale
 (30/12) : un écho lancé du V4 se lit dans le build web du produit, et
-l'inverse ; en phase 2, un écho image et deux échos son nés dans le V4
-y sont lus — voir `docs/PORT_WEB_V4.md` §7.
+l'inverse ; un écho image et deux échos son nés dans le V4 y sont lus ;
+une onde du Flutter est entendue par le V4, une image du Flutter y est
+lue ; un profil qui a servi le Flutter est lu entier par le V4 sur la
+même origine — voir `docs/PORT_WEB_V4.md` §7.
 
 ## Règles du dossier
 
