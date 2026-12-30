@@ -293,7 +293,7 @@
         <span id="mirror-count" class="mirror-count">0 / 280</span>
       </div>
       <div class="mirror-side">
-        <p class="mono-hint attach-line" id="attach-line">Une seule chose peut voyager avec elle, scellée sous la même clé :</p>
+        <p class="attach-line" id="attach-line">Une seule chose peut voyager avec elle, scellée sous la même clé :</p>
         <div class="attach-chips">
           <button type="button" id="attach-image" class="chip">＋ Image</button>
           <button type="button" id="attach-sound" class="chip">＋ Son</button>
@@ -472,6 +472,18 @@
   </section>
   <!-- ── End of the salons ── -->
 
+  <!-- ── The Impact's glyphs ── impact_screen.dart, _StatCard: each counter
+       wears a Material icon — auto_awesome, mark_email_unread, edit,
+       visibility — in its card's colour. They live here as inline symbols:
+       markup, no script, no dependency; the ledger poses them by reference
+       (src/app/hud.ts). ── -->
+  <svg xmlns="http://www.w3.org/2000/svg" hidden aria-hidden="true" focusable="false">
+    <symbol id="impact-icon-sparks" viewBox="0 0 24 24"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"></path></symbol>
+    <symbol id="impact-icon-mail" viewBox="0 0 24 24"><path d="M19 10c1.13 0 2.16-.39 3-1.03V18c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2h10.05c-.03.16-.05.33-.05.5 0 1.1.39 2.11 1.03 2.9L12 12.05 5 8.15V18h14v-8.15c-.32.1-.65.15-1 .15h1zM19 4c1.38 0 2.5 1.12 2.5 2.5S20.38 9 19 9s-2.5-1.12-2.5-2.5S17.62 4 19 4z"></path></symbol>
+    <symbol id="impact-icon-pen" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.9959.9959 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"></path></symbol>
+    <symbol id="impact-icon-eye" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"></path></symbol>
+  </svg>
+
   <!-- The impact: anonymous, local observations of what has resonated
        (impact_screen.dart). LA BRAISE's one discreet line sits at the
        ledger's bottom — the only door out of a body. -->
@@ -510,7 +522,7 @@
       <p class="guide-body">Le haut de l’écran chante clair, le bas chante grave.<br>La couleur suit la gauche ou la droite du vide.</p>
       <p class="guide-body is-teal">Les inconnus qui touchent le vide près de toi<br>y laissent des ondes — elles arrivent seules,<br>tu les entendras et les verras naître.</p>
       <p class="guide-body">Tiens la note, glisse une phrase, touche une onde pour la rejoindre&nbsp;: chaque geste traverse l’éther.</p>
-      <button type="button" id="symphony-guide-enter" class="door">Toucher pour commencer</button>
+      <button type="button" id="symphony-guide-enter" class="door">TOUCHE POUR COMMENCER</button>
     </div>
   </section>
 
@@ -567,8 +579,11 @@
     <div class="aube-inner guide-inner">
       <p class="aube-name is-indigo">LES CONSTELLATIONS</p>
       <p class="aube-line">Les anneaux pâles sont des poèmes à l’aveugle.</p>
-      <p class="guide-body">Touche-en un pour donner une ligne, à la suite de celle qui te précède — sans jamais voir le tout. Les tout vides sont des anneaux plantés : la première ligne est à toi. Les stations creuses disent ce qui reste — la dernière ligne referme le poème de lui-même, en artefact indigo lisible par tous.</p>
-      <button type="button" id="guide-enter" class="door">Toucher pour entrer</button>
+    <p class="guide-body">Touche-en un pour donner une ligne, à la suite de celle qui te précède — sans jamais voir le tout. Les tout vides sont des anneaux plantés : la première ligne est à toi. Les stations creuses disent ce qui reste — la dernière ligne referme le poème de lui-même, en artefact indigo lisible par tous.</p>
+    <!-- The call that teaches the gesture (map_screen.dart, _CorpseGuide):
+         the serif italic in teal, two lines of its own. French for everyone. -->
+    <p class="guide-call">Pour en semer une&nbsp;: SEMER UNE CONSTELLATION,<br>au pied du miroir.</p>
+    <button type="button" id="guide-enter" class="door">TOUCHE POUR ENTRER</button>
     </div>
   </section>
 

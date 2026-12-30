@@ -24,12 +24,15 @@ const SCRAMBLE_GLYPHS = '▪▫◦∙·:⋅—/\\|<>0123456789ABCDEFΔΣΩ';
 const SCRAMBLE_FRAME_MS = 40;
 // origin_node.dart: nine motes at most, the warmth of the ember.
 const MAX_MOTES = 9;
-// impact_screen.dart: the four counters, in order, each in its colour.
+// impact_screen.dart: the four counters, in order, each in its colour —
+// and its glyph, the Material icon the Dart draws beside the number. The
+// glyphs live in index.html as inline symbols; the ledger poses them by
+// reference (renderImpact).
 const IMPACT_CARDS = Object.freeze([
-  { field: 'totalEchosSent', label: 'Échos créés', color: '#14b8a6' },
-  { field: 'totalReceptionsReceived', label: 'Réceptions reçues', color: '#6366f1' },
-  { field: 'totalTracesLeft', label: 'Traces laissées', color: '#22d3ee' },
-  { field: 'readCount', label: 'Échos lus', color: '#8b5cf6' },
+  { field: 'totalEchosSent', label: 'Échos créés', color: '#14b8a6', icon: 'sparks' },
+  { field: 'totalReceptionsReceived', label: 'Réceptions reçues', color: '#6366f1', icon: 'mail' },
+  { field: 'totalTracesLeft', label: 'Traces laissées', color: '#22d3ee', icon: 'pen' },
+  { field: 'readCount', label: 'Échos lus', color: '#8b5cf6', icon: 'eye' },
 ] as const);
 
 const clamp01 = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, value));
@@ -1022,7 +1025,20 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
           value.className = 'impact-value';
           value.style.color = card.color;
           value.textContent = String(stats[card.field]);
-          item.append(label, value);
+          // ── The card's glyph ── impact_screen.dart, _StatCard: the icon
+          // at 28, in the card's colour at 0.72. The inline symbol of
+          // index.html, posed by reference — built node by node, never a
+          // string of markup.
+          const glyph = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          glyph.setAttribute('class', 'impact-icon');
+          glyph.setAttribute('viewBox', '0 0 24 24');
+          glyph.setAttribute('aria-hidden', 'true');
+          const reference = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+          reference.setAttribute('href', `#impact-icon-${card.icon}`);
+          glyph.append(reference);
+          glyph.style.color = rgba(card.color, 0.72);
+          // ── End of the card's glyph ──
+          item.append(label, value, glyph);
           return item;
         }),
       );
