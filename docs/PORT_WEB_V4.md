@@ -752,7 +752,10 @@ cette phase attend le oui d'Hugo** (déploiement ; suppression à part).
 > les trois avis (« code injection » au `no-html-sinks.test.ts:20`, deux
 > « cross-file taint » dans `main.ts`), la couverture incomplète ;
 > `scanner_enobufs` sans conclusion aux deux derniers — l'audit profond
-> reste à faire.
+> reste à faire. pgTAP sur éther vierge (`supabase db reset`), à 22 h 55
+> le 30/12 : seize fichiers, 389 assertions, aucune en échec — et un test
+> de la faucheuse qui ne tenait qu'avant vingt heures (« vingt heures
+> plus tôt » n'est pas toujours hier), ancré au jour (`6d1ff84`).
 
 > **La bascule, en commandes — chaque geste attend le oui d'Hugo.**
 > 1. Les fusions, dans l'ordre : portfolio-os #4, puis kenos #38, #39,
