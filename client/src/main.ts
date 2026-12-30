@@ -138,7 +138,8 @@ export interface Sky3dHandle {
   readonly mapVisible: boolean;
   readonly entered: boolean;
   readonly drawCalls: number;
-  // The sky's clock — a fifth of the real stride under « reduce animations ».
+  // The sky's clock — the wall's own stride, under « reduce animations »
+  // as ever (clock.ts).
   readonly skyNow: number;
 }
 
@@ -198,9 +199,9 @@ async function boot(): Promise<void> {
   const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 40);
   const rig = new TravelRig();
   const tilt = createTilt();
-  // The sky keeps its own clock, started at load: the real time's stride,
-  // a fifth of it under « reduce animations » — never a freeze, never a
-  // jump when the flag turns.
+  // The sky keeps its own clock, started at load and read off the wall
+  // ever after: the real time's stride, under « reduce animations » too —
+  // never a freeze, never a jump when the flag turns (clock.ts).
   const epochMs = Date.now();
 
   // Which ether, and its sky. The author is told of a demo signal the
