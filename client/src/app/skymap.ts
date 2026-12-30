@@ -51,12 +51,50 @@ export interface SkyMap {
   onTap(event: MouseEvent): void;
 }
 
+// sky_map_sheet.dart: named bodies carry generous hit zones (0.07 sky
+// units) — fat fingers at dusk. Anchors and the beacon first (they own
+// the lanes), then the wanderers.
+export const BODY_HIT_RADIUS = 0.07;
+
+export interface MapBody {
+  /** The body's living place — where the eye lands. */
+  readonly at: Vec2;
+  readonly name: string;
+}
+
+/** The named body under a point of the sky, if any. Pure. */
+export function bodyUnder(point: Vec2, nowMs: number): MapBody | null {
+  for (const [index, body] of BODIES.entries()) {
+    const at = planetPosition(index, nowMs);
+    if (Math.hypot(point.x - at.x, point.y - at.y) < BODY_HIT_RADIUS) return { at, name: body.name };
+  }
+  for (const [index, name] of WANDERERS.entries()) {
+    const at = wandererPosition(index, nowMs);
+    if (Math.hypot(point.x - at.x, point.y - at.y) < BODY_HIT_RADIUS) return { at, name };
+  }
+  return null;
+}
+
+/** Where a tap on the map travels: the named body under the finger, at
+ *  its exact place — else the point itself. Pure. */
+export function mapTarget(point: Vec2, nowMs: number): Vec2 {
+  return bodyUnder(point, nowMs)?.at ?? point;
+}
+
 export function createSkyMap({ canvas, sky, rig, wantsReducedMotion }: SkyMapInput): SkyMap {
   const context = canvas.getContext('2d') as CanvasRenderingContext2D;
   const size = canvas.width;
+  let hovered: string | null = null;
+  let hoverAt: Vec2 | null = null;
 
   const toMap = (value: number): number => ((value - VIEW_MIN) / (VIEW_MAX - VIEW_MIN)) * size;
   const toSky = (value: number): number => VIEW_MIN + (value / size) * (VIEW_MAX - VIEW_MIN);
+  const pointOf = (event: MouseEvent): Vec2 => {
+    const rect = canvas.getBoundingClientRect();
+    const px = ((event.clientX - rect.left) / rect.width) * size;
+    const py = ((event.clientY - rect.top) / rect.height) * size;
+    return { x: toSky(px), y: toSky(py) };
+  };
 
   function circle(x: number, y: number, radius: number, stroke: string | null, fill: string | null = null, lineWidth = 1): void {
     context.beginPath();
@@ -107,7 +145,9 @@ export function createSkyMap({ canvas, sky, rig, wantsReducedMotion }: SkyMapInp
       if (echo.isMine) {
         const signalled = sky.signalled.has(echo.id);
         circle(p.x, p.y, 3.2, signalled ? INK.ember : INK.teal, null, 1.4);
-        return;
+        // The next star: a traveller's own star ends nothing (seen live,
+        // 30/12: with one sealed star the map drew no heaven after it).
+        continue;
       }
       if (echo.momentum > 0) {
         const q = echoPosition(echo, nowMs - 1500);
@@ -148,6 +188,15 @@ export function createSkyMap({ canvas, sky, rig, wantsReducedMotion }: SkyMapInp
     });
     circle(0.5, 0.5, 0.1 * unit, INK.roseText, '#000000', 1.2);
 
+    // On a desktop the pointer names the body under it: the tap zones are
+    // generous, and invisible. (The map's bitmap is twice its CSS room:
+    // the type is sized in bitmap pixels.)
+    if (hovered !== null && hoverAt !== null) {
+      context.font = '17px "Space Mono", monospace';
+      context.fillStyle = withAlpha(INK.light, 0.9);
+      context.fillText(hovered, toMap(hoverAt.x) + 15, toMap(hoverAt.y) + 6);
+    }
+
     // The eye and its reach — the map's own "you are here".
     const ex = toMap(rig.x);
     const ey = toMap(rig.y);
@@ -163,13 +212,25 @@ export function createSkyMap({ canvas, sky, rig, wantsReducedMotion }: SkyMapInp
   }
 
   function onTap(event: MouseEvent): void {
-    const rect = canvas.getBoundingClientRect();
-    const px = ((event.clientX - rect.left) / rect.width) * size;
-    const py = ((event.clientY - rect.top) / rect.height) * size;
-    rig.travelTo(toSky(px), toSky(py), !wantsReducedMotion());
+    // A tap beside a named body still travels to the body (sky_map_sheet.dart, _hit).
+    const target = mapTarget(pointOf(event), Date.now());
+    rig.travelTo(target.x, target.y, !wantsReducedMotion());
   }
 
   canvas.addEventListener('click', onTap);
+  // Only a real pointer hovers: a finger never names what it is about to hit.
+  canvas.addEventListener('pointermove', (event: PointerEvent) => {
+    if (event.pointerType === 'touch') return;
+    const body = bodyUnder(pointOf(event), Date.now());
+    hovered = body?.name ?? null;
+    hoverAt = body?.at ?? null;
+    canvas.style.cursor = body === null ? '' : 'pointer';
+  });
+  canvas.addEventListener('pointerleave', () => {
+    hovered = null;
+    hoverAt = null;
+    canvas.style.cursor = '';
+  });
 
   return { draw, onTap };
 }
