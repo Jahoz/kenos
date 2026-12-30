@@ -470,15 +470,17 @@ function buildReceptionField(): THREE.Mesh<THREE.CircleGeometry, THREE.ShaderMat
       }`,
     transparent: true,
     depthWrite: false,
-    // A guide, not a thing: the eye's reach is drawn whole, over the
-    // hole itself — never half-swallowed by its shadow.
+    // A guide, not a thing: drawn before the solid sky, so the gouffre's
+    // shadow swallows it whole (system_painter.dart paints the heart
+    // opaque over everything in the plane) — never a teal ring across
+    // the black disc the eye rests on at the arrival.
     depthTest: false,
     blending: THREE.AdditiveBlending,
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.y = 0.003;
-  mesh.renderOrder = 4;
+  mesh.renderOrder = 0.5;
   mesh.frustumCulled = false;
   return mesh;
 }

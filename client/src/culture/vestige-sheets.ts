@@ -353,6 +353,7 @@ export function createVestigeSheets({ vestiges, memory, rig, pulse, onChange, on
 
   function openLibrary(): void {
     if (libraryOpen) return;
+    libraryOpenedAtMs = performance.now();
     eye = { x: rig.x, y: rig.y };
     shards = vestiges.drifting();
     selected = null;
@@ -378,8 +379,22 @@ export function createVestigeSheets({ vestiges, memory, rig, pulse, onChange, on
   }
 
   // The barrier (barrierDismissible): the void closes at a touch outside
-  // the field and the plaque. The field itself absorbs its misses.
+  // the field and the plaque. The field itself absorbs its misses. The
+  // barrier hears a tap only from a pointer that went DOWN on it: the
+  // long press on CARTE opens the library under the finger, and the
+  // click of its release is not a tap (seen with a finger, 30/12: the
+  // library closed as the hand lifted).
+  let pressAtMs = -Infinity;
+  let libraryOpenedAtMs = -Infinity;
+  window.addEventListener(
+    'pointerdown',
+    (event) => {
+      pressAtMs = event.timeStamp;
+    },
+    { capture: true, passive: true },
+  );
   library.addEventListener('click', (event) => {
+    if (pressAtMs < libraryOpenedAtMs) return;
     if (event.target instanceof Node && !field.contains(event.target) && !plaque.contains(event.target) && event.target !== plaque) closeLibrary();
   });
   closeButton.addEventListener('click', closeLibrary);

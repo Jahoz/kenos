@@ -3059,16 +3059,24 @@ body.is-library #hint {
   display: none;
 }
 
+/* The head as the Dart's column (vestige_library_sheet.dart): the name
+   and its rule centred — FERMER, the page's own door, stands at the
+   right without pulling them. */
 .library-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
   padding: 0 16px;
 }
 
 .library-words {
+  grid-column: 2;
   text-align: center;
+}
+
+#vestige-library-close {
+  grid-column: 3;
+  justify-self: end;
 }
 
 .library-name {
@@ -3079,7 +3087,7 @@ body.is-library #hint {
 
 .library-rule {
   margin-top: 6px;
-  font-size: 8px;
+  font-size: 7.5px;
   letter-spacing: 2px;
   color: rgba(244, 244, 246, 0.32);
 }
