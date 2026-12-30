@@ -5,7 +5,7 @@
 help: ## List available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
 
-dev: ## LEGACY (the Flutter app, until the bascule + 7 days): run it in demo mode, without credentials
+dev: ## FLUTTER (the web: production until the bascule; the native door — Android, iOS — kept afterwards): run it in demo mode, without credentials
 	flutter run
 
 dev-cloud: ## LEGACY (Flutter): run it on the real ether (.env.cloud required)

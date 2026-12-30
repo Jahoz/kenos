@@ -51,7 +51,7 @@ make client-install      # pnpm install --frozen-lockfile
 make client-dev          # l'éther de démo, sans configuration
 ```
 
-L'app Flutter (legacy, en prod jusqu'à la bascule) :
+L'app Flutter (en prod sur le web jusqu'à la bascule, puis la porte native — Android, iOS) :
 
 ```bash
 cd ~/Developer/projects/kenos

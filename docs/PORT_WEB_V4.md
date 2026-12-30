@@ -611,10 +611,15 @@ défauts bloquants ou plus → retour à la phase qui les porte.
 
 **Phase 5 — La bascule.** `make deploy-web` construit le V4 et pose
 sur Vercel ; le Flutter reste déployable à l'identique pendant sept
-jours (les deux clients lisent le même backend) ; à sept jours sans
-régression : l'arbre Flutter part en `archive/flutter-client-v3.94`
-et quitte `main`. **Chaque geste de cette phase attend le oui d'Hugo**
-(déploiement, puis suppression).
+jours (les deux clients lisent le même backend). À sept jours sans
+régression : l'arbre Flutter **reste** — décision d'Hugo du 30/12 (« on
+garde la possibilité de faire une app Android rapidement derrière ») :
+il est la porte native (Android, iOS) du produit, buildable et suivi par
+sa CI (`flutter analyze`, ses tests, `flutter build apk` / `web`) ; sa
+suppression est un mot à part, le jour où la porte native est fermée.
+Ce qui n'y sera pas : tout ce que le V4 ajoute après la bascule — une
+app native ne naîtrait qu'en le portant deux fois. **Chaque geste de
+cette phase attend le oui d'Hugo** (déploiement ; suppression à part).
 
 > **Phase 4, le 30/12 (en cours).** La parité fine (P1–P15) est
 > fusionnée (`89677c6`) : la fin de la lecture telle que le Dart la dit
@@ -674,8 +679,18 @@ et quitte `main`. **Chaque geste de cette phase attend le oui d'Hugo**
 >    prévisualisation avant de promouvoir.
 > 4. En cas de retour : `make deploy-rollback` (le Flutter, déployé à
 >    l'identique).
-> 5. À J+7, sur un oui : l'arbre Flutter part en
->    `archive/flutter-client-v3.94` et quitte `main`.
+> 5. À J+7 : le bilan des sept jours. **L'arbre Flutter ne part pas**
+>    (mot d'Hugo du 30/12 : garder la porte d'une app Android) — il reste
+>    buildable et suivi par `ci.yml` ; le web, lui, ne se déploie plus
+>    que par le V4. Sa suppression est un mot à part.
+>
+> **Les portes d'une app Android, par rapidité** : (1) la PWA — le V4
+> est installable tel quel (manifest, plein écran, portrait, icônes ;
+> Chrome n'exige plus de service worker pour l'installation) ; (2) une
+> TWA sur le Play Store — la même PWA emballée, quelques heures, par
+> Digital Asset Links ; (3) l'APK Flutter natif (`flutter build apk`) —
+> il sait ce que le Flutter sait, rien de ce que le V4 ajoute après la
+> bascule.
 
 ## 8. Ce qui attend un mot d'Hugo
 

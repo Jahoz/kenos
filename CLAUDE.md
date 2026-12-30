@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-**KENOS** — client web V4 (TypeScript + three.js, `client/`, plan `docs/PORT_WEB_V4.md`) qui remplace l'app Flutter iOS/Android (`lib/`, en prod jusqu'à la bascule) — du grec *kénose* : se vider de soi-même.
+**KENOS** — client web V4 (TypeScript + three.js, `client/`, plan `docs/PORT_WEB_V4.md`) qui remplace l'app Flutter iOS/Android (`lib/` : en prod sur le web jusqu'à la bascule, puis la porte native — Android, iOS — gardée buildable) — du grec *kénose* : se vider de soi-même.
 L'anti-réseau social : un sanctuaire numérique de décharge cognitive où l'on
 lance des pensées intimes anonymes dans un « éther » cosmique. **Un écho ne
 peut être lu qu'une seule fois, par une seule personne** — puis il s'autodétruit
@@ -39,7 +39,7 @@ corrigé ; ne jamais le réécrire.
 
 ## Stack
 
-Deux clients lisent le même éther pendant la bascule. Le client web V4 (`client/`) : TypeScript 6 strict + Vite 8 + three.js 0.188, `@supabase/supabase-js`, WebCrypto, aucun framework d'UI. L'app Flutter (`lib/`), en prod jusqu'à la bascule :
+Deux clients lisent le même éther pendant la bascule. Le client web V4 (`client/`) : TypeScript 6 strict + Vite 8 + three.js 0.188, `@supabase/supabase-js`, WebCrypto, aucun framework d'UI. L'app Flutter (`lib/`), en prod sur le web jusqu'à la bascule puis porte native (Android, iOS) :
 
 | Couche | Tech |
 |--------|------|
