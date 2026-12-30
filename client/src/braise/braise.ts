@@ -14,7 +14,7 @@
 import type { EtherRepository } from '../ether/repository';
 import type { BraiseDoors } from './anchor';
 import type { BraiseBallot } from './ballot';
-import { createClaim, type BraiseMemory, type Claim } from './claim';
+import { createClaim, type BraiseMemory, type Claim, type ClaimPhase } from './claim';
 import { forgeTheEmber, playTheForge } from './forge';
 import { parsePassage } from './link';
 import { openBallot } from './pack';
@@ -46,6 +46,8 @@ export interface BraisePage {
 export interface Braise {
   /** The passage's landing (router.dart: /pass/:payload). */
   land(payload: string): Promise<void>;
+  /** The state the claim's stage is in — `threshold` while the Seuil's own door stands. */
+  readonly phase: ClaimPhase;
   /** The Impact's discreet line (impact_screen.dart, _forge). */
   forge(): Promise<void>;
   /** The Impact's own door to the extinction: the ember's barrier. */
@@ -90,6 +92,9 @@ export function createBraise(page: BraisePage, open: (packed: string, key: strin
 
   return {
     land,
+    get phase(): ClaimPhase {
+      return claim.phase;
+    },
     forge: () =>
       playTheForge({
         forge: () => forgeTheEmber({ ether: page.ether, memory: page.memory, doors: page.doors, origin: page.origin(), now: page.now }),

@@ -220,8 +220,25 @@ export class SupabaseEther implements EtherRepository {
     });
   }
 
-  /** Anonymous session: silent sign-in, one attempt; a kept one is reused. */
+  // The opening in flight, if any: one body is born at a time.
+  private opening: Promise<void> | null = null;
+
+  /**
+   * Anonymous session: silent sign-in, one attempt; a kept one is reused.
+   * One opening at a time — on a fresh device the page's first gaze and a
+   * passage's claim ask together (the passage lands before the gaze
+   * resolves): two sign-ins would birth two bodies, and the claim would
+   * carry the ember to the one the page then loses.
+   */
   async ensureSession(): Promise<void> {
+    if (this.opening !== null) return this.opening;
+    this.opening = this.openSession().finally(() => {
+      this.opening = null;
+    });
+    return this.opening;
+  }
+
+  private async openSession(): Promise<void> {
     try {
       const { data } = await this.client.auth.getSession();
       if (data.session !== null) return;

@@ -950,7 +950,15 @@ async function boot(): Promise<void> {
     // ENTRER must open back on the passage.
     if (!ledger.hasOnboarded()) returnTo = hashOf(route);
     if (ritual.phase !== 'idle') ritual.leave();
-    void braise.land(route.payload);
+    void braise.land(route.payload).then(() => {
+      // The ether remapped the inherited echoes and rings to this body:
+      // the gaze reads them again, so the sky hides its own — the author
+      // never re-reads, on this body as on the last one.
+      if (braise.phase === 'arrived' && live) {
+        void sync.refreshViewport(visibleRect());
+        void ringSync.refresh();
+      }
+    });
   });
   // The sky takes its stage back whenever the traveller lands on it.
   landings.set('space', () => braiseSheets.hideClaim());
