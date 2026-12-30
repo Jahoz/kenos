@@ -35,7 +35,9 @@ const SEUIL_FR: SeuilWords = Object.freeze({
     'Rien à gagner. Pas de likes, pas de commentaires. On donne pour se libérer.',
   ]),
   teach: 'POUR LIRE UN ÉCHO : MAINTIEN SON ÉTOILE TROIS SECONDES, À PORTÉE DE TON ŒIL.',
-  enter: 'Touche le vide pour entrer',
+  // onboarding_screen.dart: pick('ENTRER', 'ENTER'). The touch of the void
+  // is the Aube's own line (awakening_sas.dart), not the Seuil's door.
+  enter: 'ENTRER',
 });
 
 export function seuilWords(speak: Speaker = FRENCH_SPEAKER): SeuilWords {

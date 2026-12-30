@@ -20,11 +20,14 @@ describe('the first journey', () => {
     expect(seuil.enter).toBe('ENTER');
   });
 
-  it('the Seuil keeps the canonical French without a speaker', () => {
+  it('the Seuil keeps the canonical French without a speaker — the door says ENTRER, as the Dart writes it', () => {
     const seuil = seuilWords();
     expect(seuil.motto).toBe('se vider de soi-même');
     expect(seuil.rules[1]).toBe('Chaque écho ne peut être lu qu\'une seule fois, par une seule personne — jamais toi.');
-    expect(seuil.enter).toBe('Touche le vide pour entrer');
+    // onboarding_screen.dart: voice.pick('ENTRER', 'ENTER'). The touch of the
+    // void is the Aube's line, kept at the Aube (awakening_sas.dart).
+    expect(seuil.enter).toBe('ENTRER');
+    expect(seuil.enter).not.toBe('Touche le vide pour entrer');
     expect(seuilWords(FRENCH_SPEAKER).teach).toBe('POUR LIRE UN ÉCHO : MAINTIEN SON ÉTOILE TROIS SECONDES, À PORTÉE DE TON ŒIL.');
   });
 
