@@ -4364,3 +4364,44 @@ body.is-reduced #reveal.is-slinging {
   color: rgba(244, 244, 246, 0.55);
 }
 /* ── End of the wheel whisper ── */
+
+/* ── Visual parity (phase 4: the Flutter's own measures, read again) ──
+   The audit of 30/12 stood the product's web build beside this client,
+   screen by screen. What follows closes the gaps it classed, each one at
+   the Dart's own measure: the words, the type, the door, the ember. One
+   block, read from here down. */
+
+/* The rings' guide (map_screen.dart, _CorpseGuide): the call that teaches
+   the gesture stands in the serif italic, teal at 0.75, eighteen past the
+   body; the word that lets the sky in stands thirty-six past it, in the
+   machine's voice — nine pixels, three apart, the light at 0.45. The
+   Dart's word is a line, the whole veil taking the touch; here it stays
+   a door (the keyboard's way in) dressed as that line, its target whole.
+   The Symphonie's veil speaks the same imperative, thirty-four past its
+   last line (frequencies_screen.dart, _FrequenciesGuide). */
+.guide-call {
+  margin: 18px 0 0;
+  font-family: var(--serif);
+  font-size: 15px;
+  font-style: italic;
+  color: rgba(20, 184, 166, 0.75);
+}
+
+#guide-enter,
+#symphony-guide-enter {
+  border-color: transparent;
+  background: transparent;
+  color: rgba(244, 244, 246, 0.45);
+  font-size: 9px;
+  letter-spacing: 3px;
+}
+
+#guide-enter {
+  margin-top: 36px;
+}
+
+#symphony-guide-enter {
+  margin-top: 34px;
+  letter-spacing: 4px;
+}
+/* ── End of the rings' guide ── */
