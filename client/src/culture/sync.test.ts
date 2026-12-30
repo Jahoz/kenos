@@ -165,6 +165,23 @@ describe('the sync', () => {
     expect(store.memory?.isKept('a')).toBe(true);
   });
 
+  it('a ring held behind a door is hidden, not dead: absent from the ether’s list, the hands keep what they were told (salons × S10)', async () => {
+    const store = createRingStore({ storage: memoryStorage() });
+    // The door this device holds: the ether never lists its ring.
+    const held = ['salon'];
+    const sync = createConstellationSync({ repository: visible([]), store, held: () => held });
+    store.land([meta('salon', { state: 'OPEN', lineCount: 1 })]);
+    store.memory?.markContributed('salon');
+    await sync.refresh();
+    expect(store.rings).toEqual([]);
+    expect(store.memory?.contributedTo('salon')).toBe(true);
+    // The door is gone — closed into its artifact, or reaped: the ring is
+    // dead like any other, and the told stories follow.
+    held.length = 0;
+    await sync.refresh();
+    expect(store.memory?.contributedTo('salon')).toBe(false);
+  });
+
   it('past the ether’s hundred an absent ring is not declared dead — the page is full, not the ether empty', async () => {
     const store = createRingStore({ storage: memoryStorage() });
     let metas: readonly ConstellationMeta[] = [meta('a')];

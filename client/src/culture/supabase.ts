@@ -17,8 +17,8 @@ import type { ReportReason } from '../guards/report';
 import { clamp } from '../sky/laws';
 import { GENRES } from './corpse';
 import type { ContributeInput, ContributeResult, ConstellationRepository, CorpseLine, SeededConstellation, SeedInput } from './repository';
-import { FETCH_LIMIT, SEED_EXTENT, corpseFailure, isCorpseRefusal, metaFromRow } from './wire';
-import type { ContributeBundle, ConstellationMeta, ConstellationRow, ReadBundle, SealedLine, SeededRow } from './wire';
+import { FETCH_LIMIT, SEED_EXTENT, corpseFailure, invitedMeta, isCorpseRefusal, metaFromRow } from './wire';
+import type { ContributeBundle, ConstellationMeta, ConstellationRow, InvitedRow, ReadBundle, SealedLine, SeededRow } from './wire';
 
 /** What a call answers: the data, or the ether's error — a plain object carrying the server's message, never an Error instance (seen live on the local stack, 30/12). */
 export interface Answer<T> {
@@ -35,6 +35,9 @@ export interface ConstellationWire {
   read(args: { p_constellation_id: string }): PromiseLike<Answer<ReadBundle>>;
   hasContributed(args: { p_constellation_id: string }): PromiseLike<Answer<boolean>>;
   report(args: { p_constellation_id: string; p_reason_code: ReportReason }): PromiseLike<Answer<boolean>>;
+  // LE SALON: the key resolves its ring, and an untouched door may be cut again.
+  invited(args: { p_token: string }): PromiseLike<Answer<InvitedRow>>;
+  reseed(args: { p_constellation_id: string }): PromiseLike<Answer<string>>;
 }
 
 /** The production door: supabase-js's client, typed by KenosDatabase at every call. */
@@ -47,6 +50,8 @@ export function wireOf(client: KenosClient): ConstellationWire {
     read: (args) => client.rpc('read_constellation', args),
     hasContributed: (args) => client.rpc('has_contributed', args),
     report: (args) => client.rpc('report_constellation', args),
+    invited: (args) => client.rpc('fetch_invited_constellation', args),
+    reseed: (args) => client.rpc('reseed_salon_key', args),
   };
 }
 
@@ -97,6 +102,11 @@ export class SupabaseConstellations implements ConstellationRepository {
     }));
     const row = rows[0];
     if (row === undefined) throw new EtherError('unreachable');
+    const token = row.invite_token ?? null;
+    // An open salon never shows in the sky — its exact truth (the server
+    // picks a random target) comes back through the door itself, with the
+    // key that just crossed the wire (SupabaseConstellationRepository.seed).
+    if (token !== null) return { meta: await this.fetchInvited(token), inviteToken: token };
     // The server picks a random target, four to seven: the whole truth
     // comes back with the landing that follows the drop. Until then the
     // seeder's wish stands (the Dart's orElse).
@@ -110,7 +120,7 @@ export class SupabaseConstellations implements ConstellationRepository {
       curatedBy: null,
       createdAt: Date.now(),
     };
-    return { meta, inviteToken: row.invite_token ?? null };
+    return { meta, inviteToken: null };
   }
 
   async contribute({ id, text, inviteToken }: ContributeInput): Promise<ContributeResult> {
@@ -137,6 +147,26 @@ export class SupabaseConstellations implements ConstellationRepository {
     if (data === null) return null;
     const clear = await openLine(data);
     return clear === null ? null : { number: 0, text: clear };
+  }
+
+  // LE SALON: the link's key resolves the ring's metadata — enough for the
+  // claim screen to speak, blind as the map. The door's refusals cross
+  // untouched: KENOS_INVITE_UNKNOWN is the dead key (wrong or expired
+  // alike), anything else is a refusal too; only the sky being far is
+  // anything else.
+  async fetchInvited(token: string): Promise<ConstellationMeta> {
+    const row = answered(await this.wire.invited({ p_token: token }));
+    if (typeof row !== 'object' || row === null) throw new EtherError('unreachable');
+    return invitedMeta(row);
+  }
+
+  // V3.53 — the second key: the sower cuts a fresh key for an untouched
+  // door; the previous one dies in the same transaction. The plaintext
+  // crosses the wire exactly once, here.
+  async reseedKey(id: string): Promise<string> {
+    const token = answered(await this.wire.reseed({ p_constellation_id: id }));
+    if (typeof token !== 'string' || token === '') throw new EtherError('unreachable');
+    return token;
   }
 
   async fetchVisible(): Promise<readonly ConstellationMeta[]> {

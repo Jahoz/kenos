@@ -338,14 +338,14 @@
       <span class="kicker is-indigo" id="sow-name">CONSTELLATION</span>
       <button type="button" id="sow-renounce" class="door ghost small">Renoncer</button>
     </header>
-    <p class="corpse-title">Un poème à l’aveugle</p>
-    <p class="corpse-tale">Des inconnus y écriront une ligne chacun,<br>chacun voyant seulement la ligne qui le précède — ou une phrase de notes, au rythme des doigts qui la jouent.<br>Refermé, le poème devient un artefact : lisible par tous.</p>
+    <p id="sow-title" class="corpse-title">Un poème à l’aveugle</p>
+    <p id="sow-tale" class="corpse-tale">Des inconnus y écriront une ligne chacun,<br>chacun voyant seulement la ligne qui le précède — ou une phrase de notes, au rythme des doigts qui la jouent.<br>Refermé, le poème devient un artefact : lisible par tous.</p>
     <p class="mono-label is-center">POUR QUI CET ANNEAU</p>
     <div class="corpse-audience" role="radiogroup" aria-label="Pour qui cet anneau">
       <button type="button" role="radio" aria-checked="true" class="audience is-on" data-audience="ether">Dans le vide</button>
-      <button type="button" role="radio" aria-checked="false" class="audience" data-audience="salon" disabled title="Les salons ne sont pas encore portés dans cette version">En salon — les miens</button>
+      <button type="button" role="radio" aria-checked="false" class="audience" data-audience="salon">En salon — les miens</button>
     </div>
-    <p class="mono-hint">L’ANNEAU NAÎTRA PRÈS DE LÀ OÙ REPOSE TON REGARD</p>
+    <p id="sow-hint" class="mono-hint">L’ANNEAU NAÎTRA PRÈS DE LÀ OÙ REPOSE TON REGARD</p>
     <div class="doors">
       <button type="button" id="sow-poem" class="door">Semer un poème</button>
       <button type="button" id="sow-song" class="door">Semer une chanson</button>
@@ -398,6 +398,67 @@
     <button type="button" id="ring-report" class="quiet small is-muted">Signaler ce poème</button>
     <button type="button" id="ring-read-back" class="door ghost">Retourner au vide</button>
   </section>
+
+  <!-- ── Salons ── The doors this device holds on the sky
+       (salon_anchor_store.dart): ember seeds where hidden rings sleep,
+       visible to their holder alone — laid over the sky by salons.ts. -->
+  <div id="salon-anchors"></div>
+
+  <!-- The invited guest's threshold (salon_claim_screen.dart): a key, seven
+       states, each told honestly. A full screen of void, as the Dart's. -->
+  <section id="salon-claim" class="salon-layer" role="dialog" aria-labelledby="salon-claim-name" hidden>
+    <div class="salon-inner">
+      <header class="sheet-head">
+        <span class="kicker is-ember" id="salon-claim-name">LE SALON</span>
+        <button type="button" id="salon-claim-void" class="door ghost small">LE VIDE</button>
+      </header>
+      <div id="salon-claim-resolving" class="salon-wait"><span class="salon-spinner" aria-hidden="true"></span></div>
+      <div id="salon-claim-word" hidden>
+        <p id="salon-claim-title" class="corpse-title"></p>
+        <p id="salon-claim-body" class="corpse-tale"></p>
+        <button type="button" id="salon-claim-action" class="door"></button>
+      </div>
+      <div id="salon-claim-invited" hidden>
+        <canvas id="salon-figure" width="300" height="300" aria-hidden="true"></canvas>
+        <p id="salon-claim-invited-title" class="corpse-title"></p>
+        <p id="salon-claim-invited-body" class="corpse-tale"></p>
+        <p id="salon-claim-progress" class="mono-hint is-ember"></p>
+        <button type="button" id="salon-claim-pose" class="door"></button>
+        <p id="salon-claim-foot" class="mono-hint is-dim"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- The untouched door's question (constellation_sheets.dart, V3.53):
+       enter as a stranger, or cut a fresh key — a question one may walk
+       away from. -->
+  <section id="salon-door" class="salon-question" role="dialog" aria-labelledby="salon-door-title" hidden>
+    <p id="salon-door-title" class="mono-label is-ember is-center"></p>
+    <p id="salon-door-body" class="serif-sub"></p>
+    <button type="button" id="salon-door-contribute" class="quiet"></button>
+    <button type="button" id="salon-door-reseed" class="quiet"></button>
+  </section>
+
+  <!-- The link shown once (salon_share_sheet.dart): a barrier nothing
+       closes but « J'AI PARTAGÉ » — the system sheet where the device has
+       one, the honest clipboard otherwise. -->
+  <section id="salon-share" class="salon-layer" role="dialog" aria-labelledby="salon-share-name" hidden>
+    <div class="salon-inner">
+      <header class="sheet-head">
+        <span class="kicker is-ember" id="salon-share-name">LE SALON</span>
+      </header>
+      <p id="salon-share-title" class="corpse-title"></p>
+      <p id="salon-share-body" class="corpse-tale"></p>
+      <p id="salon-share-link" class="salon-link"></p>
+      <p id="salon-share-note" class="mono-hint is-ember"></p>
+      <div class="doors">
+        <button type="button" id="salon-share-go" class="door"></button>
+        <button type="button" id="salon-share-copy" class="door"></button>
+      </div>
+      <button type="button" id="salon-share-done" class="quiet"></button>
+    </div>
+  </section>
+  <!-- ── End of the salons ── -->
 
   <!-- The impact: anonymous, local observations of what has resonated
        (impact_screen.dart). -->

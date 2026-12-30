@@ -1,8 +1,10 @@
 // The constellations' wire: the shapes the backend speaks, typed once,
 // and the grammar of its refusals. Sources — supabase/migrations:
 // seed_constellation (20260927110000_seed_one_law), contribute_line,
-// peek_previous_line and fetch_constellations (20260905_constellation_salon),
-// read_constellation (20260907100000_daily_read_quotas), has_contributed
+// peek_previous_line, fetch_constellations and fetch_invited_constellation
+// (20260905_constellation_salon), reseed_salon_key
+// (20260917090000_salon_reseed), read_constellation
+// (20260907100000_daily_read_quotas), has_contributed
 // (20260904103000), report_constellation (20260916120000_artifact_reports),
 // the seed guard trigger (20260906100000); and
 // constellation_refusal.dart — the interpreter and its voice functions.
@@ -88,7 +90,7 @@ export interface ReadBundle {
   readonly lines: readonly ReadLine[] | null;
 }
 
-/** What `fetch_invited_constellation` answers — a salon door's ring, resolved by its key. The next chantier's door; typed with the rest. */
+/** What `fetch_invited_constellation` answers — a salon door's ring, resolved by its key (20260905_constellation_salon.sql): metadata only, never a line, never the fingerprint. No creation date and no curator cross this door. */
 export interface InvitedRow {
   readonly id: string | null;
   readonly seed_x: number | null;
@@ -178,6 +180,20 @@ export function metaFromRow(row: ConstellationRow, nowMs: number = Date.now()): 
     kind: row.kind === 'MELODY' ? 'MELODY' : 'POEM',
     curatedBy: typeof row.curated_by === 'string' && row.curated_by.length > 0 ? row.curated_by : null,
     createdAt: row.created_at === null ? null : parseMoment(row.created_at, nowMs),
+  };
+}
+
+/** A door's ring as `fetch_invited_constellation` answers it (ConstellationMeta.fromJson over the door's JSON): blind as the map — no date, no curator. */
+export function invitedMeta(row: InvitedRow): ConstellationMeta {
+  return {
+    id: row.id ?? '',
+    seed: { x: row.seed_x ?? 0.5, y: row.seed_y ?? 0.5 },
+    state: row.state === 'OPEN' ? 'OPEN' : 'CLOSED',
+    lineCount: Math.max(0, whole(row.line_count, 0)),
+    target: whole(row.target, 5),
+    kind: row.kind === 'MELODY' ? 'MELODY' : 'POEM',
+    curatedBy: null,
+    createdAt: null,
   };
 }
 
@@ -328,8 +344,7 @@ export function reportRefusalMessage(error: unknown): string {
 }
 
 // A refused key cut (V3.53) — the seeder who replaces a silent guest
-// deserves the door's reason. The salons are the next chantier's; the
-// word is here so the grammar has no code without its voice.
+// deserves the door's reason, never silence.
 export function reseedRefusalMessage(error: unknown): string {
   const refusal = corpseFailure(error);
   if (refusal instanceof EtherError) return 'L\'ÉTHER EST INJOIGNABLE.';
