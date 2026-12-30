@@ -575,11 +575,12 @@ describe('the fate, on the ashes', () => {
   });
 });
 
-// ── Vestiges: the shard held to its end ────────────────────────────────
-// showVestigeSheet (widgets/vestige.dart): the panel marks the read and
-// carries the reliquaire's door. The page draws it; the ritual only stands
-// in its lecture phase and closes it by its own hand.
-describe('a vestige held to its end', () => {
+// ── Vestiges: the shard opened by a tap ────────────────────────────────
+// showVestigeSheet (widgets/vestige.dart, map_screen.dart): each shard
+// answers a tap — its own GestureDetector. The panel marks the read and
+// carries the reliquaire's door. The page draws it; the ritual only
+// stands in its lecture phase and closes it by its own hand.
+describe('a shard of culture opened by a tap', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
     vi.setSystemTime(START);
@@ -637,9 +638,22 @@ describe('a vestige held to its end', () => {
     return { ritual, openLecture, closeLecture, onVestigeRead, panel };
   }
 
-  it('the page’s panel opens with the shard, and only its own hand closes it', async () => {
+  // Seen 30/12: the press on a shard armed the mindful hold, the release
+  // emptied it — and no tap ever reached the shard. Three seconds were
+  // the only door, where the product asks one touch.
+  it('a press on a shard arms nothing — its release in place is the tap', () => {
+    const { ritual, panel } = riggedShard(true);
+    expect(ritual.holdStart(400, 300)).toBe(false);
+    expect(ritual.phase).toBe('idle');
+    expect(panel).toEqual({ opened: 0, closed: 0 });
+    ritual.tap(400, 300);
+    expect(ritual.phase).toBe('lecture');
+    expect(panel).toEqual({ opened: 1, closed: 0 });
+  });
+
+  it('the page’s panel opens with the shard, and only its own hand closes it', () => {
     const { ritual, openLecture, closeLecture, onVestigeRead, panel } = riggedShard(true);
-    await held(ritual);
+    ritual.tap(400, 300);
     expect(ritual.phase).toBe('lecture');
     expect(panel).toEqual({ opened: 1, closed: 0 });
     // The HUD's sheet stays out of it — the page's panel marks the read.
@@ -656,9 +670,9 @@ describe('a vestige held to its end', () => {
     expect(panel).toEqual({ opened: 1, closed: 1 });
   });
 
-  it('without the page’s panel, the HUD’s sheet speaks and the shard is marked read', async () => {
+  it('without the page’s panel, the HUD’s sheet speaks and the shard is marked read', () => {
     const { ritual, openLecture, closeLecture, onVestigeRead } = riggedShard(false);
-    await held(ritual);
+    ritual.tap(400, 300);
     expect(ritual.phase).toBe('lecture');
     expect(onVestigeRead).toHaveBeenCalledOnce();
     expect(onVestigeRead).toHaveBeenCalledWith('v001');

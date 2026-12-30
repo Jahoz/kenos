@@ -411,11 +411,14 @@ export function createRitual({
   // Exquisite Corpse: a tap opens it (map_screen.dart). One's own sealed
   // star holds nothing (mindful_hold_star.dart, _onPointerDown): the
   // gesture stays a travel toward it, and only a deliberate tap consults
-  // the signal — one never relives one's own thought.
+  // the signal — one never relives one's own thought. A shard of culture
+  // neither (map_screen.dart: its own GestureDetector answers onTap): a
+  // press on it never arms the hold, so its release in place is the tap
+  // that opens it — seen 30/12: the armed hold swallowed every tap.
   function holdStart(x: number, y: number): boolean {
     if (phase !== 'idle') return false;
     const target = sky.pick(x, y, touchScale());
-    if (target === null || target.kind === 'constellation') return false;
+    if (target === null || target.kind === 'constellation' || target.kind === 'vestige') return false;
     if (target.kind === 'echo' && target.echo.isMine) return false;
     if (!target.inRange) return false;
     armHold(target, x, y);
@@ -937,7 +940,8 @@ export function createRitual({
         return;
       }
       // A shard is public culture, not a confidence: a tap opens it
-      // (map_screen.dart) — the mindful hold stays as a second door.
+      // (map_screen.dart, the shard's own GestureDetector) — the press
+      // armed nothing, so the release in place is that tap.
       if (target.kind === 'vestige') {
         openLecture(target);
         return;
