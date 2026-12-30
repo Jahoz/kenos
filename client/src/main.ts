@@ -4,6 +4,7 @@
 // one contract — the production one or the demo, whichever the page
 // opened (ether/service.ts) — and the sky's sync (ether/sync.ts).
 
+import './fonts.css';
 import * as THREE from 'three';
 import { createAudio } from './audio/audio';
 import { createSymphony } from './audio/symphony';

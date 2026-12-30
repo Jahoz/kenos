@@ -34,10 +34,12 @@
   <meta name="twitter:title" content="KENOS — L'anti-réseau social">
   <meta name="twitter:description" content="Une pensée intime, une seule lecture, puis le vide. Sans compte, sans trace.">
   <meta name="twitter:image" content="https://kenos-lemon.vercel.app/og-image.png">
-  <!-- The three voices the Seuil speaks in: asked for before the sheet is read. -->
-  <link rel="preload" href="/src/fonts/SpaceMono-Regular.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="preload" href="/src/fonts/PlayfairDisplay.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="preload" href="/src/fonts/PlayfairDisplay-Italic.ttf" as="font" type="font/ttf" crossorigin>
+  <!-- The three voices the Seuil speaks in — the latin slice of each, asked
+       for before the sheet is read (the other slices come when a text calls
+       for them: src/fonts.css). -->
+  <link rel="preload" href="/src/fonts/SpaceMono-Regular-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/src/fonts/PlayfairDisplay-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/src/fonts/PlayfairDisplay-Italic-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/src/styles.css">
 </head>
 <body>
