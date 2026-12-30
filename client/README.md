@@ -45,6 +45,17 @@
   le client lit et écrit le `flutter_secure_storage` web nativement — un
   voyageur qui traverse garde tout (décision D5). La session anonyme
   reste sous la même clé que la bibliothèque Supabase.
+- **La voix** (`voice/voice.ts`, `kenos_voice.dart`) : français
+  canonique ; l'anglais habille le premier parcours seul — le Seuil, le
+  pacte, le Miroir, la révélation, le soin du lecteur — et seulement sur
+  une plateforme qui le parle. Chaque factory qui parle prend un `speak`
+  optionnel (`createSpeaker(readPlatformLanguages())` dans `main.ts`),
+  français par défaut ; le contenu de l'utilisateur n'est jamais traduit.
+- **L'horloge du ciel est le mur** (`sky/clock.ts`) : comme le ticker
+  d'orbite du Dart lit `DateTime.now()` à chaque tick, le ciel est où il
+  est, qui que soit qui regarde — une page revenue d'un arrière-plan ne
+  rajeunit pas les échos. La réduction du mouvement calme les effets,
+  jamais l'horloge.
 - **La CSP stricte** (`vercel.json`) : `self` et l'origine Supabase,
   rien d'autre ; `script-src` sans `unsafe-inline` ; `object-src 'none'`
   ; `frame-ancestors 'none'` ; `Referrer-Policy: no-referrer`. Le
@@ -115,9 +126,14 @@ son, aperçu Spotify), les constellations sur l'éther réel (la production
 montre ses vestiges mais aucun anneau — les cinq de la démo ne sont pas
 présentés comme des poèmes d'étrangers), les salons, la Braise,
 l'Observatoire, la porte de parité, la bascule. En phase 1 même, restent
-ouverts : la voix anglaise du premier parcours (les 115 `pick(fr, en)`
-du Dart), le rivage (dérive 15), la parité croisée avec le Flutter sur
-une stack locale.
+ouverts : `returnTo` (la relecture du Seuil à chaque navigation), le
+souffle de 90 s et la reprise au premier plan de la synchro, le haptique
+des feuilles d'anneaux, le rivage (dérive 15), et les écarts de casse
+entre le français du client et celui du Dart.
+
+La parité croisée avec le Flutter est prouvée sur une stack locale
+(30/12) : un écho lancé du V4 se lit dans le build web du produit, et
+l'inverse — voir `docs/PORT_WEB_V4.md` §7.
 
 ## Règles du dossier
 

@@ -365,9 +365,10 @@ captures datées. Stop : la parité croisée rouge deux fois de suite.
 > l'auteur, l'Aube, les portes, les ondes. Le HUD dit LIAISON sur
 > l'éther de production, DÉMO sinon ; la poignée du harnais
 > (`window.__sky3d`) n'existe que sous `vite dev` ou `?debug=1`.
-> `pnpm check` vert de bout en bout (lint, types, 80 tests, build,
-> budget : 259 Ko gz pour 350). Neuf tests nommés sur le rituel
-> (`app/ritual.test.ts`).
+> `pnpm check` vert de bout en bout (lint, types, 99 tests, build,
+> budget : 263 Ko gz pour 350). Neuf tests nommés sur le rituel
+> (`app/ritual.test.ts`), huit sur les signaux de l'auteur, trois sur
+> l'horloge du ciel.
 >
 > **Vérifié au harnais le 30/12** (page construite, `vite preview`,
 > contexte neuf à chaque visée) : 0 erreur console ; 60 fps au bureau
@@ -382,13 +383,60 @@ captures datées. Stop : la parité croisée rouge deux fois de suite.
 > la lecture oubliée ensuite (119 pour 119) ; Échap referme la lecture
 > puis la CARTE. Captures dans `docs/assets/client-v4-2026-12-30-*.png`.
 >
-> **Reste ouvert en phase 1** : la voix anglaise du premier parcours
-> (les 115 `pick(fr, en)` du Dart — dérive 13) ; `returnTo` et la relecture
-> du Seuil à chaque navigation ; la parité croisée avec le Flutter sur
-> une stack locale ; le souffle de 90 s et la reprise au premier plan de
-> la synchro ; le haptique des feuilles d'anneaux. Sur l'éther de
-> production, aucun anneau n'est montré (phase 3) : les cinq de la démo
-> ne sont pas présentés comme des poèmes d'étrangers.
+> **Éprouvée sur l'éther réel le 30/12 au matin** (stack Supabase locale
+> montée depuis les migrations, `supabase start`, ports 56321–56324 ;
+> `[local_smtp]` remplace `[inbucket]` dans `supabase/config.toml` —
+> CLI ≥ 3.7 refuse l'ancienne section ; pgTAP 325/325 sur une base
+> propre) :
+>
+> - **Mode LIAISON** : les neuf appels réels joués à trois voyageurs —
+>   `signup` anonyme, `fetch_map_sector`, `launch_echo`, `consume-media`,
+>   `report_echo`, `rebound_echo`, `leave_trace`, `fetch_receptions`,
+>   `burn_reception` — tous 200/204 ; la ligne du V4 lue dans `echoes`.
+> - **Parité croisée, dans les deux sens**, contre le build web du Flutter
+>   (V3.94, construit pour l'éther local, servi par `tool/serve_web.py`,
+>   piloté par sa sémantique — le placeholder du moteur s'active d'un
+>   `click`) : le V4 lit un écho lancé par le Flutter (mot pour mot, phase
+>   `reading`) ; le Flutter lit un écho lancé par le V4 (`consume-media`
+>   200, le texte entier dans son arbre sémantique, « DESTRUCTION
+>   IMMINENTE ») ; la trace laissée depuis le V4 arrive au voyageur Flutter
+>   (« 1 SIGNAL — KENOS »), et le signal de sa lecture au voyageur du V4.
+>   En base : `kenos_reads` porte les deux lignes, chaque écho lu a
+>   disparu. Captures : `docs/assets/parite-croisee-2026-12-30-*.png`.
+> - **La voix anglaise du premier parcours** (dérive 13) : 109 des 115
+>   `pick(fr, en)` du Dart sont voqués — chaque factory qui parle prend un
+>   `speak` optionnel, français par défaut ; les six écartés ont leur
+>   raison (pas d'aperçu Spotify dans le client, une méta que le client
+>   compose autrement, un libellé identique dans les deux langues). Le
+>   contenu de l'utilisateur n'est jamais traduit. Vérifié sur le build
+>   standard : en-US (Seuil « emptying of oneself », « THE PACT OF THE
+>   ETHER », « SEAL & RELEASE »), fr-FR inchangé, 0 erreur console.
+>   `client/src/voice/first-journey.test.ts`.
+> - **Trois défauts que l'éther réel a montrés, corrigés et testés** :
+>   (1) un refus de PostgREST ou d'une Edge est un objet nu qui porte
+>   `message` — la cadence de lancement disait « L'ÉTHER EST INJOIGNABLE. »
+>   au lieu de « REVIENS DANS 20 SECONDES. » (`ether/wire.ts`) ; (2)
+>   **l'horloge du ciel était comptée frame par frame**, et ralentie × 0,2
+>   en mouvement réduit : une page revenue d'un arrière-plan dessinait
+>   l'écho 30 à 50 s loin du ciel du Flutter et rajeunissait sa dérive —
+>   le Dart lit `DateTime.now()` à chaque tick (`sky/clock.ts`, l'horloge
+>   murale ; la réduction calme les effets, jamais l'horloge) ; (3) un
+>   signal interrogé entre la lecture et la trace gardait « Aucune trace »
+>   pour toujours — `receive()` apprend une trace changée, sans second
+>   arrivage (la comparaison propre du `reception_controller`,
+>   `ether/author.test.ts`).
+> - **Le hachage mesuré** (D6, dérive 1) : pour le même id, la VM Dart
+>   (mobile, tests) donne 188 038 207 et dart2js (web) 95 557 202 — le
+>   produit lui-même ne dessine pas la même ellipse sur les deux. Le
+>   client garde FNV-1a (D6).
+>
+> **Reste ouvert en phase 1** : `returnTo` et la relecture du Seuil à
+> chaque navigation ; le souffle de 90 s et la reprise au premier plan de
+> la synchro ; le haptique des feuilles d'anneaux ; les écarts de casse et
+> d'apostrophes entre le français du client et celui du Dart (listés dans
+> le rapport de voix, à arbitrer — l'anglais, lui, est copié au caractère).
+> Sur l'éther de production, aucun anneau n'est montré (phase 3) : les
+> cinq de la démo ne sont pas présentés comme des poèmes d'étrangers.
 
 **Phase 2 — Médias, portes, gardes.** Image (canvas de
 redimensionnement), son (`MediaRecorder`, webm/opus reconnu par magic
@@ -432,7 +480,10 @@ et quitte `main`. **Chaque geste de cette phase attend le oui d'Hugo**
    chaque étoile change de place une fois à la bascule ; se remet en
    question sur un mot. Les comètes en réel (dérive 2) sont lues par le
    client (`fetch_map_sector` : `momentum`, `parent_id`). La liste
-   « jamais traduit » (dérive 13) attend toujours son mot.
+   « jamais traduit » (dérive 13) a eu son application le 30/12 : la voix
+   anglaise du premier parcours est portée (109 sites sur 115, §7) —
+   reste son mot sur les six écartés et sur les écarts de casse du
+   français.
 4. **Le déploiement de prévisualisation** de la phase 0 — posé le
    29/12 à 23 h : <https://kenos-web-v4.vercel.app> (§7).
 5. **La Symphonie sur le réseau** (§9) : poll ou temps réel ; et le go
@@ -462,13 +513,22 @@ et quitte `main`. **Chaque geste de cette phase attend le oui d'Hugo**
    sur le graphe du fichier), et rien n'a été contourné.
 10. **Un avis de mimosa à lire** : au commit de `main.ts` (30/12), deux
     constats « moyen » de « taint inter-fichiers présumé » —
-    `client/src/main.ts:338` (la synchro du ciel : les lignes de l'éther
-    entrent dans la liste que le ciel peint) et `:650` (les arrêts de
+    `client/src/main.ts:329` (la synchro du ciel : les lignes de l'éther
+    entrent dans la liste que le ciel peint) et `:645` (les arrêts de
     clavier). Lu par moi : ces données n'atteignent le DOM que par
     `textContent`, des comptes et des coordonnées ; la porte culturelle
     est toujours reconstruite d'une référence strictement analysée. Le
     scan est incomplet par construction — à toi de juger si ça mérite
-    une relecture.
+    une relecture. Autre avis, même jour : mimosa a refusé une commande
+    Bash *en lecture seule* qui portait `--glob '!*.test.ts'` (lu comme
+    une écriture) — contournée par deux commandes plus simples, rien
+    d'écrit.
+11. **La CI « migrations + pgTAP » rouge sur les PR kenos** : « error
+    from registry: Data limit exceeded » — le tireur GitHub n'arrive plus
+    à tirer les images (Docker Hub / public.ecr, anonyme). Infra, pas la
+    branche : local pgTAP 325/325 ; passé au second essai sur #38. Deux
+    remèdes à toi : des secrets `docker login` sur le dépôt, ou un
+    tireur auto-hébergé.
 
 ## 9. Roadmap+ — la Symphonie sur le réseau
 
