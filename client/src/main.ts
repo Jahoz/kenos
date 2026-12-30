@@ -43,6 +43,7 @@ import { mountPortraitVeil } from './app/portrait';
 import { createHashRouter, HASH_SPACE, hashOf, parseHash, shareLink, SPACE, windowHost, type Route, type RouteKind } from './app/router';
 import { shareOrCopy, webShareHost } from './app/share';
 import { mountShell, tellShell, webShellHost } from './app/shell';
+import { watchVeils } from './app/veil';
 import { createSealedStore, sealedToEcho } from './ether/sealed';
 import { awakeningLines, createLedger, hasAwakeningToTell, receptionsSinceLastVisit, signalsLine, type Ledger, type UserStats } from './stats/stats';
 import { TravelRig, BASE_DISTANCE, MAX_ZOOM, MIN_ZOOM, degToRad } from './sky/rig';
@@ -168,6 +169,9 @@ function demoScenery(): { image?: ReturnType<typeof makeDemoImage>; audio?: Retu
 
 async function boot(): Promise<void> {
   const canvas = byId<HTMLCanvasElement>('sky');
+  // The page holds still behind the veils of the first journey, whatever
+  // stands when the boot begins.
+  watchVeils();
   const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   const wantsReducedMotion = (): boolean => options.forcedReducedMotion || motionQuery.matches;
   // Haptics is a comfort, not a law: the vocabulary is the product's, the

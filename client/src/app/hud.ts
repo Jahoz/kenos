@@ -596,9 +596,10 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     mirrorSeal.classList.toggle('is-busy', mirrorState.sealing);
   }
 
-  // The counter under the page: how much of the allotted length is written.
+  // The counter under the page: how much of the allotted length is written
+  // — as the Dart's own counter writes it, with no space around the bar.
   mirrorText.addEventListener('input', () => {
-    mirrorCount.textContent = `${mirrorText.value.length} / ${mirrorText.maxLength}`;
+    mirrorCount.textContent = `${mirrorText.value.length}/${mirrorText.maxLength}`;
     refreshMirrorSeal();
   });
 
@@ -1211,6 +1212,7 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
           aube.hidden = true;
           aube.onpointerdown = null;
           aubeEnter.onclick = null;
+          aubeTouch.onclick = null;
           // The furniture comes back with the traveller.
           root.classList.remove('is-aube');
           resolve();
@@ -1222,8 +1224,10 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
         show(aubeEnter, pactPending);
         show(aubeTouch, !pactPending);
         aubeEnter.onclick = close;
-        // News may be dismissed at a touch; the accord may not.
+        // News may be dismissed at a touch; the accord may not. The touch's
+        // own door answers the keyboard the same.
         aube.onpointerdown = pactPending ? null : close;
+        aubeTouch.onclick = pactPending ? null : close;
         // The sky's furniture waits while the Aube speaks.
         root.classList.add('is-aube');
         aube.hidden = false;

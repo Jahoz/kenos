@@ -2244,10 +2244,21 @@ body.is-impact #hint {
 
 .aube-touch {
   margin: 26px 0 0;
+  padding: 12px 18px;
+  font-family: var(--mono);
   font-size: 9px;
   letter-spacing: 4px;
   text-transform: uppercase;
   color: rgba(244, 244, 246, 0.35);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.aube-touch:focus-visible {
+  outline: 1px solid rgba(245, 158, 11, 0.7);
+  outline-offset: 2px;
+  color: rgba(244, 244, 246, 0.6);
 }
 
 /* A held phone: from the foot up — the hint, the stances beside the
@@ -5883,3 +5894,113 @@ body.is-reduced::before {
   text-transform: uppercase;
 }
 /* ── End of the reading and the signal ── */
+
+/* ── THE MIRROR AS THE DART WRITES IT (mirror_screen.dart) ───────────
+   The head on two lines at every width: MIROIR and RENONCER on the
+   first, twelve under it the title in the serif italic at twenty-six,
+   in the light at 92 hundredths; twenty-eight, the composer. The page
+   has no frame (InputBorder.none): the secret is written in the serif
+   italic at eighteen over one and three quarters, the placeholder in
+   the same voice at a quarter, the cursor teal; the counter — the mono
+   at nine over two, the light at four tenths — stands UNDER the page,
+   at the right. On a phone the Mirror is a page too: it takes the
+   height the void leaves, the keyboard finds the line. */
+#mirror .sheet-head {
+  flex-wrap: wrap;
+  row-gap: 12px;
+  margin-bottom: 0;
+}
+
+#mirror #mirror-sub {
+  order: 3;
+  flex-basis: 100%;
+  margin: 0 0 28px;
+  font-family: var(--serif);
+  font-size: 26px;
+  font-style: italic;
+  line-height: 1.3;
+  white-space: normal;
+  color: rgba(244, 244, 246, 0.92);
+}
+
+#mirror .mirror-page #mirror-text {
+  padding: 0;
+  font-family: var(--serif);
+  font-size: 18px;
+  font-style: italic;
+  line-height: 1.75;
+  color: var(--light);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+#mirror #mirror-text::placeholder {
+  font-family: var(--serif);
+  font-size: 18px;
+  font-style: italic;
+  line-height: 1.75;
+  color: rgba(244, 244, 246, 0.25);
+}
+
+#mirror #mirror-text:focus {
+  border-color: transparent;
+}
+
+#mirror .mirror-count {
+  position: static;
+  display: block;
+  margin-top: 4px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-align: right;
+  color: rgba(244, 244, 246, 0.4);
+}
+
+@media (max-width: 640px) {
+  #mirror {
+    top: 16px;
+    bottom: calc(16px + var(--kenos-bar-h, 0px));
+    max-height: none;
+    overflow-y: auto;
+  }
+}
+/* ── End of the Mirror ── */
+
+/* The hand's choices show the keyboard's road: the three intentions and
+   the attachments' chips carry the same ring as every door. */
+#intentions button:focus-visible,
+.chip:focus-visible {
+  outline: 1px solid rgba(34, 211, 238, 0.8);
+  outline-offset: 2px;
+}
+
+/* The install bar's word keeps its quote with its last line at 390 px. */
+.shell-bar-hint {
+  text-wrap: balance;
+}
+
+/* The rings' guide as the Dart writes it (map_screen.dart,
+   _CorpseGuide): the name in the mono at ten over five, TEAL at 85
+   hundredths — the indigo is the rings', not the guide's; twenty-eight
+   under it the line in the serif italic at eighteen; eighteen, the body
+   in the serif italic at fifteen over one and nine tenths, in the light
+   at six tenths. */
+#guide .aube-name {
+  letter-spacing: 5px;
+  color: rgba(20, 184, 166, 0.85);
+}
+
+#guide .aube-line {
+  margin: 28px 0 0;
+  font-size: 18px;
+}
+
+#guide .guide-body {
+  margin-top: 18px;
+  font-size: 15px;
+  line-height: 1.9;
+  color: rgba(244, 244, 246, 0.6);
+}
+/* ── End of the last finitions ── */
