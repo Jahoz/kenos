@@ -1350,6 +1350,27 @@ body.is-map #skymap-veil {
   min-width: 220px;
 }
 
+/* PARTAGER CE LIEU is a plain hand (celestial_plaque.dart: a
+   TextButton, the mono at nine over three, in the light at four
+   tenths) — the plaque has one door, VOYAGER. Eight between them (the
+   rail's own gap); a finger still gets its forty-four. */
+#plaque-share {
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 22px;
+  font-size: 9px;
+  color: rgba(244, 244, 246, 0.4);
+  background: transparent;
+  border-color: transparent;
+  border-radius: 0;
+}
+
+#plaque-share:hover {
+  color: rgba(244, 244, 246, 0.65);
+  background: transparent;
+  border-color: transparent;
+}
+
 /* The signal (reception_sheet.dart) lives with the reading, under the
    whole veil — at the end of this file. */
 
