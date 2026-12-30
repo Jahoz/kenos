@@ -236,7 +236,8 @@ body {
   cursor: crosshair;
 }
 
-/* Named bodies: an orientation cue the 2D sky only whispers on hover. */
+/* The named bodies (map_screen.dart): the hovered world's name, a label
+   the pointer wakes — a whisper on hover, never a permanent caption. */
 #labels {
   position: fixed;
   inset: 0;
@@ -250,15 +251,22 @@ body.is-whispering #labels {
   opacity: 0.12;
 }
 
+/* Named bodies: the name floats beside the body the pointer rests on —
+   desktop only, as the 2D sky's MouseRegion has it (map_screen.dart,
+   _onFieldHover); never permanent, never under a touch. A pill of the
+   void, a strong hairline, the mono voice. */
 .body-label {
   position: absolute;
   top: 0;
   left: 0;
-  margin: 14px 0 0 10px;
+  padding: 5px 10px;
   font-size: 9px;
   letter-spacing: 3px;
   white-space: nowrap;
-  color: rgba(244, 244, 246, 0.42);
+  color: rgba(244, 244, 246, 0.75);
+  background: rgba(3, 5, 8, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
   transition: opacity 550ms ease;
 }
 

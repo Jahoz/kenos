@@ -273,6 +273,47 @@ describe('the hold charges, then asks the ether', () => {
     expect(onForget).not.toHaveBeenCalled();
   });
 
+  // map_screen.dart, _onFieldHover: the desktop's hover asks the tap's own
+  // hit tests — the wanderers first, then the anchors.
+  it('the world under a hovering pointer is found by the tap’s own hit tests — wanderers first, at the reach of the tap', () => {
+    const { ether } = fakeEther();
+    const stage = fakeHud();
+    const planet = { name: 'LA LUNE', family: 'planet', onScreen: true, sx: 400, sy: 300, reach: 40, disc: 18, x: 0.3, y: 0.3 } as const;
+    const wanderer = { name: 'PLUTON', family: 'wanderer', onScreen: true, sx: 404, sy: 304, reach: 30, disc: 6, x: 0.9, y: 0.1 } as const;
+    const sky: RitualSky = {
+      sights: [],
+      vestigeSights: [],
+      bodySights: [planet, wanderer],
+      ether: { echoes: [], vestiges: [], artifacts: [] },
+      pick: () => null,
+      consume: () => {},
+      dissolve: () => {},
+      feedHole: () => {},
+    };
+    const ritual = createRitual({
+      sky,
+      hud: stage.hud,
+      audio: { bell: vi.fn(), setDronePitch: vi.fn() },
+      ether,
+      rig: new TravelRig(),
+      wantsReducedMotion: () => false,
+      skyNowMs: () => START,
+      onRebound: () => true,
+      onViewSignal: () => true,
+      onForget: () => {},
+      guards,
+      pulse: vi.fn<(name: KenosPulse) => void>(),
+    });
+    // The wanderer is asked first, though the planet's zone holds the point too.
+    expect(ritual.hoverBody(404, 304)).toBe(wanderer);
+    // At the reach of the tap itself: thirty-nine pixels out, the planet still answers.
+    expect(ritual.hoverBody(439, 300)).toBe(planet);
+    expect(ritual.hoverBody(441, 300)).toBeNull();
+    expect(ritual.hoverBody(10, 10)).toBeNull();
+    // Hovering opens nothing: the plaque is the tap's.
+    expect(ritual.phase).toBe('idle');
+  });
+
   it('a refused ask leaves the star where it drifted — the hand will come back', async () => {
     const { ether, consumeEcho } = fakeEther();
     consumeEcho.mockRejectedValue(new EtherError('rateLimit'));

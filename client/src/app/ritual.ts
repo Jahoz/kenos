@@ -290,6 +290,8 @@ export interface Ritual {
   extendReading(ms: number): void;
   report(): Promise<void>;
   tap(x: number, y: number): void;
+  // The world under a hovering pointer — its name is whispered (map_screen.dart, _onFieldHover); null under the void.
+  hoverBody(x: number, y: number): RitualBodySight | null;
   keyHoldStart(index: number): void;
   keyHoldEnd(): void;
   closeLecture(): void;
@@ -754,8 +756,7 @@ export function createRitual({
   // the wanderers are asked first, then the three anchors — the first
   // one that holds the point. On the disc itself (`discOnly`), or
   // within the tap's reach around it.
-  function bodyAt(x: number, y: number, discOnly: boolean): RitualBodySight | null {
-    const scale = touchScale();
+  function bodyAt(x: number, y: number, discOnly: boolean, scale = touchScale()): RitualBodySight | null {
     for (const family of ['wanderer', 'planet']) {
       for (const sight of sky.bodySights) {
         if (sight.family !== family || !sight.onScreen) continue;
@@ -773,6 +774,14 @@ export function createRitual({
     phase = 'plaque';
     pulse('themePick');
     onPlaque(sight);
+  }
+
+  // The desktop's hover (map_screen.dart, _onFieldHover): the world under
+  // the pointer whispers its name — the same hit tests as the tap, the
+  // wanderers first, at the reach of the tap itself (no touch scale: a
+  // pointer that hovers needs no larger target).
+  function hoverBody(x: number, y: number): RitualBodySight | null {
+    return bodyAt(x, y, false, 1);
   }
 
   function closeReveal(): void {
@@ -885,6 +894,9 @@ export function createRitual({
 
     // The reader's SIGNALER — under the reading, muted by design.
     report,
+
+    // The world under a hovering pointer, or null.
+    hoverBody,
 
     // A tap on a light beyond the field says so, once. A tap on a ring
     // of the Exquisite Corpse opens it — open, it takes a line; closed,

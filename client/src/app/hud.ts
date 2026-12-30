@@ -162,6 +162,25 @@ export interface LabelSight {
   readonly onScreen: boolean;
   readonly sx: number;
   readonly sy: number;
+  // The tap zone's radius: the hover label anchors outside it (map_screen.dart).
+  readonly reach: number;
+}
+
+// Where the hover label stands (map_screen.dart, _onFieldHover): beside
+// the body's tap zone — ten past its right edge, thirty-four above its
+// top — kept inside the frame by the Dart's own clamps.
+const LABEL_GAP_X_PX = 10;
+const LABEL_LIFT_PX = 34;
+const LABEL_MARGIN_PX = 8;
+const LABEL_WIDTH_PX = 150;
+const LABEL_HEIGHT_PX = 40;
+
+/** The hover label's place for a body's sight, in CSS pixels. */
+export function labelPlace(sight: LabelSight, width: number, height: number): { x: number; y: number } {
+  return {
+    x: Math.min(Math.max(sight.sx + sight.reach + LABEL_GAP_X_PX, LABEL_MARGIN_PX), width - LABEL_WIDTH_PX),
+    y: Math.min(Math.max(sight.sy - sight.reach - LABEL_LIFT_PX, LABEL_MARGIN_PX), height - LABEL_HEIGHT_PX),
+  };
 }
 
 // Every voice of the proof over the canvas, as the page drives them.
@@ -182,7 +201,10 @@ export interface Hud {
   showSymphonyGuide(onUnderstood: () => void): void;
   symphonyStatus(count: string, bearing: string): void;
   symphonyDesk(entries: readonly DeskNote[]): void;
-  labels(sights: readonly LabelSight[]): void;
+  // The world under a hovering pointer (map_screen.dart, _onFieldHover):
+  // its name floats beside it — and only then. The names are never
+  // permanent, and a touch never hovers.
+  labels(sights: readonly LabelSight[], hovered: LabelSight | null): void;
   // The hold's ring: where the light stands, the ring's radius, the charge
   // from 0 to 1, and the halo the arc wears (the echo's theme).
   holdRing(visible: boolean, x?: number, y?: number, radiusPx?: number, progress?: number, color?: number): void;
@@ -776,8 +798,15 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
       );
     },
 
-    labels(sights: readonly LabelSight[]): void {
+    // ── The hovered world's name (map_screen.dart, _onFieldHover) ── One
+    // label per body, shown only while the pointer rests on it: it rides
+    // its body (the heavens' beat, the camera's pulse) and anchors outside
+    // the body's tap zone, as the Dart's does. A name the HUD would cover
+    // is not whispered.
+    labels(sights: readonly LabelSight[], hovered: LabelSight | null): void {
       const hudBottom = hudBox.getBoundingClientRect().bottom;
+      const width = window.innerWidth;
+      const height = window.innerHeight;
       sights.forEach((sight, index) => {
         let node = labelNodes[index];
         if (node === undefined) {
@@ -787,19 +816,13 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
           labelsRoot.appendChild(node);
           labelNodes[index] = node;
         }
-        // A name the HUD would cover is not whispered: the top lines and
-        // their doors, the hint below, the edges.
-        const height = window.innerHeight;
-        node.classList.toggle(
-          'is-off',
-          !sight.onScreen ||
-            sight.sy < hudBottom + 8 ||
-            sight.sy > height - 92 ||
-            sight.sx < 6 ||
-            sight.sx + node.offsetWidth > window.innerWidth - 6,
-        );
-        if (sight.onScreen) {
-          node.style.transform = `translate(${sight.sx.toFixed(1)}px, ${sight.sy.toFixed(1)}px)`;
+        const over = hovered !== null && hovered.name === sight.name;
+        // A name the HUD would cover, or the hint below, is not whispered;
+        // the frame's edges are the Dart's own clamps (labelPlace).
+        node.classList.toggle('is-off', !over || !sight.onScreen || sight.sy < hudBottom + 8 || sight.sy > height - 92);
+        if (over) {
+          const place = labelPlace(sight, width, height);
+          node.style.transform = `translate(${place.x.toFixed(1)}px, ${place.y.toFixed(1)}px)`;
         }
       });
     },

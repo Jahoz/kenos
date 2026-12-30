@@ -1210,6 +1210,30 @@ async function boot(): Promise<void> {
     };
   }
 
+  // ── The hovered world's name ── map_screen.dart, _onFieldHover: on a
+  // desktop the world under the pointer whispers its name — only then: a
+  // touch never hovers (the Dart's own MouseRegion), and a sheet, the map
+  // or the Impact speaking, the sky keeps its names.
+  const hovering = window.matchMedia('(hover: hover)');
+  let pointerAt: { x: number; y: number } | null = null;
+  window.addEventListener(
+    'pointermove',
+    (event) => {
+      pointerAt = event.pointerType === 'touch' ? null : { x: event.clientX, y: event.clientY };
+    },
+    { passive: true },
+  );
+  window.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'touch') pointerAt = null;
+  });
+  document.documentElement.addEventListener('pointerleave', () => {
+    pointerAt = null;
+  });
+  window.addEventListener('blur', () => {
+    pointerAt = null;
+  });
+  // ── End of the hovered world's name ──
+
   let skyDrawn = false;
   function frame(wallMs: number): void {
     const dtMs = Math.min(64, wallMs - lastWallMs);
@@ -1311,7 +1335,8 @@ async function boot(): Promise<void> {
     reconcileRoute();
     // A trace waits at home: the origin's ember says where.
     hud.setSignalWaiting(author?.waitingSignals ?? 0);
-    hud.labels(sky.bodySights);
+    const over = pointerAt !== null && hovering.matches && skyIsFree() && !mapVisible && !hud.impactOpen ? ritual.hoverBody(pointerAt.x, pointerAt.y) : null;
+    hud.labels(sky.bodySights, over);
 
     renderer.info.reset();
     // A held phone lying flat meets the portrait veil
