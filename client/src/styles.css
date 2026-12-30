@@ -4700,7 +4700,6 @@ body.is-reduced #machine-whisper {
   position: relative;
   display: flex;
   flex: 1 1 auto;
-  gap: 2px;
   align-items: center;
   box-sizing: border-box;
   width: 100%;
@@ -4709,12 +4708,18 @@ body.is-reduced #machine-whisper {
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
+/* The air between two notes is drawn inside the segment's own width, so
+   the cursor's place (a share of the band) is the segment's true edge. */
 .breath-note {
-  flex: 0 1 0;
-  min-width: 3px;
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  width: 0;
+  min-width: 2px;
   height: 10px;
+  border-left: 2px solid transparent;
   border-radius: 2px;
   background: var(--hue, var(--teal));
+  background-clip: padding-box;
   opacity: 0.85;
 }
 

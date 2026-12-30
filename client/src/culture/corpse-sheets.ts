@@ -716,7 +716,9 @@ export function createCorpseSheets(
     while (nodes.length > line.segments.length) nodes.pop()!.remove();
     line.segments.forEach((segment, index) => {
       const node = nodes[index]!;
-      node.style.flexGrow = segment.holdMs.toFixed(1);
+      // The segment takes its share of the band: the cursor's place (the
+      // same share) is its true edge.
+      node.style.width = `${((segment.to - segment.from) * 100).toFixed(3)}%`;
       node.dataset.group = String(segment.group);
       node.style.setProperty('--hue', hueAt(segment.sinceMs, groupSpanMs(line, segment.group)));
     });
