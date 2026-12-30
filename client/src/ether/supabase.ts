@@ -26,14 +26,34 @@ import type { ConsumedEcho, EtherRepository, ReboundInput, Reception, SendEchoIn
 import { MAX_PER_SECTOR, MAX_TOTAL } from './sector-grid';
 import { openBytes, openOrNull, seal, sealBytesWithKey, sealMediaBytes } from './seal';
 import { EtherError, echoFromRow, etherFailure, parseMoment, type ConsumedBundle, type LaunchedRow, type MapSectorRow, type ReceptionRow, type ReboundRow } from './wire';
+import type {
+  ContributeBundle,
+  ConstellationLineTableRow,
+  ConstellationReportTableRow,
+  ConstellationReadTableRow,
+  ConstellationRow,
+  ConstellationTableRow,
+  InvitedRow,
+  ReadBundle,
+  SealedLine,
+  SeededRow,
+} from '../culture/wire';
 
 // The slice of the backend this ether speaks, in supabase-js's own
 // shape — hand-written from the migrations, so every rpc below is typed
 // at the call instead of cast at the answer. Later phases add their own
-// functions here (constellations, Braise, the Observatoire).
+// functions here (Braise, the Observatoire).
 export interface KenosDatabase {
   public: {
-    Tables: Record<string, never>;
+    Tables: {
+      // ── The constellations' tables (culture/wire.ts) — RPC-only: revoked
+      //    from anon and authenticated, never read nor written by the page.
+      //    Insert and Update stay closed.
+      kenos_constellations: { Row: ConstellationTableRow; Insert: never; Update: never; Relationships: [] };
+      kenos_constellation_lines: { Row: ConstellationLineTableRow; Insert: never; Update: never; Relationships: [] };
+      kenos_constellation_reads: { Row: ConstellationReadTableRow; Insert: never; Update: never; Relationships: [] };
+      kenos_constellation_reports: { Row: ConstellationReportTableRow; Insert: never; Update: never; Relationships: [] };
+    };
     Views: Record<string, never>;
     Functions: {
       fetch_map_sector: {
@@ -70,6 +90,26 @@ export interface KenosDatabase {
       report_echo: { Args: { p_echo_id: string; p_reason_code: ReportReason }; Returns: boolean };
       fetch_receptions: { Args: Record<never, never>; Returns: ReceptionRow[] };
       burn_reception: { Args: { p_echo_id: string }; Returns: undefined };
+      // ── The constellations (culture/supabase.ts) — 20260905_constellation_
+      //    salon.sql, 20260927110000_seed_one_law.sql, 20260907100000_daily_
+      //    read_quotas.sql, 20260904103000_has_contributed.sql, 20260916120000_
+      //    artifact_reports.sql, 20260917090000_salon_reseed.sql. The salons'
+      //    two doors are typed with the rest: the next chantier calls them.
+      seed_constellation: {
+        Args: { p_seed_x: number; p_seed_y: number; p_kind?: string; p_invited?: boolean };
+        Returns: SeededRow[];
+      };
+      contribute_line: {
+        Args: { p_constellation_id: string; p_ciphertext: string; p_key: string; p_invite_token?: string | null };
+        Returns: ContributeBundle | null;
+      };
+      peek_previous_line: { Args: { p_constellation_id: string; p_invite_token?: string | null }; Returns: SealedLine | null };
+      fetch_constellations: { Args: { p_min_x: number; p_min_y: number; p_max_x: number; p_max_y: number }; Returns: ConstellationRow[] };
+      read_constellation: { Args: { p_constellation_id: string }; Returns: ReadBundle | null };
+      has_contributed: { Args: { p_constellation_id: string }; Returns: boolean };
+      report_constellation: { Args: { p_constellation_id: string; p_reason_code: ReportReason }; Returns: boolean };
+      fetch_invited_constellation: { Args: { p_token: string }; Returns: InvitedRow };
+      reseed_salon_key: { Args: { p_constellation_id: string }; Returns: string };
     };
     Enums: Record<string, string>;
     CompositeTypes: Record<string, never>;
