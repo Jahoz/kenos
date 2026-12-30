@@ -529,6 +529,74 @@ claim, extinction, QR), **l'Observatoire** (registre, RETRANCHER, VOIR
 DANS LE CIEL, semeur, CSV à quinze colonnes — §10.2). DoD : idem,
 ligne par ligne.
 
+> **Rendue et prouvée le 30/12** (branche `port/phase-3-culture` ; les
+> salons et la Braise ouverts chacun sur sa branche depuis un point de
+> la phase, puis fusionnés — même stack locale qu'en phases 1 et 2) :
+>
+> - **La vérité des mesures** (S16, S17) : la vague backend
+>   `20261230060000_metrics_truth.sql` et son pgTAP — la purge plie les
+>   lecteurs d'hier et d'aujourd'hui **avant** de brûler le journal, un
+>   corps dissous à la naissance n'était pas une naissance. Le registre
+>   du voyageur porté au format Flutter (`stats/stats.ts`), la fusion
+>   S12 d'un corps qui réclame une braise, les clés d'un corps nommées
+>   une seule fois (`stats/keys.ts`) et effacées ensemble — la mémoire
+>   d'artefacts avec (dérive 6).
+> - **La Symphonie sur le réseau (§9)** : une onde tenue, une phrase,
+>   une onde rejointe — `20261230051000_symphonie_wave.sql` et son pgTAP ;
+>   la porte à quatre arguments du Flutter traverse la porte neuve (une
+>   onde du Flutter entendue par le V4, capture
+>   `docs/assets/phase4-2026-12-30-v4-entend-onde-du-flutter.jpg`).
+> - **Les constellations et les vestiges** : semis dans le vide ou en
+>   salon, garde de semis, porte intacte, la ligne à l'aveugle, la
+>   chanson et son pad, la lecture refermée, le reliquaire ; la rotation
+>   des vestiges, la bibliothèque sur l'appui long de CARTE, « LE GARDER
+>   DANS MON CIEL » — joués sur l'éther local (captures
+>   `docs/assets/phase3-2026-12-30-vestiges-*` et `…-constellations-*`).
+>   La loi S10 : seule une réponse **entière** de l'éther dit qu'un
+>   anneau est mort.
+> - **L'Observatoire** : le seuil du gardien (un second client, la
+>   session en mémoire seulement), le registre et ses mesures, le
+>   spectre, la grille, VOIR DANS LE CIEL, RETRANCHER et sa confirmation,
+>   le CSV de quinze colonnes, le semeur d'éclats — 53 vérifications sur
+>   l'éther local (19 captures `docs/assets/phase3-2026-12-30-observatoire-*.png`),
+>   et un Observatoire de démo cohérent avec ses étagères (S13).
+> - **Les salons** (`79113f0`) : l'ancre ember sur le ciel — visible de
+>   son holder seul, au format Dart sous le keystore —, le seuil de
+>   l'invité sur `#/c/<clé>` et ses sept états, le lien montré une fois
+>   (une barrière que seul « J'AI PARTAGÉ » ferme), la porte intacte et
+>   sa clé retaillée, la porte fauchée, l'ancre de huit jours. Tout le
+>   parcours rejoué sur la page fusionnée, contre l'éther local, chaque
+>   appel lu sur le fil (23 captures `…-salons-*.jpg`). Un défaut trouvé
+>   à la fusion : la loi S10 prenait l'absence d'un anneau de salon
+>   (caché par loi) pour une mort — la synchro lit les portes tenues
+>   avant de juger.
+> - **LA BRAISE** (`e321200`) : la forge et son lien `#/pass/<clé>`, le
+>   bulletin scellé (épinglé au vecteur RFC 5869), la pastille QR de
+>   240 px (lue par `zbarimg` comme le lien exact), la réclamation en
+>   six états, la fusion S12 du registre, l'extinction derrière la
+>   barrière rose — 32 vérifications sur l'éther local, 8 sur la démo
+>   (11 captures `…-braise-*.jpg`). La vague backend
+>   `20261230120000_braise_guards.sql` et son pgTAP : un corps éteint ne
+>   crée pas d'adressage neuf sur la route du phénix, les braises en
+>   attente sont celles qui vivent. Deux défauts trouvés par la preuve :
+>   une course à la session (deux corps nés d'un appareil arrivant sur un
+>   passage), un ciel périmé après l'arrivée.
+> - **La couture des deux** : les portes que le bulletin porte sont les
+>   mêmes que celles du ciel — un seul magasin (`doorsOver`,
+>   `braise/anchor.ts`) ; une porte de salon voyage par la braise et se
+>   tient sur le ciel de l'appareil qui la réclame (11 vérifications,
+>   capture `…-braise-porte-heritee.jpg`). Et une seule route vers
+>   l'extinction, comme dans le Dart (`impact_screen.dart`) : la forge,
+>   refusée par l'éther pour un corps qui a déjà transmis — la ligne
+>   propre du POC sur l'Impact est retirée.
+> - **Ce que la phase a demandé en route** : la coque du shell sans une
+>   ligne inline (`99e86d1`, captures `…-v4-coque-*.jpg`), le voile
+>   portrait (`1ae5261`), la CARTE et ses cieux retrouvés (`9574619`,
+>   captures `…-v4-carte-*.jpg`), le lien de lieu
+>   (« PARTAGER CE LIEU », « UN ŒIL T'A CONDUIT ICI. »), les gardes du
+>   dépôt (`5b937d0` : le smoke prod, `check-schema-drift` et le
+>   `Makefile` lisent le client neuf).
+
 **Phase 4 — La porte de parité.** La liste §3 fermée en entier ; le
 smoke prod, `check-schema-drift` et le `Makefile` lisent le client
 neuf ; lecture de l'ancien format local prouvée sur un profil Chrome
