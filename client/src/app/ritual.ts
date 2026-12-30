@@ -862,6 +862,12 @@ export function createRitual({
         if (onConstellation !== undefined) onConstellation(target.ring);
         return;
       }
+      // A shard is public culture, not a confidence: a tap opens it
+      // (map_screen.dart) — the mindful hold stays as a second door.
+      if (target.kind === 'vestige') {
+        openLecture(target);
+        return;
+      }
       if (target.kind === 'echo' && !target.inRange && !farWhispered) {
         farWhispered = true;
         hud.machineWhisper('TROP LOIN. RAPPROCHE-TOI.');

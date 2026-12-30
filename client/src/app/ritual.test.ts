@@ -473,4 +473,22 @@ describe('a vestige held to its end', () => {
     expect(ritual.phase).toBe('idle');
     expect(closeLecture).toHaveBeenCalledOnce();
   });
+
+  // A shard is public culture, not a confidence: the product opens it
+  // with a tap (map_screen.dart). The hold stays as a second door.
+  it('a tap opens the shard through the page’s panel', () => {
+    const { ritual, panel, openLecture } = riggedShard(true);
+    ritual.tap(400, 300);
+    expect(ritual.phase).toBe('lecture');
+    expect(panel).toEqual({ opened: 1, closed: 0 });
+    expect(openLecture).not.toHaveBeenCalled();
+  });
+
+  it('a tap without the page’s panel hands the shard to the HUD’s sheet, marked read', () => {
+    const { ritual, openLecture, onVestigeRead } = riggedShard(false);
+    ritual.tap(400, 300);
+    expect(ritual.phase).toBe('lecture');
+    expect(openLecture).toHaveBeenCalledOnce();
+    expect(onVestigeRead).toHaveBeenCalledWith('v001');
+  });
 });
