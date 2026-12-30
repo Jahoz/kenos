@@ -24,6 +24,8 @@ import { createMirrorSide } from './ether/mirror';
 import { orbitLine, plaqueWord } from './sky/plaque';
 import { createPost } from './sky/post';
 import { createRitual, type Ritual } from './app/ritual';
+import { createHashRouter, HASH_SPACE, parseHash, shareLink, SPACE, windowHost, type Route, type RouteKind } from './app/router';
+import { shareOrCopy, webShareHost } from './app/share';
 import { createSealedStore, sealedToEcho } from './ether/sealed';
 import { awakeningLines, createLedger, hasAwakeningToTell, receptionsSinceLastVisit, signalsLine, type Ledger, type UserStats } from './stats/stats';
 import { TravelRig, BASE_DISTANCE, MAX_ZOOM, MIN_ZOOM, degToRad } from './sky/rig';
@@ -484,6 +486,7 @@ async function boot(): Promise<void> {
           ritual.closePlaque();
           if (anchor !== null) rig.travelTo(sight.x, sight.y, !wantsReducedMotion());
         },
+        onShare: () => void shareThePlace(sight.x, sight.y),
       });
     },
     // A fall fed the gouffre: said when the hole is out of frame — more
@@ -595,7 +598,8 @@ async function boot(): Promise<void> {
   function crossTheSeuil(): void {
     enter();
     ledger.recordOnboarded();
-    void afterTheAube();
+    // The threshold has spoken; the door the traveller came for opens back.
+    void afterTheAube().then(() => router.replace(parseHash(returnTo)));
   }
   hud.onEnter(crossTheSeuil);
 
@@ -617,6 +621,69 @@ async function boot(): Promise<void> {
     });
   }
 
+  // ── The routes (lib/app/router.dart, decision D3) ────────────────────
+  // The links in circulation keep their shape. Each door registers its
+  // landing; the threshold is read at each navigation — a fresh visitor
+  // meets the rules first, and the door opens back after ENTRER.
+  const landings = new Map<RouteKind, (route: Route) => void>();
+  let returnTo: string = HASH_SPACE;
+  const router = createHashRouter(
+    {
+      onboarded: () => ledger.hasOnboarded(),
+      resolve: (route) => {
+        if (route.kind === 'seuil') {
+          returnTo = route.returnTo;
+          return;
+        }
+        leaveDoors(route.kind);
+        landings.get(route.kind)?.(route);
+      },
+    },
+    windowHost(),
+  );
+  // The doors of the address bar: leaving one closes what it opened.
+  function leaveDoors(except?: RouteKind): void {
+    if (except !== 'mirror' && (author?.mirrorOpen ?? false)) author?.close();
+    if (except !== 'impact' && hud.impactOpen) hud.closeImpact();
+    if (except !== 'frequencies' && symphony.open) symphony.setOpen(false);
+    if (except !== 'cadavre' && corpse.open) corpse.close();
+  }
+  // A door that closed by its own hand leaves the address bar (router.dart
+  // pops): read each frame — cheaper than a callback in every sheet.
+  function reconcileRoute(): void {
+    const kind = router.current().kind;
+    const gone =
+      (kind === 'mirror' && !(author?.mirrorOpen ?? false)) ||
+      (kind === 'impact' && !hud.impactOpen) ||
+      (kind === 'frequencies' && !symphony.open) ||
+      (kind === 'cadavre' && !corpse.open);
+    if (gone) router.replace(SPACE);
+  }
+  // A reading in progress wins over any door: the landing waits for a
+  // free sky, and the frame brings the address bar back.
+  const landDoor = (open: () => void) => (): void => {
+    if (ritual.phase === 'idle') open();
+  };
+  landings.set('mirror', landDoor(() => author?.open()));
+  landings.set('cadavre', landDoor(() => corpse.openSeed()));
+  landings.set('impact', landDoor(() => hud.openImpact(ledger.stats)));
+  landings.set('frequencies', landDoor(() => {
+    if (!symphonyFailed) symphony.setOpen(true);
+  }));
+  // A place in the void (V3.49): the eye lands where a stranger stood —
+  // and the HUD says so. Coordinates only: the sky's own public metadata.
+  landings.set('ciel', (route) => {
+    if (route.kind !== 'ciel' || route.at === null) return;
+    rig.travelTo(route.at.x, route.at.y, false);
+    hud.machineWhisper('UN ŒIL T\u2019A CONDUIT ICI.');
+  });
+  // « PARTAGER CE LIEU » (celestial_plaque.dart): the place as a link —
+  // the system sheet where the device has one, the clipboard otherwise.
+  async function shareThePlace(x: number, y: number): Promise<void> {
+    const outcome = await shareOrCopy(webShareHost(), shareLink(window.location.origin, { kind: 'ciel', at: { x, y } }), 'KENOS');
+    if (outcome === 'copied') hud.machineWhisper('LIEN COPIÉ.');
+  }
+
   // ── The gates ──────────────────────────────────────────────────────────
   function setMapVisible(visible: boolean): void {
     mapVisible = visible;
@@ -624,22 +691,26 @@ async function boot(): Promise<void> {
     hud.setGateActive('map', visible);
   }
 
+  // The gates that are doors of the address bar walk the router: the
+  // link is in the history, and the back button closes what it opened.
   function toggleGate(gate: string): void {
     if (gate === 'mirror') {
-      if (author?.mirrorOpen) author.close();
-      else author?.open();
+      if (author?.mirrorOpen) router.replace(SPACE);
+      else router.go({ kind: 'mirror' });
     } else if (gate === 'sow') {
       // The seed's sheet stands on a free sky; a second touch takes it back.
-      if (corpse.open) corpse.close();
-      else if (skyIsFree()) corpse.openSeed();
+      if (corpse.open) router.replace(SPACE);
+      else router.go({ kind: 'cadavre' });
     } else if (gate === 'map') {
       setMapVisible(!mapVisible);
     } else if (gate === 'sound') {
       hud.setSoundMuted(audio.toggleMute());
     } else if (gate === 'impact') {
-      hud.toggleImpact(ledger.stats);
-    } else if (gate === 'waves' && !symphonyFailed) {
-      symphony.toggle();
+      if (hud.impactOpen) router.replace(SPACE);
+      else router.go({ kind: 'impact' });
+    } else if (gate === 'waves') {
+      if (symphony.open) router.replace(SPACE);
+      else router.go({ kind: 'frequencies' });
     }
   }
   hud.onGate(toggleGate);
@@ -689,6 +760,8 @@ async function boot(): Promise<void> {
     // The body's own stars go with it.
     sealed.erase();
     hud.closeImpact();
+    // The newborn lands on the sky, not on the door it just left.
+    window.history.replaceState(window.history.state, '', HASH_SPACE);
     window.location.reload();
   });
   hud.onStance((name) => setStance(name));
@@ -976,6 +1049,7 @@ async function boot(): Promise<void> {
     hud.setGateActive('sow', corpse.open);
     hud.setGateActive('impact', hud.impactOpen);
     hud.setGateActive('waves', !symphonyFailed && symphony.open);
+    reconcileRoute();
     // A trace waits at home: the origin's ember says where.
     hud.setSignalWaiting(author?.waitingSignals ?? 0);
     hud.labels(sky.bodySights);
@@ -1011,6 +1085,9 @@ async function boot(): Promise<void> {
       { once: true },
     );
   }
+  // The address bar lands the traveller (router.dart): a door, a place,
+  // or the sky — and walks with the back button from here on.
+  router.start();
 
   // The production ether: the session, the first gaze, the signals' poll.
   void reachEther();

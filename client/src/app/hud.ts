@@ -121,13 +121,16 @@ export interface PlaqueAnchor {
   readonly orbitText: string;
 }
 
-// A world's plaque, and the way back.
+// A world's plaque, and the way back — and, where the world stands, the
+// place made a link (celestial_plaque.dart, V3.49).
 export interface PlaqueOptions {
   readonly title: string;
   readonly kind: string;
   readonly poem: string;
   readonly anchor: PlaqueAnchor | null;
   readonly onTravel: () => void;
+  // Absent when the world's live position is not known: no link, no door.
+  readonly onShare?: (() => void) | undefined;
 }
 
 // The signal: the drift told, the trace, and the two ways out.
@@ -271,6 +274,7 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
   const plaqueOrbitText = byId<HTMLElement>('plaque-orbit-text');
   const plaqueIdle = byId<HTMLElement>('plaque-idle');
   const plaqueTravel = byId<HTMLButtonElement>('plaque-travel');
+  const plaqueShare = byId<HTMLButtonElement>('plaque-share');
   const reception = byId<HTMLElement>('reception');
   const receptionCare = byId<HTMLButtonElement>('reception-care');
   const mirror = byId<HTMLElement>('mirror');
@@ -1283,9 +1287,9 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
 
     // ── The plaque of a world (celestial_plaque.dart) ────────────────
     // Nature, name, two lines — and, for an anchor, what orbits it and
-    // the way there; for a wanderer, that nothing orbits it yet. The
-    // place's shareable link is not ported: the POC reads none.
-    openPlaque({ title, kind, poem, anchor, onTravel }: PlaqueOptions): void {
+    // the way there; for a wanderer, that nothing orbits it yet. And
+    // the place, shareable: a link that lands another eye right here.
+    openPlaque({ title, kind, poem, anchor, onTravel, onShare }: PlaqueOptions): void {
       plaqueKind.textContent = kind;
       plaqueName.textContent = title;
       plaquePoem.textContent = poem;
@@ -1299,6 +1303,8 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
       }
       plaqueTravel.textContent = hasAnchor ? PLAQUE_LINES.travel : PLAQUE_LINES.back;
       plaqueTravel.onclick = onTravel;
+      plaqueShare.hidden = onShare === undefined;
+      plaqueShare.onclick = onShare ?? null;
       plaque.classList.add('is-open');
     },
 
