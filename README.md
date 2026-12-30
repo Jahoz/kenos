@@ -88,6 +88,12 @@ il ouvrirait la démo — sur l'adresse de prod, ce serait la catastrophe), le
 bundle doit porter l'hôte de l'éther ; et la CSP servie nomme cet hôte
 exact — jamais le joker du cloud.
 
+Côté voyageur, la page est tenue pour une application : ses polices
+voyagent en tranches WOFF2 (131 528 octets au premier voyage en démo,
+contre 315 237 en TTF compressés), elle s'installe sur Android comme sur
+iOS (manifeste complet, icône tactile, aucun service worker) — le détail
+dans [`client/README.md`](client/README.md).
+
 ## Convention portfolio
 
 - Projet enregistré dans [`../LOCAL_DEV_PORTS.json`](../LOCAL_DEV_PORTS.json)
@@ -149,7 +155,7 @@ aucune donnée personnelle.
 
 | Canal | Commande | Note |
 |-------|----------|------|
-| **V4 (web)** | `make client-check` puis `make client-dev` | le client three.js ; sans configuration il parle à l'éther de démo |
+| **V4 (web)** | `make client-check` puis `make client-dev` | le client three.js ; sans configuration il parle à l'éther de démo ; il s'installe comme une application (manifeste, iOS) |
 | **PWA (web)** | `flutter build web --release` puis servir `build/web` sur **:4308** | Installable comme PWA (manifest + icônes + service worker). Démo locale : http://localhost:4308 |
 | **Android** | `flutter emulators --launch Medium_Phone_API_36.1` puis `flutter run -d emulator-5554` | APK debug installable directement (`flutter build apk --debug`) |
 | **iOS** | `flutter run -d <simulateur>` | Xcode 26.6 présent — **runtime simulateur à télécharger** (Xcode → Settings → Platforms, ou `xcodebuild -downloadPlatform iOS`) |
@@ -159,7 +165,8 @@ vit dans `site/` — servi sur **:4307**. Copie du pitch deck d'origine, restyl�
 l'identité Cosmic Zen du produit.
 
 Icônes régénérables : `python3 tool/gen_icons.py` (Web PWA + mipmap Android + asset
-catalog iOS, pur stdlib).
+catalog iOS + les icônes du client V4 — celles de son manifeste, son favicon, son icône
+tactile —, pur stdlib ; le masquable 192 y est depuis le 30/12).
 
 ## Qualité
 

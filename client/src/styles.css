@@ -2,41 +2,13 @@
    the registry entry `kenos` is the law. No design is imported. */
 
 /* The product's own voices (assets/fonts — Playfair Display and Space
-   Mono, both SIL OFL), carried by the page: the typography never depends
-   on what the device has installed, and no third party is asked. The
-   build fingerprints them (src/fonts), the page preloads the three the
-   Seuil speaks in. */
-@font-face {
-  font-family: "Space Mono";
-  src: url("./fonts/SpaceMono-Regular.ttf") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Space Mono";
-  src: url("./fonts/SpaceMono-Bold.ttf") format("truetype");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Playfair Display";
-  src: url("./fonts/PlayfairDisplay.ttf") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Playfair Display";
-  src: url("./fonts/PlayfairDisplay-Italic.ttf") format("truetype");
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
-}
+   Mono, both SIL OFL) are carried by the page: the typography never
+   depends on what the device has installed, and no third party is asked.
+   They travel as sliced WOFF2 — tool/subset-fonts.mjs cuts the four TTF
+   into the slices a reader can call for and writes src/fonts/coverage.json
+   (the ranges each file carries) and src/fonts.css, the sheet that
+   declares them; main.ts pulls that sheet in, the page preloads the three
+   latin slices the Seuil speaks in. Nothing is declared here. */
 
 :root {
   --void: #030508;

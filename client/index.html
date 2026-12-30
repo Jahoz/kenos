@@ -17,8 +17,17 @@
   <meta name="description" content="KENOS — l'anti-réseau social. Lance une pensée intime dans l'éther : une seule personne pourra la lire, puis elle s'autodétruira.">
   <meta name="theme-color" content="#030508">
   <title>KENOS — L'anti-réseau social</title>
-  <link rel="icon" type="image/png" href="/favicon.png">
+  <!-- The tab's icon: 48 px, under 3 KB — the page's cache revalidates it
+       on every visit, so it is re-read small (tool/gen_icons.py). -->
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon.png">
   <link rel="manifest" href="/manifest.webmanifest">
+  <!-- iOS reads no manifest icon: the touch icon is its own, and the
+       standalone stance is said twice — Apple's name, the common one. -->
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="KENOS">
+  <meta name="mobile-web-app-capable" content="yes">
   <!-- The sharing cards speak of the product's own address. -->
   <link rel="canonical" href="https://kenos-lemon.vercel.app/">
   <meta property="og:type" content="website">
@@ -29,15 +38,18 @@
   <meta property="og:image" content="https://kenos-lemon.vercel.app/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="KENOS, l'anti-réseau social — le nom en lettres blanches, son O en vert, sous un ciel étoilé">
   <meta property="og:locale" content="fr_FR">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="KENOS — L'anti-réseau social">
   <meta name="twitter:description" content="Une pensée intime, une seule lecture, puis le vide. Sans compte, sans trace.">
   <meta name="twitter:image" content="https://kenos-lemon.vercel.app/og-image.png">
-  <!-- The three voices the Seuil speaks in: asked for before the sheet is read. -->
-  <link rel="preload" href="/src/fonts/SpaceMono-Regular.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="preload" href="/src/fonts/PlayfairDisplay.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="preload" href="/src/fonts/PlayfairDisplay-Italic.ttf" as="font" type="font/ttf" crossorigin>
+  <!-- The three voices the Seuil speaks in — the latin slice of each, asked
+       for before the sheet is read (the other slices come when a text calls
+       for them: src/fonts.css). -->
+  <link rel="preload" href="/src/fonts/SpaceMono-Regular-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/src/fonts/PlayfairDisplay-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/src/fonts/PlayfairDisplay-Italic-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/src/styles.css">
 </head>
 <body>
