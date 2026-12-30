@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { WORLD_RADIUS, PALETTE } from './tokens';
 import { NOISE_3D } from './glsl';
-import { TAU } from './laws';
+import { TAU, clamp } from './laws';
 import { SHAPE } from './shapes';
 import type { BillboardCloud } from './billboards';
 
@@ -16,6 +16,14 @@ import type { BillboardCloud } from './billboards';
 //  · the lens — the photon ring that hugs the shadow, and the far side's
 //    light bent over it: strongest seen edge-on, gone seen from the sky.
 // A slow stream of matter falls in, forever.
+//
+// The approach — the V4's own law over the Dart's. system_painter.dart
+// paints the heart the same at every gaze: a disc of pure black, a 1.2 px
+// rim of rose, a wide breath of rose at 0.05 — it only grows with the
+// zoom. So at the rest zoom the gouffre is the product's, a black disc
+// and a hairline that does not crush the constellations; the lensing
+// lights up as the eye nears, a zoom unit above the floor, and keeps all
+// its glare up close. rig.ts owns the zoom's laws — this only reads them.
 
 // In shadow radii.
 const DISK = Object.freeze({ inner: 1.06, outer: 2.6 });
@@ -23,6 +31,30 @@ const LENS_SPAN = 1.9;
 const STREAM_COUNT = 72;
 // One mote takes this long to fall from the rim to the horizon (ms).
 const STREAM_FALL_MS = 26000;
+
+// Zoom units above the floor over which the lensing regains its glare.
+export const APPROACH_SPAN = 1.0;
+
+/** 0 at the rest zoom, 1 a span above the floor — an eased step. Pure. */
+export function approachOf(zoom: number, zoomFloor: number): number {
+  const t = clamp((zoom - zoomFloor) / APPROACH_SPAN, 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+// What the halo and the stream wear: [at rest, up close]. The shaders read
+// the same approach as uGlare and mix their own ink with it.
+export const GLARE = Object.freeze({
+  haloReach: [2.0, 3.6] as const,
+  haloBreath: [0.025, 0.07] as const,
+  streamAlpha: [0.45, 1] as const,
+});
+
+const lerp = (pair: readonly [number, number], t: number): number => pair[0] + (pair[1] - pair[0]) * t;
+
+// The halo sits this far behind the shadow's own plane (world units): the
+// depth the shadow wrote keeps it outside the silhouette — absence stays
+// absolute, the breath never veils the disc.
+const HALO_SETBACK = 0.02;
 
 const DISK_VERT = /* glsl */ `
 varying vec2 vPos;
@@ -39,6 +71,7 @@ precision highp float;
 uniform float uTime;
 uniform float uInner;
 uniform float uOuter;
+uniform float uGlare;
 uniform vec2 uEye;
 uniform vec3 uHot;
 uniform vec3 uRose;
@@ -65,9 +98,14 @@ void main() {
   vec3 col = mix(uHot, uRose, smoothstep(0.0, 0.16, t));
   col = mix(col, uDeep, smoothstep(0.22, 1.0, t));
   // Light: one thin white-hot rim at the horizon's edge, a fast fall,
-  // then the dark rose of the outer disk. The whole disk breathes.
+  // then the dark rose of the outer disk. The whole disk breathes. At
+  // rest (uGlare at zero) the rim is the product's hairline and the disk
+  // a whisper of rose; up close it is the whole white-hot light.
   float rim = exp(-t * 16.0);
-  float bright = 0.045 + 0.3 * pow(1.0 - t, 2.2) + 1.05 * rim;
+  float base = mix(0.02, 0.045, uGlare);
+  float body = mix(0.08, 0.3, uGlare);
+  float hot = mix(0.2, 1.05, uGlare);
+  float bright = base + body * pow(1.0 - t, 2.2) + hot * rim;
   bright *= 0.94 + 0.06 * sin(sec * 0.7);
   // Doppler beaming: the matter that comes toward the eye burns brighter.
   float toward = dot(vec2(sin(ang), -cos(ang)), uEye);
@@ -93,6 +131,7 @@ precision highp float;
 uniform float uPitch;
 uniform float uSpan;
 uniform float uRingK;
+uniform float uGlare;
 uniform vec3 uHot;
 uniform vec3 uRose;
 
@@ -104,16 +143,19 @@ void main() {
   float side = uPitch;
   float outside = smoothstep(0.985, 1.0, r);
   // 1. The photon ring: a hairline of light hugging the shadow — never
-  //    thinner than a pixel, so it never shimmers.
+  //    thinner than a pixel, so it never shimmers. At rest (uGlare at
+  //    zero) it is the product's own: a rose hairline, a third of its
+  //    ink, under the bloom's threshold; up close, the white-hot line.
   float ring = exp(-pow((r - 1.03) * uRingK, 2.0));
   float beam = 1.0 + 0.42 * q.x / max(r, 0.25);
   // 2. The far side's rim, bent over the shadow: a thicker, brighter arc
-  //    above, a thread below — both gone seen from the sky.
+  //    above, a thread below — both gone seen from the sky, both a
+  //    whisper at rest.
   float up = q.y / max(r, 0.25);
   float arc = exp(-pow((r - 1.0 - 0.1 * side) * (22.0 + 10.0 * side), 2.0)) * smoothstep(-0.2, 0.5, up);
   float thread = exp(-pow((r - 1.0 - 0.03 * side) * (26.0 + 8.0 * side), 2.0)) * smoothstep(0.2, -0.5, up) * 0.5;
-  vec3 col = mix(uRose, uHot, 0.55 * ring);
-  float a = ring * 0.8 * beam + (arc * 0.55 + thread) * side;
+  vec3 col = mix(uRose, uHot, mix(0.2, 0.55, uGlare) * ring);
+  float a = ring * mix(0.26, 0.8, uGlare) * beam + (arc * 0.55 + thread) * side * mix(0.25, 1.0, uGlare);
   // Nothing inside the shadow: absence stays absolute.
   a *= outside;
   // 3. A breath of rose around it all — outside the shadow only.
@@ -123,9 +165,9 @@ void main() {
 `;
 
 // The per-frame context the sky hands its painters (sky.ts owns the
-// whole one).
+// whole one). The rig's zoom and floor read the approach.
 export interface FrameContext {
-  readonly rig: { readonly pitch: number };
+  readonly rig: { readonly pitch: number; readonly zoom: number; readonly zoomFloor: number };
   readonly camera: THREE.Camera;
   readonly dEye: number;
   readonly dScale: number;
@@ -151,6 +193,7 @@ export function createBlackHole(): BlackHole {
     uTime: { value: 0 },
     uInner: { value: R * DISK.inner },
     uOuter: { value: R * DISK.outer },
+    uGlare: { value: 0 },
     uEye: { value: new THREE.Vector2(0, -1) },
     uHot: { value: new THREE.Color(0xffe4d6) },
     uRose: { value: new THREE.Color(PALETTE.roseText) },
@@ -178,6 +221,7 @@ export function createBlackHole(): BlackHole {
     uPitch: { value: 0.5 },
     uSpan: { value: LENS_SPAN },
     uRingK: { value: 60 },
+    uGlare: diskUniforms.uGlare,
     uHot: diskUniforms.uHot,
     uRose: diskUniforms.uRose,
   };
@@ -217,6 +261,7 @@ export function createBlackHole(): BlackHole {
   const deep = new THREE.Color(0x9f2a3c);
   const hot = new THREE.Color(PALETTE.roseText);
   const _mote = new THREE.Color();
+  const _sight = new THREE.Vector3();
 
   return {
     group,
@@ -227,6 +272,8 @@ export function createBlackHole(): BlackHole {
       // The whole hole recedes with the eye, as one body.
       const recede = far(0.5, 0.5);
       const shadowPx = R * recede * pxPerWorld(0, 0, 0);
+      // The approach: nil at the rest zoom, whole a span above the floor.
+      const glare = approachOf(rig.zoom, rig.zoomFloor);
 
       // The shadow: absence, written in depth.
       solid.push(0, 0, 0, shadowPx, black, 1, SHAPE.horizon);
@@ -236,6 +283,7 @@ export function createBlackHole(): BlackHole {
       // stands in the disk's frame — the beaming follows it.
       disk.scale.setScalar(recede);
       diskUniforms.uTime.value = nowMs;
+      diskUniforms.uGlare.value = glare;
       const eyeX = camera.position.x;
       const eyeY = -camera.position.z;
       const eyeLength = Math.hypot(eyeX, eyeY);
@@ -248,14 +296,18 @@ export function createBlackHole(): BlackHole {
       // The ring keeps at least a pixel and a hair of width.
       lensUniforms.uRingK.value = Math.min(60, shadowPx / 1.15);
 
-      // A breath of rose around it all.
+      // A breath of rose around it all — a whisper at rest, tight; the
+      // wide breath up close. It sits behind the shadow's own plane: the
+      // depth the shadow wrote keeps it outside the silhouette.
       const breath = reducedMotion ? 1 : 0.9 + 0.1 * Math.sin(nowMs * 0.00035);
-      glow.push(0, 0, 0, shadowPx * 3.6, rose, 0.07 * breath, SHAPE.soft);
+      _sight.copy(camera.position).normalize().multiplyScalar(-HALO_SETBACK);
+      glow.push(_sight.x, _sight.y, _sight.z, shadowPx * lerp(GLARE.haloReach, glare), rose, lerp(GLARE.haloBreath, glare) * breath, SHAPE.soft);
 
       // The stream: matter forever falling from the rim to the horizon.
       // The near side passes in front of the shadow; the far side is
       // swallowed by it — the depth buffer keeps the law.
       const sec = nowMs / STREAM_FALL_MS;
+      const streamAlpha = lerp(GLARE.streamAlpha, glare);
       for (const mote of stream) {
         const p = (sec * mote.pace + mote.phase) % 1;
         const radius = R * recede * (DISK.outer * 0.86 + (1.02 - DISK.outer * 0.86) * p);
@@ -269,7 +321,7 @@ export function createBlackHole(): BlackHole {
           mz,
           (2.8 + mote.size * 2.0) * dScale * clampPerspective(ctx, mx, mz),
           _mote,
-          Math.sin(p * Math.PI) * 0.5,
+          Math.sin(p * Math.PI) * 0.5 * streamAlpha,
           SHAPE.glow,
         );
       }
