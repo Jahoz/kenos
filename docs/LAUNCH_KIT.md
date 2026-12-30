@@ -63,7 +63,7 @@ chose qui reste à choisir est LA DATE de la vague (cible : 9/11).
 
 | Jour | Qui | Le geste | Où ça vit |
 |---|---|---|---|
-| **J-9 — sam. 31/10** | Hugo | **La lettre Z/T/C** : au prochain saut visible, poser 4 doigts sur la carte (le HUD V3.92 s'arme), lire `TELEM Z… T… C…` au moment du saut — et noter le contexte (PWA installée ou navigateur). | `docs/ANIMATION_SWEEP_CCC-04.md`, « la question à cocher » |
+| **J-9 — sam. 31/10** | Hugo | **La lettre Z/T/C** : au prochain saut visible, poser 4 doigts sur la carte (le HUD V3.92 s'arme), lire `TELEM Z… T… C…` au moment du saut — et noter le contexte (PWA installée ou navigateur). (Geste de l'app Flutter — le client V4 ne porte pas la télémétrie à quatre doigts.) | `docs/ANIMATION_SWEEP_CCC-04.md`, « la question à cocher » |
 | **J-8 — dim. 01/11** | Hugo décide, la session exécute | **La décision que la lettre déclenche** : (1) Z et C bougent ensemble → la 5e correction vit dans `TravelCamera.attach` (viewport) ; (2) T domine → parallaxe capteur ; (3) tous ~0 → les étoiles. La correction voyage en PR — ou statu quo, le repos étant prouvé immobile. | les trois cases de `docs/ANIMATION_SWEEP_CCC-04.md` |
 | **J-7 → J-2 — 02–07/11** | Hugo | **Les préparatifs doux** (sans date fixe, ils respirent dans la semaine) : la liste des 20–30 semeurs, les assets des boards préparés une seule fois, le backlog de poèmes grossi avant mi-novembre. Le veilleur nocturne tourne sans nous. | § 2 · § 6 · § 3 |
 | **J-1 — dim. 08/11** | la session | **La veille au calme** : au plus tard ici, la 5e correction (si la lettre en a décidé une) est mergée et déployée — après, le code dort jusqu'à l'après-vague. La nuit du 8 au 9, le smoke-prod doit se lever vert : sa dernière lecture avant l'afflux. | `scripts/smoke_prod.sh` · § 7 |
@@ -175,7 +175,7 @@ la relecture humaine d'À RELIRE couvre ce cas par design).
 
 **Le rituel, une fois par mois (~5 minutes)** :
 
-1. **Ouvrir** l'Observatoire (appui long L'Aube) → LES ÉCLATS.
+1. **Ouvrir** l'Observatoire (appui long sur le nœud d'origine) → LES ÉCLATS.
 2. **Semer** : SEMER 4/8/12 + thème libre. La clé vit côté serveur,
    les deux passes aussi — les survivants tombent en À RELIRE.
    (Sans clé : le module le DIT — ajoute le secret et recommence.)
@@ -248,7 +248,7 @@ A few details I care about:
 
 The interface is French; the gesture is universal (I hope). The web
 version is a PWA — nothing to install. The code is source-available
-(non-commercial) and the SQL layer carries 174 pgTAP invariants:
+(non-commercial) and the SQL layer carries a pgTAP suite of invariants:
 https://github.com/Jahoz/kenos
 
 I'd be glad to sow a private "salon" (a one-link, invite-only

@@ -44,6 +44,15 @@ dump de la base ne tient aucune porte. Le lien meurt avec l'anneau.
 
 ## Démarrage rapide (mode démo, sans backend)
 
+Le plus rapide — le client web V4 (aucun outil Flutter) :
+
+```bash
+make client-install      # pnpm install --frozen-lockfile
+make client-dev          # l'éther de démo, sans configuration
+```
+
+L'app Flutter (legacy, en prod jusqu'à la bascule) :
+
 ```bash
 cd ~/Developer/projects/kenos
 flutter pub get
@@ -51,7 +60,7 @@ flutter run   # iOS simulator, Android, macOS…
 ```
 
 Sans identifiants Supabase, l'app démarre en **MODE DÉMO LOCAL** : un éther
-simulé d'une douzaine d'échos, avec la sémantique exacte du backend (lecture
+simulé de 120 échos (14 curatés + 106), avec la sémantique exacte du backend (lecture
 unique atomique incluse). Idéal pour découvrir l'expérience.
 
 ## Le client web V4 (three.js)
@@ -65,7 +74,7 @@ tout. Le plan, la liste de parité et le phasage sont dans
 ```bash
 make client-install      # pnpm install --frozen-lockfile
 make client-dev          # le serveur de développement — l'éther de démo, sans configuration
-make client-check        # lint · types · tests · build · budget (≤ 350 Ko gz) — la CI, en local
+make client-check        # lint · types · tests · build · budget (≤ 350 Ko gz) — la CI, en local (hors `pnpm audit --audit-level=high`, que la CI joue avant)
 make deploy-web-preview  # construit pour le vrai éther, pose un APERÇU et le fume — la prod intacte
 KENOS_BASCULE=1 make deploy-web  # la bascule : aperçu fumé, promotion de CET aperçu, portes sur prod — le mot d'Hugo (plan §7, phase 5)
 make deploy-rollback     # ramène la production au déploiement précédent
@@ -129,6 +138,8 @@ flutter run \
   --dart-define=SUPABASE_ANON_KEY=eyJhbGciOi...
 ```
 
+Le client web V4, lui, lit son éther **au build** : `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` dans `client/.env.local` (jamais commité), puis `(cd client && pnpm dev)` — sans les deux, il ouvre la démo.
+
 La première ligne du HUD dit alors LIAISON (DÉMO sans identifiants) — le
 bandeau `KENOS // LIAISON ÉTABLIE` des premières versions n'existe plus.
 L'authentification est **anonyme et silencieuse** (`signInAnonymously`) :
@@ -154,16 +165,18 @@ catalog iOS, pur stdlib).
 
 ```bash
 make analyze     # flutter analyze — 0 issue
-make test        # 415 tests Dart : chiffrement, culling, contrôleurs, parcours UI
-make db-test     # 373 invariants SQL (pgTAP) : RPC + tentatives d'effraction RLS
+make test        # la suite Dart : chiffrement, culling, contrôleurs, parcours UI
+make db-test     # la suite SQL (pgTAP, 17 fichiers) : RPC + tentatives d'effraction RLS
 make e2e         # boucle complète sur le PostgREST local réel (28 vérifications)
 make client-check  # le client V4 : lint, types, tests, build, budget
 ```
 
 Le test `app_flow_test.dart` rejoue le parcours réel : seuil → carte →
 Mindful Hold 3 s → révélation → burn 10 s → dissolution → retrait de l'étoile.
-CI (GitHub Actions) : analyze + tests, build web (compile le shader GLSL),
-et job SQL qui applique les migrations sur une stack locale vierge avant
+CI (GitHub Actions) : côté Flutter, analyze + tests et build web (compile le
+shader GLSL) ; côté client V4, audit des dépendances, lint, types, tests, build
+et budget de bundle (`.github/workflows/client.yml`) ; et job SQL qui applique
+les migrations sur une stack locale vierge avant
 de lancer pgTAP — c'est lui qui aurait attrapé le bug de `search_path`
 avant tout branchement réel.
 
@@ -174,7 +187,7 @@ et [`CONTRIBUTING.md`](CONTRIBUTING.md) (règles, commandes, carte des tests).
 
 ---
 
-## Architecture (feature-first, Clean simplifiée)
+## Architecture — l'app Flutter (feature-first, Clean simplifiée)
 
 ```
 lib/
@@ -200,6 +213,8 @@ lib/
 shaders/               # ether_dissolve.frag — dispersion en particules réelles
 ```
 
+Le client web V4 a le sien dans `client/src/` — `sky/` le ciel, `ether/` l'éther et le scellement, `app/` la main et le routeur `#/…`, `culture/`, `braise/`, `observatory/`, `audio/`, `guards/`, `stats/`, `state/`, `voice/` ; l'arbre commenté est dans `client/README.md`.
+
 ### Le cœur du réacteur : `consume_echo`
 
 La lecture unique est **atomique côté serveur** (`FOR UPDATE SKIP LOCKED`) :
@@ -216,7 +231,7 @@ est filtré par un passe-bas (α = 0,08). Le déplacement de chaque étoile est
 proches suivent la main, le fond stellaire demeure. Sans capteurs (web, macOS,
 simulateur), une dérive sinusoïdale lente prend le relais — l'espace reste vivant.
 
-### Le son
+### Le son (app Flutter)
 
 `tool/gen_audio.py` synthétise tous les assets (aucune dépendance) :
 un drone 70 Hz bouclé **sans couture auditive** (fréquences = multiples entiers
@@ -225,6 +240,8 @@ de 1/durée, LFO à cycle entier) et quatre cloches pures pentatoniques
 le **pitch du drone monte de 1.0 à 1.5** avec l'anneau de charge — et redescend
 si l'on relâche.
 
+Le client web V4, lui, synthétise tout à l'exécution — drone, cloches, ondes de la Symphonie — et ne porte aucun WAV (`client/src/audio/`).
+
 ---
 
 ## Améliorations apportées au CDC initial
@@ -232,8 +249,7 @@ si l'on relâche.
 1. **Fuite majeure corrigée** : le CDC prévoyait une politique RLS
    `FOR SELECT USING (auth.uid() != author_id)` sur la table `echoes` — ce qui
    exposait `encrypted_text` à **tous** les clients. Désormais la table est
-   totalement opaque (`REVOKE ALL` + aucune politique SELECT) et la carte lit
-   une **vue `echoes_map` sans aucune colonne de texte**.
+   totalement opaque (`REVOKE ALL` + aucune politique SELECT) et la carte lit la RPC `fetch_map_sector`, qui ne rend que des métadonnées.
 2. **RPC durcis** : `SET search_path` sur les fonctions `SECURITY DEFINER`
    (anti-hijack), garde `author_id <> auth.uid()` dans `consume_echo` (on ne
    peut pas intercepter son propre écho, même avec un client modifié),
