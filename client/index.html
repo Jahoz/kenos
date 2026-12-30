@@ -380,17 +380,35 @@
     <div id="ring-live">
       <p id="ring-previous-label" class="mono-label is-teal is-center" hidden></p>
       <p id="ring-previous" class="ring-previous" hidden></p>
+      <!-- The phrase that precedes, heard and seen: its line of breath
+           under its name (a song only). -->
+      <div id="ring-previous-breath" class="ring-breath is-previous" hidden aria-hidden="true"></div>
       <button type="button" id="ring-listen" class="quiet" hidden>Écouter</button>
       <p id="ring-first" class="mono-hint is-teal"></p>
-      <div id="ring-pad" class="ring-pad" hidden aria-label="Le pad — touche pour jouer une note">
-        <svg id="ring-thread" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
-        <p class="pad-empty">TOUCHE — LA HAUTEUR EST LA NOTE,<br>LE RYTHME EST TON GESTE</p>
+      <!-- LA CHANSON ET LES ONDES — the composer: the pad as an instrument
+           (the height is the note, the abscissa free, the time the rhythm),
+           under it the line of what will be heard and the count beside it.
+           Dressed by src/culture/corpse-sheets.ts. -->
+      <div id="ring-composer" hidden>
+        <p id="ring-pad-hint" class="mono-hint pad-hint">Touche — la hauteur est la note, le rythme est ton geste.</p>
+        <div id="ring-pad" class="ring-pad" aria-label="Le pad — touche pour jouer une note">
+          <svg id="ring-thread" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <span class="pad-end is-high" aria-hidden="true">Aigu</span>
+          <span class="pad-end is-low" aria-hidden="true">Grave</span>
+          <span id="ring-pad-note" class="pad-note" aria-hidden="true"></span>
+        </div>
+        <div class="breath-row">
+          <div id="ring-breath" class="ring-breath" aria-hidden="true"></div>
+          <p id="ring-count" class="ring-count" aria-live="off"></p>
+        </div>
       </div>
       <div id="ring-phrase-acts" class="phrase-acts" hidden>
         <button type="button" id="ring-hear" class="quiet">Écouter ma phrase</button>
+        <button type="button" id="ring-undo" class="quiet">Retirer la dernière</button>
         <button type="button" id="ring-erase" class="quiet">Effacer</button>
       </div>
       <input id="ring-line" maxlength="140" placeholder="une ligne, puis le vide" autocomplete="off" aria-label="Ta ligne">
+      <p id="ring-line-count" class="ring-line-count" aria-live="off" hidden>0/140</p>
       <button type="button" id="ring-give" class="door">Donner la ligne</button>
     </div>
     <button type="button" id="ring-silence" class="quiet">Garder son silence</button>
@@ -401,6 +419,10 @@
   <section id="ring-read" class="sheet corpse" role="dialog" aria-labelledby="ring-read-name">
     <p id="ring-read-name" class="kicker is-teal is-center">CONSTELLATION REFERMÉE</p>
     <canvas id="ring-figure" width="208" height="208" aria-hidden="true"></canvas>
+    <!-- LA CHANSON ET LES ONDES — the song's line of breath under its
+         figure: the cursor crosses the phrases in order, each station
+         lighting as it sounds. Dressed by src/culture/corpse-sheets.ts. -->
+    <div id="ring-song-breath" class="ring-breath is-song" hidden aria-hidden="true"></div>
     <p id="ring-song-state" class="mono-hint" hidden></p>
     <div id="ring-lines"></div>
     <button type="button" id="ring-replay" class="quiet" hidden>Rejouer la chanson</button>
@@ -502,15 +524,21 @@
     <button type="button" id="impact-forge" class="impact-forge">TRANSMETTRE LA BRAISE</button>
   </section>
 
-  <!-- The Symphonie Collective: the sky as an instrument. -->
+  <!-- The Symphonie Collective: the sky as an instrument. The desk speaks
+       (LA CHANSON ET LES ONDES): the count and the bearing, the four
+       timbres as a legend with the note under the finger named beside
+       them, the help shortened — three lines on a phone, the head on one
+       line at a desk. The band of glyphs stays. Dressed by src/app/hud.ts. -->
   <aside id="symphony" aria-label="La Symphonie" hidden>
     <div class="symphony-head">
       <span class="kicker">LA SYMPHONIE</span>
       <span id="symphony-status"></span>
       <span id="symphony-bearing"></span>
     </div>
+    <div id="symphony-legend" class="symphony-legend" aria-hidden="true"></div>
+    <span id="symphony-note" class="symphony-note" aria-hidden="true"></span>
     <div id="symphony-desk" aria-hidden="true"></div>
-    <p class="mono-hint">TOUCHE POUR JOUER · TIENS POUR TENIR LA NOTE · GLISSE POUR UNE PHRASE · TOUCHE UNE ONDE POUR LA REJOINDRE</p>
+    <p class="symphony-hand">Touche · tiens · glisse · rejoins une onde</p>
   </aside>
 
   <!-- The Symphonie explains itself once (frequencies_screen.dart, the

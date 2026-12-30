@@ -152,6 +152,7 @@ function mountInstall(root: ParentNode, host: ShellHost): void {
   if (bar === null || hint === null || go === null || no === null) return;
   // Dismissed once, or already living on the home screen: never a word.
   if (host.dismissedAlready || host.standalone) return;
+  watchShellBar(bar);
 
   let state: InstallState = { ...INSTALL_QUIET, entered: host.enteredAlready };
   let timer: number | null = null;
@@ -246,6 +247,7 @@ function mountFresh(root: ParentNode, host: ShellHost): void {
   const go = root.querySelector<HTMLButtonElement>('#kenos-fresh-go');
   const no = root.querySelector<HTMLButtonElement>('#kenos-fresh-no');
   if (bar === null || go === null || no === null) return;
+  watchShellBar(bar);
   // Said once per page: reloaded, or closed.
   let settled = false;
   const check = (): void => {
@@ -271,6 +273,29 @@ function mountFresh(root: ParentNode, host: ShellHost): void {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') check();
   });
+}
+
+// ── The bars' height ─────────────────────────────────────────────────
+
+// A bar takes the foot of the sky. Whatever stands there — the
+// Symphonie's desk, a sheet — reads the tallest bar shown from one custom
+// property the shell keeps true (styles.css: `--kenos-bar-h`, 0px when
+// none stands), instead of guessing a number or measuring each frame.
+const BAR_HEIGHT_PROPERTY = '--kenos-bar-h';
+const shellBars: HTMLElement[] = [];
+
+function syncShellBarHeight(): void {
+  let tallest = 0;
+  for (const bar of shellBars) {
+    if (!bar.hidden) tallest = Math.max(tallest, bar.offsetHeight);
+  }
+  document.documentElement.style.setProperty(BAR_HEIGHT_PROPERTY, `${tallest}px`);
+}
+
+/** The bar's height is declared to the page whenever it shows, hides or resizes. */
+function watchShellBar(bar: HTMLElement): void {
+  shellBars.push(bar);
+  new ResizeObserver(syncShellBarHeight).observe(bar);
 }
 
 // ── The mount ─────────────────────────────────────────────────────────

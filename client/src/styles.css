@@ -4744,3 +4744,664 @@ body.is-reduced #reveal.is-slinging {
   }
 }
 /* ── End of L'Aube's ember ── */
+
+/* ── LA CHANSON ET LES ONDES (phase 4) ────────────────────────────────
+   The creation of the songs, cared for: a quiet sky under every sheet,
+   the composer's pad as an instrument, the breath line, the stations,
+   the reading's line, the Symphonie's desk that speaks. This block
+   completes, by the order of the cascade, the rules above it — it never
+   bends the doors' shape nor the sheets' heads. */
+
+/* ── The quiet sky ── The Dart's sheets are dialogs of the root
+   navigator (showGeneralDialog): a barrier of void over the whole sky —
+   nothing of the HUD reads through, and the sky's furniture waits in the
+   dark until the sheet goes. Two of them veil at 54 % instead
+   (reveal_sheet.dart, reception_sheet.dart: Colors.black54): the reading
+   and the reception keep their glass and the sky dimmed behind them.
+   One rule for every sheet — never sheet by sheet. */
+.sheet {
+  background: var(--void-deep);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+#reveal,
+#reception {
+  background: rgba(7, 9, 15, 0.82);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+body:has(.sheet.is-open):not(:has(#reveal.is-open, #reception.is-open)) #hud,
+body:has(.sheet.is-open):not(:has(#reveal.is-open, #reception.is-open)) #stances,
+body:has(.sheet.is-open):not(:has(#reveal.is-open, #reception.is-open)) #fold,
+body:has(.sheet.is-open):not(:has(#reveal.is-open, #reception.is-open)) #origin,
+body:has(.sheet.is-open):not(:has(#reveal.is-open, #reception.is-open)) #labels,
+body:has(.sheet.is-open):not(:has(#reveal.is-open, #reception.is-open)) #hint {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 900ms ease, visibility 0s linear 900ms;
+}
+
+body.is-reduced:has(.sheet.is-open) #hud,
+body.is-reduced:has(.sheet.is-open) #stances,
+body.is-reduced:has(.sheet.is-open) #fold,
+body.is-reduced:has(.sheet.is-open) #origin,
+body.is-reduced:has(.sheet.is-open) #labels,
+body.is-reduced:has(.sheet.is-open) #hint {
+  transition: none;
+}
+
+/* The ether's word is never swallowed by a sheet: it stands above every
+   sheet, and while one stands it speaks in the strip of sky under it —
+   the Dart's own snackbar, at the foot of the panel's scaffold. */
+#machine-whisper {
+  z-index: 8;
+}
+
+body:has(.sheet.is-open) #machine-whisper {
+  top: auto;
+  bottom: 22px;
+}
+
+body.is-reduced #machine-whisper {
+  transition: none;
+}
+/* ── End of the quiet sky ── */
+
+/* ── The shell's bars ── The bars declare their height (app/shell.ts:
+   --kenos-bar-h); whatever stands at the foot of the sky rises by it —
+   a sheet, the Symphonie's desk — never under a bar. */
+.sheet,
+.sheet.corpse {
+  bottom: calc(6vh + var(--kenos-bar-h, 0px));
+  max-height: calc(100vh - 48px - var(--kenos-bar-h, 0px));
+}
+
+/* ── The ring's sheet: the measure and the hands ── The stations say
+   where the song stands: full for a phrase given, half for the one being
+   written, hollow for those still owed. The quiet hands speak as the
+   Dart writes them — in capitals — and offer a finger its 44 px. The
+   gate is visibly shut while nothing can leave: no note, a listening.
+   The sheet breathes tightly, so the whole composer stands on a phone
+   and at a desk. */
+#ring-write {
+  padding: 16px 30px 14px;
+}
+
+#ring-write .ring-measure {
+  margin-top: 10px;
+}
+
+#ring-write #ring-countdown {
+  margin-bottom: 0;
+}
+
+#ring-write #ring-state,
+#ring-live > .mono-label,
+#ring-live > .mono-hint {
+  margin-top: 10px;
+}
+
+#ring-write .corpse-tale {
+  line-height: 1.7;
+}
+
+.ring-measure {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  height: 12px;
+}
+
+.ring-measure .station {
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.ring-measure .station.is-drawn {
+  background: var(--teal);
+}
+
+.ring-measure .station.is-now {
+  border: 1px solid var(--teal);
+  background: linear-gradient(90deg, var(--teal) 50%, transparent 50%);
+}
+
+.ring-measure .station.is-next {
+  border: 1px solid rgba(244, 244, 246, 0.28);
+}
+
+#ring-write .quiet,
+#ring-read .quiet {
+  min-height: 44px;
+  text-transform: uppercase;
+}
+
+#ring-write .quiet:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+#ring-phrase-acts {
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+
+#ring-phrase-acts .quiet {
+  margin-top: 2px;
+}
+
+#ring-give {
+  margin-top: 12px;
+}
+
+#ring-silence {
+  margin-top: 6px;
+}
+
+#ring-give:disabled {
+  opacity: 0.38;
+  color: rgba(244, 244, 246, 0.42);
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.1);
+  cursor: default;
+}
+
+/* The line's measure under a poem's field, as the Dart's counts it. */
+.ring-line-count {
+  margin: 4px 0 0;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  text-align: right;
+  color: rgba(244, 244, 246, 0.6);
+}
+
+/* ── The composer's pad ── An instrument: the void's own ground, the
+   faintest grid — a note a row —, the three seams of the octaves, each
+   DO named beside its row at the left in the machine's small voice, the
+   ends said. The whole width of the sheet less its margins: 326 px on a
+   phone, 240 px tall there; 360 × 280 at a desk. The hint stands above,
+   on one line. */
+#ring-pad-note,
+.pad-end,
+.pad-octave,
+.pad-ripple,
+.pad-dot {
+  pointer-events: none;
+}
+
+.pad-hint {
+  margin-top: 10px;
+  font-size: 8.5px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.ring-pad {
+  width: 100%;
+  max-width: 360px;
+  height: 280px;
+  margin: 8px auto 0;
+  border-color: rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  background:
+    linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(25% - 0.5px),
+      rgba(244, 244, 246, 0.24) calc(25% - 0.5px),
+      rgba(244, 244, 246, 0.24) calc(25% + 0.5px),
+      transparent calc(25% + 0.5px),
+      transparent calc(50% - 0.5px),
+      rgba(244, 244, 246, 0.24) calc(50% - 0.5px),
+      rgba(244, 244, 246, 0.24) calc(50% + 0.5px),
+      transparent calc(50% + 0.5px),
+      transparent calc(75% - 0.5px),
+      rgba(244, 244, 246, 0.24) calc(75% - 0.5px),
+      rgba(244, 244, 246, 0.24) calc(75% + 0.5px),
+      transparent calc(75% + 0.5px)
+    ),
+    repeating-linear-gradient(to bottom, rgba(244, 244, 246, 0.05) 0, rgba(244, 244, 246, 0.05) 1px, transparent 1px, transparent 5%),
+    var(--void);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#ring-thread polyline {
+  stroke: rgba(244, 244, 246, 0.24);
+  stroke-width: 1;
+}
+
+.pad-octave {
+  position: absolute;
+  left: 7px;
+  display: flex;
+  align-items: baseline;
+  height: 5%;
+  margin: 0;
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: rgba(244, 244, 246, 0.45);
+}
+
+/* The octave's digit of a note's name (app/note-label.ts): written plain,
+   a little smaller than its syllable, on the baseline — read at four
+   times a phone's density, a font's own subscript stood four pixels
+   tall and four seams read all « DO ». */
+.note-octave {
+  font-size: 0.8em;
+  font-style: normal;
+}
+
+.pad-end {
+  position: absolute;
+  right: 8px;
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: rgba(244, 244, 246, 0.32);
+}
+
+.pad-end.is-high {
+  top: 6px;
+}
+
+.pad-end.is-low {
+  bottom: 6px;
+}
+
+/* The note just played, in the corner, in the hue of its band. */
+.pad-note {
+  position: absolute;
+  top: 5px;
+  left: 8px;
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+
+.pad-dot {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  font-family: var(--mono);
+  font-size: 7px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--light);
+  text-shadow: 0 0 2px rgba(3, 5, 8, 0.75);
+  transition: transform 160ms ease;
+}
+
+/* The last touch is ringed in its hue. */
+.pad-dot.is-last {
+  box-shadow: 0 0 0 2px var(--void), 0 0 0 3px var(--hue);
+}
+
+/* The note that sounds swells. */
+.pad-dot.is-sounding {
+  transform: scale(1.55);
+}
+
+.pad-ripple {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border: 1px solid var(--cyan);
+  border-radius: 50%;
+  animation: kenos-pad-ripple 700ms ease-out forwards;
+}
+
+@keyframes kenos-pad-ripple {
+  from {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+
+  to {
+    transform: scale(3.4);
+    opacity: 0;
+  }
+}
+
+/* ── The line of breath ── Under the pad: a band of 28 px where every
+   note is a segment as long as its hold, in the hue of its time; the
+   count beside it. A cursor crosses the band while the phrase is heard,
+   and the note that sounds glows. Under the closed song's figure, the
+   same line carries the whole song, a phrase's stations lighting as they
+   sound. */
+.breath-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.ring-breath {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 28px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* The air between two notes is drawn inside the segment's own width, so
+   the cursor's place (a share of the band) is the segment's true edge. */
+.breath-note {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  width: 0;
+  min-width: 2px;
+  height: 10px;
+  border-left: 2px solid transparent;
+  border-radius: 2px;
+  background: var(--hue, var(--teal));
+  background-clip: padding-box;
+  opacity: 0.85;
+}
+
+.breath-note.is-sounding {
+  opacity: 1;
+  box-shadow: 0 0 8px var(--hue, var(--teal));
+}
+
+.breath-cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  margin-left: -0.5px;
+  background: var(--light);
+  box-shadow: 0 0 6px rgba(244, 244, 246, 0.6);
+  pointer-events: none;
+  transition: left 50ms linear;
+}
+
+.ring-count {
+  flex: 0 0 auto;
+  max-width: 132px;
+  margin: 0;
+  font-size: 9px;
+  letter-spacing: 2px;
+  line-height: 1.6;
+  text-align: right;
+  text-transform: uppercase;
+  color: rgba(244, 244, 246, 0.62);
+  /* « HUIT NOTES — LE MAXIMUM » folds in two balanced lines — not
+     « HUIT NOTES — LE » over a « MAXIMUM » left alone. */
+  text-wrap: balance;
+}
+
+.ring-count.is-nudged {
+  animation: kenos-count-nudge 900ms ease;
+}
+
+@keyframes kenos-count-nudge {
+  from {
+    color: var(--light);
+    text-shadow: 0 0 10px rgba(244, 244, 246, 0.55);
+  }
+
+  to {
+    color: rgba(244, 244, 246, 0.62);
+    text-shadow: 0 0 0 rgba(244, 244, 246, 0);
+  }
+}
+
+/* The phrase that precedes: its line, quieter, under its name. */
+.ring-breath.is-previous {
+  width: min(240px, 100%);
+  height: 20px;
+  margin: 6px auto 0;
+  opacity: 0.75;
+}
+
+.ring-breath.is-previous .breath-note {
+  height: 6px;
+}
+
+/* The closed song's line, under its figure. */
+.ring-breath.is-song {
+  width: min(320px, 100%);
+  margin: 16px auto 0;
+}
+
+body.is-reduced .pad-dot,
+body.is-reduced .breath-cursor {
+  transition: none;
+}
+
+body.is-reduced .pad-ripple,
+body.is-reduced .ring-count.is-nudged {
+  animation: none;
+}
+
+body.is-reduced .pad-dot.is-sounding {
+  transform: scale(1.3);
+}
+
+@media (min-width: 641px) {
+  .pad-dot {
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
+    font-size: 6.5px;
+  }
+}
+
+/* A held phone: the sheet breathes to its margins — 326 px of pad — and
+   each breath is a little shorter, so the whole composer stands. */
+@media (max-width: 640px) {
+  #ring-write {
+    bottom: calc(16px + var(--kenos-bar-h, 0px));
+    max-height: calc(100dvh - 32px - var(--kenos-bar-h, 0px));
+    padding: 16px 15px 12px;
+  }
+
+  .ring-pad {
+    height: 240px;
+  }
+
+  /* The whole sentence on one line: fifty-seven signs in 326 px. */
+  .pad-hint {
+    margin-top: 4px;
+    font-size: 8px;
+    letter-spacing: 0.8px;
+  }
+
+  /* A phrase that precedes: its line and its ear take as little as the
+     sheet standing whole — the second traveller's sheet holds four pixels
+     of air more than its content (measured on a phone: 808 px of content
+     under a ceiling of 812). */
+  .ring-breath.is-previous {
+    height: 16px;
+    margin-top: 2px;
+  }
+
+  #ring-listen {
+    margin-top: 0;
+  }
+
+  /* The three gestures hold their place whether the phrase is heard or
+     not: the ear on its own line — its word shortens to « Arrêter »
+     while it listens —, the two corrections under it. Wrapped in a row,
+     « Effacer » leapt from one line to the other at each listening. */
+  #ring-phrase-acts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "hear hear"
+      "undo erase";
+    justify-items: center;
+  }
+
+  #ring-hear {
+    grid-area: hear;
+  }
+
+  #ring-undo {
+    grid-area: undo;
+  }
+
+  #ring-erase {
+    grid-area: erase;
+  }
+
+  #ring-give {
+    margin-top: 10px;
+  }
+}
+/* ── End of the composer ── */
+
+/* ── The Symphonie's desk ── The desk speaks: the count and the bearing,
+   the four timbres as a legend — the one under the hand lit while it
+   plays, the note named beside it in its hue —, the help shortened.
+   Three lines on a phone; at a desk, the head on one line, the legend
+   and the hand on the next. The band of glyphs stays. The desk never
+   moves under a hand: the note's place is kept. Never under a shell's
+   bar: the desk rises by the height the bar declares (--kenos-bar-h). */
+#symphony {
+  display: grid;
+  grid-template-areas:
+    "head head"
+    "legend note"
+    "desk desk"
+    "hand hand";
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  bottom: calc(20px + var(--kenos-bar-h, 0px));
+}
+
+#symphony .symphony-head {
+  grid-area: head;
+}
+
+#symphony-legend {
+  grid-area: legend;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 6px;
+}
+
+#symphony-desk {
+  grid-area: desk;
+}
+
+/* The note under the hand, at the legend's end: its place stays while
+   no hand plays. */
+.symphony-note {
+  grid-area: note;
+  justify-self: end;
+  margin-top: 6px;
+  font-size: 10px;
+  letter-spacing: 2px;
+  line-height: 12px;
+  color: rgba(244, 244, 246, 0.92);
+}
+
+.symphony-note:empty {
+  visibility: hidden;
+}
+
+#symphony-legend .timbre {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 8px;
+  letter-spacing: 2px;
+  line-height: 1.5;
+  text-transform: uppercase;
+  color: rgba(244, 244, 246, 0.45);
+  transition: color 250ms ease;
+}
+
+#symphony-legend .timbre::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--hue);
+  opacity: 0.55;
+  transition: opacity 250ms ease, box-shadow 250ms ease;
+}
+
+#symphony-legend .timbre.is-lit {
+  color: rgba(244, 244, 246, 0.95);
+}
+
+#symphony-legend .timbre.is-lit::before {
+  opacity: 1;
+  box-shadow: 0 0 8px var(--hue);
+}
+
+#symphony .symphony-hand {
+  grid-area: hand;
+  margin: 2px 0 0;
+  font-size: 8px;
+  letter-spacing: 2px;
+  line-height: 1.8;
+  text-transform: uppercase;
+  color: rgba(244, 244, 246, 0.4);
+}
+
+@media (max-width: 640px) {
+  #symphony {
+    bottom: calc(16px + var(--kenos-bar-h, 0px));
+  }
+
+  body.is-symphony #origin {
+    bottom: calc(176px + var(--kenos-bar-h, 0px));
+  }
+}
+
+@media (min-width: 641px) {
+  #symphony {
+    grid-template-areas:
+      "head head head"
+      "legend note hand"
+      "desk desk desk";
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 18px;
+    width: min(760px, calc(100% - 32px));
+  }
+
+  #symphony .symphony-head {
+    display: flex;
+    gap: 14px;
+    align-items: baseline;
+  }
+
+  #symphony .symphony-head .kicker {
+    margin-right: auto;
+  }
+
+  #symphony-legend,
+  #symphony .symphony-note {
+    margin-top: 10px;
+  }
+
+  #symphony .symphony-hand {
+    justify-self: end;
+    margin-top: 10px;
+  }
+}
+
+body.is-reduced #symphony-legend .timbre,
+body.is-reduced #symphony-legend .timbre::before {
+  transition: none;
+}
+/* ── End of the Symphonie's desk ── */
