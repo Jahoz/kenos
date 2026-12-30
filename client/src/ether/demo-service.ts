@@ -301,6 +301,12 @@ export class DemoEther implements EtherRepository {
     this.persist();
   }
 
+  // The demo ether lends no voice: a song keeps its door alone.
+  async fetchDoorPreview(): Promise<string | null> {
+    await this.wait();
+    return null;
+  }
+
   /** The page goes away: the simulation's timers go with it. */
   dispose(): void {
     for (const handle of this.timers) clearTimeout(handle);

@@ -133,6 +133,13 @@ function isRow(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
+/** What the ether lends a song door (door-preview): only an https address is a voice — a refused call, a null, anything else is silence. */
+export function doorVoice(data: unknown, refused: boolean): string | null {
+  if (refused || !isRow(data)) return null;
+  const url = data.url;
+  return typeof url === 'string' && url.startsWith('https://') ? url : null;
+}
+
 export class SupabaseEther implements EtherRepository {
   readonly client: KenosClient;
 
@@ -380,6 +387,19 @@ export class SupabaseEther implements EtherRepository {
       if (error !== null) throw error;
     } catch (cause) {
       throw etherFailure(cause);
+    }
+  }
+
+  // Best-effort by contract (supabase_echo_repository.dart,
+  // excerptPreviewUrl): an unconfigured ether, a cold token or a catalog
+  // without a preview all keep the voice outside the void — never an
+  // error surface, never a blocked reading.
+  async fetchDoorPreview(trackId: string): Promise<string | null> {
+    try {
+      const { data, error } = await this.client.functions.invoke<unknown>('door-preview', { body: { trackId } });
+      return doorVoice(data, error !== null);
+    } catch {
+      return null;
     }
   }
 }
