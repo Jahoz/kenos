@@ -5,12 +5,14 @@
 // the law of each (20261230051000_symphonie_wave); the client trusts
 // nothing it hears and re-reads every row with suspicion.
 
+import { FIELD_MAX, FIELD_MIN } from '../sky/laws';
 import type { KenosClient } from '../ether/supabase';
 import { etherFailure } from '../ether/wire';
 
-// The field the ether accepts — the echo gates' own traversable void.
-export const WAVE_FIELD_MIN = -0.6;
-export const WAVE_FIELD_MAX = 1.6;
+// The field the ether accepts — the echo gates' own traversable void,
+// one law with the rest of the client (laws.ts, dérive 7).
+export const WAVE_FIELD_MIN = FIELD_MIN;
+export const WAVE_FIELD_MAX = FIELD_MAX;
 export const NOTE_MAX = 19;
 export const TIMBRE_MAX = 3;
 export const HOLD_MAX_MS = 9000;

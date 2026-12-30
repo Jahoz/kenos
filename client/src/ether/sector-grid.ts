@@ -21,11 +21,14 @@ export function sectorIndexOf(coord: number): number {
 /** Keeps the newest `maxPerSector` echoes per sector, capped at `maxTotal` overall — mirrors the SQL window function. */
 export function cull(echoes: readonly Echo[], maxTotal = MAX_TOTAL): Echo[] {
   const sorted = [...echoes].sort((a, b) => b.createdAt - a.createdAt);
-  const perSector = new Map<number, number>();
+  const perSector = new Map<string, number>();
   const kept: Echo[] = [];
   for (const echo of sorted) {
     if (kept.length >= maxTotal) break;
-    const sector = sectorIndexOf(echo.coordX) * SECTORS_PER_AXIS + sectorIndexOf(echo.coordY);
+    // The pair is the cell, as the SQL partitions it: beyond the square
+    // the indices go negative, and a product of the two would merge
+    // foreign cells (−1 × 8 + 3 and 0 × 8 − 5 are not one sector).
+    const sector = `${sectorIndexOf(echo.coordX)}:${sectorIndexOf(echo.coordY)}`;
     const count = perSector.get(sector) ?? 0;
     if (count >= MAX_PER_SECTOR) continue;
     perSector.set(sector, count + 1);

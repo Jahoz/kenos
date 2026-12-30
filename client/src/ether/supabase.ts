@@ -16,7 +16,7 @@
 // demo never pays for it.
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { clamp } from '../sky/laws';
+import { clamp, FIELD_MAX, FIELD_MIN } from '../sky/laws';
 import { THEMES } from '../sky/tokens';
 import type { WavePoint } from '../audio/waves-ether';
 import type { ReportReason } from '../guards/report';
@@ -184,10 +184,12 @@ export class SupabaseEther implements EtherRepository {
   async fetchStarMapInSector(minX: number, minY: number, maxX: number, maxY: number, maxTotal = MAX_TOTAL): Promise<Echo[]> {
     try {
       const { data, error } = await this.client.rpc('fetch_map_sector', {
-        p_min_x: clamp(minX, 0, 1),
-        p_min_y: clamp(minY, 0, 1),
-        p_max_x: clamp(maxX, 0, 1),
-        p_max_y: clamp(maxY, 0, 1),
+        // The ether's field, not the old square (dérive 7): a thought
+        // sown in the void is fetched where it stands.
+        p_min_x: clamp(minX, FIELD_MIN, FIELD_MAX),
+        p_min_y: clamp(minY, FIELD_MIN, FIELD_MAX),
+        p_max_x: clamp(maxX, FIELD_MIN, FIELD_MAX),
+        p_max_y: clamp(maxY, FIELD_MIN, FIELD_MAX),
         p_max_per_sector: MAX_PER_SECTOR,
         p_max_total: maxTotal,
       });
@@ -288,8 +290,8 @@ export class SupabaseEther implements EtherRepository {
       const launched = await this.client.rpc('launch_echo', {
         p_ciphertext: sealed.payloadB64,
         p_key: sealed.keyB64,
-        p_x: clamp(input.coordX, 0, 1),
-        p_y: clamp(input.coordY, 0, 1),
+        p_x: clamp(input.coordX, FIELD_MIN, FIELD_MAX),
+        p_y: clamp(input.coordY, FIELD_MIN, FIELD_MAX),
         p_z: clamp(input.coordZ, 0.05, 1),
         p_theme: input.theme.wire,
         p_media_kind: mediaKindWire,
@@ -335,8 +337,8 @@ export class SupabaseEther implements EtherRepository {
       const { data, error } = await this.client.rpc('rebound_echo', {
         p_source_id: input.sourceId,
         p_parent_momentum: input.parentMomentum,
-        p_x: clamp(input.coordX, 0, 1),
-        p_y: clamp(input.coordY, 0, 1),
+        p_x: clamp(input.coordX, FIELD_MIN, FIELD_MAX),
+        p_y: clamp(input.coordY, FIELD_MIN, FIELD_MAX),
         p_z: clamp(input.coordZ, 0.05, 1),
         p_ciphertext: sealed.payloadB64,
         p_key: sealed.keyB64,

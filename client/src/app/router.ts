@@ -4,6 +4,8 @@
 // and the door opens back after ENTRER. The salon and the passage carry
 // their own threshold: the redirect never touches them.
 
+import { FIELD_MAX, FIELD_MIN } from '../sky/laws';
+
 export type Route =
   | { readonly kind: 'space' }
   | { readonly kind: 'seuil'; readonly returnTo: string }
@@ -28,9 +30,9 @@ export const HASH_SPACE = '#/space';
 // The traversable void (travel_camera.dart: the eye rides well past the
 // known ether). A link carries the ether's own domain — the Dart refused
 // everything outside the square, and « PARTAGER CE LIEU » broke for
-// Polaris, often for Vénus (dérive 7).
-export const LINK_MIN = -0.6;
-export const LINK_MAX = 1.6;
+// Polaris, often for Vénus (dérive 7). The field's law is laws.ts's.
+export const LINK_MIN = FIELD_MIN;
+export const LINK_MAX = FIELD_MAX;
 
 // The salon's key, as the link carries it: thirty-two hexals.
 const SALON_KEY = /^[0-9a-f]{32}$/i;

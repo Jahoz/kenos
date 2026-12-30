@@ -40,6 +40,13 @@ export const BLACK_HOLE_EXCLUSION = 0.22;
 export const ECHO_FAR_BAND = 0.15;
 export const WANDERER_COUNT = 4;
 
+// The ether's field (V3.77, beyond the square): every coordinate the
+// storage accepts, the client accepts too — launches, phoenixes, waves,
+// links and the map's box read this one law (PORT_WEB_V4, dérive 7).
+// The eye itself rides a little past it (rig.ts).
+export const FIELD_MIN = -0.6;
+export const FIELD_MAX = 1.6;
+
 // parallax_math.dart: the traveller's reception field (V3.64).
 export const RECEPTION_RADIUS = 0.085;
 export const RECEPTION_FADE = 0.12;

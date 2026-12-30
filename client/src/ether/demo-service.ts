@@ -6,7 +6,7 @@
 // and opened at the interception, as the product's demo does: the key
 // is exchanged at the read, and only the single winner decrypts.
 
-import { clamp, StableRandom } from '../sky/laws';
+import { clamp, FIELD_MAX, FIELD_MIN, StableRandom } from '../sky/laws';
 import type { EchoTheme } from '../sky/tokens';
 import { randomBytes } from './bytes';
 import { DEMO_TRACES, buildDemoEther, type DemoEther as DemoSky } from './demo';
@@ -195,8 +195,8 @@ export class DemoEther implements EtherRepository {
     const echo: Echo = {
       id,
       text: null,
-      coordX: clamp(input.coordX, 0, 1),
-      coordY: clamp(input.coordY, 0, 1),
+      coordX: clamp(input.coordX, FIELD_MIN, FIELD_MAX),
+      coordY: clamp(input.coordY, FIELD_MIN, FIELD_MAX),
       coordZ: clamp(input.coordZ, 0.05, 1),
       theme: input.theme,
       createdAt: this.nowMs(),
@@ -248,8 +248,8 @@ export class DemoEther implements EtherRepository {
     const echo: Echo = {
       id,
       text: null,
-      coordX: clamp(input.coordX, 0, 1),
-      coordY: clamp(input.coordY, 0, 1),
+      coordX: clamp(input.coordX, FIELD_MIN, FIELD_MAX),
+      coordY: clamp(input.coordY, FIELD_MIN, FIELD_MAX),
       coordZ: clamp(input.coordZ, 0.05, 1),
       // The phoenix inherits its parent's color: the comet keeps its hue.
       theme: lineage.theme,

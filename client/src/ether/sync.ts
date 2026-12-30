@@ -21,6 +21,7 @@
 // sealed stars are never dropped. The product took them off the map past
 // a two-minute grace — and its own Aube still said they drifted.
 
+import { FIELD_MAX, FIELD_MIN } from '../sky/laws';
 import type { Echo } from './echo';
 
 export interface SkyRect {
@@ -66,8 +67,9 @@ export interface MapSync {
 // map_controller.dart: _travelSlack — the fetch believes the render, not
 // the launch: a bound echo lives up to 0.91 from its stored coordinates.
 export const TRAVEL_SLACK = 0.95;
-// V3.77: the sky's storable extent, beyond the old square's walls.
-export const SKY_EXTENT = Object.freeze({ min: -0.6, max: 1.6 });
+// V3.77: the sky's storable extent, beyond the old square's walls — one
+// law with every other coordinate (laws.ts, FIELD).
+export const SKY_EXTENT = Object.freeze({ min: FIELD_MIN, max: FIELD_MAX });
 // The viewport's budget: a screen paints stars, not a catalogue.
 export const VIEW_BUDGET = 180;
 // A TTL re-asks the ether on a slow heartbeat: containment alone eats
