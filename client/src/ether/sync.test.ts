@@ -75,6 +75,23 @@ describe('the sync', () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
+  it('an invalidated sync asks the ether again for a rect it just saw — an arrival remapped the sky', async () => {
+    const echoes: Echo[] = [];
+    let answer: Echo[] = [light('a', 0.5, 0.5)];
+    const fetch = vi.fn<SectorFetch>(async () => answer);
+    const sync = createMapSync({ echoes, fetch });
+    await sync.refreshViewport(full);
+    // The ether no longer returns the star — it became the traveller's own
+    // (claim_passage remapped it): a seen rect asks nothing, the sky lies.
+    answer = [];
+    await sync.refreshViewport(full);
+    expect(echoes.map((echo) => echo.id)).toEqual(['a']);
+    sync.invalidate();
+    await sync.refreshViewport(full);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(echoes).toEqual([]);
+  });
+
   it('holds the answer while the hand travels, lands it at the quiet beat', async () => {
     const echoes: Echo[] = [light('old', 0.5, 0.5)];
     let quiet = false;

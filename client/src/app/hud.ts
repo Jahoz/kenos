@@ -201,7 +201,16 @@ export interface Hud {
   readonly impactOpen: boolean;
   renderImpact(stats: UserStats): void;
   onImpactClose(callback: () => void): void;
-  onImpactExtinguish(callback: () => void): void;
+  // ── Braise (LA BRAISE) ──
+  // The extinction has no line of its own on the Impact: the Dart offers
+  // the one destructive gesture on a single road — the forge, refused by
+  // the ether for a body that already transmitted (impact_screen.dart,
+  // _forge) — behind the ember's rose barrier (braise/forge.ts).
+  /** The Impact's discreet line (impact_screen.dart, _forge): TRANSMETTRE LA BRAISE — muted while the ether mints. */
+  onImpactForge(callback: () => Promise<void>): void;
+  setImpactForging(forging: boolean): void;
+  /** A lifted Seuil stands again — a fresh device met a mourning before its rules. */
+  standSeuil(): void;
   showAube(options: AubeOptions): Promise<void>;
   onMirrorSubmit(callback: () => void): void;
   onMirrorRenounce(callback: () => void): void;
@@ -301,7 +310,6 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
   const impact = byId<HTMLElement>('impact');
   const impactMessage = byId<HTMLElement>('impact-message');
   const impactLedger = byId<HTMLElement>('impact-ledger');
-  const impactConfirm = byId<HTMLElement>('impact-confirm');
   const aube = byId<HTMLElement>('aube');
   const aubeLines = byId<HTMLElement>('aube-lines');
   const aubeSignal = byId<HTMLElement>('aube-signal');
@@ -313,6 +321,9 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
   const labelNodes: HTMLSpanElement[] = [];
   const moteNodes: HTMLSpanElement[] = [];
   const timers = new Map<HTMLElement, number>();
+  // ── Braise ── the Impact's forge line. The extinction has no line of
+  // its own here: it is the forge's refusal, behind the ember's barrier.
+  const impactForge = byId<HTMLButtonElement>('impact-forge');
 
   // The interface voice: French when no speaker came — never the
   // platform's, here (voice.ts resolves the platform, the page decides).
@@ -873,7 +884,6 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
 
     openImpact(stats: UserStats): void {
       this.renderImpact(stats);
-      show(impactConfirm, false);
       impact.classList.add('is-open');
       root.classList.add('is-impact');
     },
@@ -911,17 +921,29 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
       byId('impact-close').addEventListener('click', callback);
     },
 
-    // The one destructive gesture asks first; ROSE — the law reserves it
-    // for destruction, and this is the one place a traveller meets it on
-    // their own body.
-    onImpactExtinguish(callback: () => void): void {
-      const stay = (): void => show(impactConfirm, false);
-      byId('impact-extinguish').addEventListener('click', () => show(impactConfirm, true));
-      byId('impact-stay').addEventListener('click', stay);
-      byId('impact-extinguish-yes').addEventListener('click', () => {
-        stay();
-        callback();
+    // ── Braise (LA BRAISE) ────────────────────────────────────────────
+    // The Impact's discreet forge line, muted while the ether mints (the
+    // Dart had no such guard: two taps, two sheets, the first link dead).
+    onImpactForge(callback: () => Promise<void>): void {
+      impactForge.addEventListener('click', () => {
+        if (impactForge.disabled) return;
+        this.setImpactForging(true);
+        const quiet = (): void => this.setImpactForging(false);
+        void callback().then(quiet, quiet);
       });
+    },
+
+    setImpactForging(forging: boolean): void {
+      impactForge.disabled = forging;
+      impactForge.setAttribute('aria-busy', forging ? 'true' : 'false');
+    },
+
+    // The rules stand again on a device that never crossed them: its Seuil
+    // was lifted by a link that carried its own threshold — or by a
+    // mourning — and the way back to the void is the door's.
+    standSeuil(): void {
+      seuil.classList.remove('is-crossed');
+      root.classList.add('is-seuil');
     },
 
     // ── L'Aube ───────────────────────────────────────────────────────

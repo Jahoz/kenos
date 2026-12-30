@@ -78,6 +78,9 @@ export class DemoEther implements EtherRepository {
   private readonly reported = new Set<string>();
   private readonly seen = new Set<string>();
   private receptions: KeptReception[] = [];
+  // LA BRAISE: the demo's one live ember, in this page's memory — null
+  // when none is forged, and again once it is claimed.
+  private ember: string | null = null;
   private readonly timers = new Set<ReturnType<typeof setTimeout>>();
 
   constructor(options: DemoSkyOptions, sky: DemoSky) {
@@ -309,6 +312,24 @@ export class DemoEther implements EtherRepository {
 
   // The demo has no session: an extinguished body leaves nothing open.
   async closeSession(): Promise<void> {}
+
+  // ── LA BRAISE (LocalBraiseRepository) ──────────────────────────────
+  // The ember lives in this page's memory: same grammar, same silences
+  // as the ether's. Forged once, claimed once, replay refused; forging
+  // again kills the previous link. No TTL and no remap — there is no
+  // ether here to remap, and the product's demo keeps none either.
+  async forgePassage(): Promise<string> {
+    const key = [...randomBytes(16)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+    this.ember = key;
+    return key;
+  }
+
+  // Wrong and expired look alike — the ember says nothing about which
+  // body held it: the server's own silence, KENOS_PASSAGE_UNKNOWN.
+  async claimPassage(key: string): Promise<void> {
+    if (this.ember === null || key !== this.ember) throw new EtherError('passageUnknown');
+    this.ember = null;
+  }
 
   /** The page goes away: the simulation's timers go with it. */
   dispose(): void {

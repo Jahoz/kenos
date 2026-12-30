@@ -156,6 +156,10 @@ export type EtherCode =
   // V3.60 — la Braise: this body has transmitted its ember; it may still
   // wander and read, but it creates no new addressing.
   | 'braisePassed'
+  // V3.60 — the ember's silence (claim_passage): missing, wrong, expired
+  // and self-addressed keys all answer alike — a dead link. The product's
+  // claim screen reads the raw token; the port names it, as every code.
+  | 'passageUnknown'
   | 'dailyQuota'
   | 'reboundDenied'
   | 'stillOpen'
@@ -191,6 +195,7 @@ export function etherFailure(cause: unknown): EtherError {
   const message = cause instanceof Error ? cause.message : messageOf(cause);
   if (message.includes('KENOS_RATE_LIMIT')) return new EtherError('rateLimit');
   if (message.includes('KENOS_BRAISE_PASSED')) return new EtherError('braisePassed');
+  if (message.includes('KENOS_PASSAGE_UNKNOWN')) return new EtherError('passageUnknown');
   if (message.includes('KENOS_DAILY_QUOTA')) return new EtherError('dailyQuota');
   if (message.includes('KENOS_REBOUND_DENIED')) return new EtherError('reboundDenied');
   if (message.includes('KENOS_STILL_OPEN')) return new EtherError('stillOpen');
@@ -212,6 +217,9 @@ export const ETHER_VOICES: Readonly<Record<EtherCode, string>> = Object.freeze({
   unauthenticated: "L'ÉTHER NE TE RECONNAÎT PAS.",
   unreachable: "L'ÉTHER EST INJOIGNABLE.",
   braisePassed: 'CE CORPS A TRANSMIS SA BRAISE — UN AUTRE LA PORTE DÉSORMAIS.',
+  // The claim screen's own title (braise_claim_screen.dart), in the
+  // machine's typography: the page never whispers it — the screen speaks.
+  passageUnknown: 'LA BRAISE S’EST ÉTEINTE.',
   dailyQuota: 'LE CIEL A ASSEZ REÇU POUR AUJOURD’HUI.',
   reboundDenied: 'CET ÉCHO A DÉJÀ PRIS SON ENVOL AILLEURS.',
   stillOpen: 'CET ANNEAU EST ENCORE OUVERT.',

@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
+    "qr-creator": "1.0.0",
     "three": "0.188.0"
   },
   "devDependencies": {

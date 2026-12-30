@@ -76,4 +76,9 @@ export interface EtherRepository {
   fetchDoorPreview(trackId: string): Promise<string | null>;
   /** « ÉTEINDRE CE CORPS » (PORT_WEB_V4 S11): the anonymous session dies with the body. Optional — the demo has none to close. */
   closeSession?(): Promise<void>;
+  // ── LA BRAISE (braise_repository.dart) ─────────────────────────────
+  /** The old body mints its one-shot ember: the 16-byte hex passage key, in the clear, once. Refuses with KENOS_BRAISE_PASSED on a body that already transmitted. */
+  forgePassage(): Promise<string>;
+  /** The new body receives the ember — the claim IS the remap, and answers nothing. Refuses with KENOS_PASSAGE_UNKNOWN (missing, wrong, expired or self-addressed — alike, by design) or KENOS_BRAISE_PASSED. */
+  claimPassage(key: string): Promise<void>;
 }

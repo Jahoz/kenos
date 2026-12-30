@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bytesFromDataUrl, doorVoice, fragmentFits, mediaDataUrl, playbackAudioMime } from './supabase';
+import { bytesFromDataUrl, doorVoice, fragmentFits, mediaDataUrl, playbackAudioMime, SupabaseEther } from './supabase';
 
 const EBML = Uint8Array.from([0x1a, 0x45, 0xdf, 0xa3, 0x00, 0x00, 0x00, 0x00, 0x00]);
 const FTPYP = Uint8Array.from([0x00, 0x00, 0x00, 0x20, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]);
@@ -47,5 +47,33 @@ describe('a song door’s borrowed voice', () => {
     expect(doorVoice({ url: 'https://p.scdn.co/preview/track' }, true)).toBeNull();
     expect(doorVoice(null, false)).toBeNull();
     expect(doorVoice('https://p.scdn.co/preview/track', false)).toBeNull();
+  });
+});
+
+describe('the anonymous session’s door — one body at a time', () => {
+  it('two asks at once birth ONE body: the page’s first gaze and a passage’s claim never race', async () => {
+    // router.dart lands a passage before the page's first gaze resolves;
+    // both ask for the session. Two sign-ins would birth two bodies, and
+    // the claim would carry the ember to the one the page then loses.
+    const ether = new SupabaseEther({ url: 'http://127.0.0.1:9', publishableKey: 'a-test-key' });
+    let bodies = 0;
+    let births = 0;
+    const auth = {
+      async getSession() {
+        return { data: { session: bodies > 0 ? { access_token: 'kept' } : null }, error: null };
+      },
+      async signInAnonymously() {
+        births += 1;
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        bodies += 1;
+        return { data: { session: { access_token: 'born' } }, error: null };
+      },
+    };
+    Object.defineProperty(ether, 'client', { value: { auth } });
+    await Promise.all([ether.ensureSession(), ether.ensureSession(), ether.ensureSession()]);
+    expect(births).toBe(1);
+    // The body is kept: a later ask signs nothing.
+    await ether.ensureSession();
+    expect(births).toBe(1);
   });
 });

@@ -19,6 +19,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { clamp, FIELD_MAX, FIELD_MIN } from '../sky/laws';
 import { THEMES } from '../sky/tokens';
 import type { WavePoint } from '../audio/waves-ether';
+import { claimPassageOn, braiseWireOf, forgePassageOn } from '../braise/wire';
 import type { ReportReason } from '../guards/report';
 import { base64ToBytes, bytesToBase64, randomBytes } from './bytes';
 import type { Echo, EchoMedia } from './echo';
@@ -43,7 +44,7 @@ import type {
 // The slice of the backend this ether speaks, in supabase-js's own
 // shape — hand-written from the migrations, so every rpc below is typed
 // at the call instead of cast at the answer. Later phases add their own
-// functions here (Braise, the Observatoire).
+// functions here (the Observatoire).
 export interface KenosDatabase {
   public: {
     Tables: {
@@ -114,6 +115,12 @@ export interface KenosDatabase {
         Args: { p_x?: number; p_y?: number; p_radius?: number; p_limit?: number };
         Returns: NearbyWaveRow[];
       };
+      // ── LA BRAISE (20260919100000_braise_passage.sql, 20260919140000_
+      //    braise_census.sql): the forge returns the plaintext key once;
+      //    the claim is the remap and answers nothing. Both are the
+      //    ether's contract (braise/wire.ts).
+      forge_passage: { Args: Record<never, never>; Returns: string };
+      claim_passage: { Args: { p_key: string }; Returns: undefined };
       // ── The constellations (culture/supabase.ts) — 20260905_constellation_
       //    salon.sql, 20260927110000_seed_one_law.sql, 20260907100000_daily_
       //    read_quotas.sql, 20260904103000_has_contributed.sql, 20260916120000_
@@ -231,9 +238,11 @@ export class SupabaseEther implements EtherRepository {
     });
   }
 
-  // The attempt in flight: two hands asking at once (the boot's reach and
-  // a salon's landing on the same frame) would sign in twice — two
-  // anonymous bodies for one device. One attempt at a time.
+  // The attempt in flight: two hands asking at once would sign in twice —
+  // two anonymous bodies for one device. The boot's reach and a landing
+  // ask together, whether a salon's or a passage's (the passage lands
+  // before the first gaze resolves: the claim would carry the ember to
+  // the body the page then loses). One attempt at a time.
   private sessionAttempt: Promise<void> | null = null;
 
   /** Anonymous session: silent sign-in, one attempt; a kept one is reused. A second ask while one is in flight waits for it. */
@@ -263,6 +272,19 @@ export class SupabaseEther implements EtherRepository {
   async closeSession(): Promise<void> {
     const { error } = await this.client.auth.signOut({ scope: 'global' });
     if (error !== null) await this.client.auth.signOut({ scope: 'local' });
+  }
+
+  // ── LA BRAISE (braise_repository.dart) ─────────────────────────────
+  // The old body mints its ember: the 16-byte hex key, in the clear,
+  // once — the ether keeps only the fingerprint, for ten minutes.
+  async forgePassage(): Promise<string> {
+    return forgePassageOn(braiseWireOf(this.client));
+  }
+
+  // The new body receives it: the claim IS the remap, and answers
+  // nothing. Missing, wrong, expired, already claimed — all alike.
+  async claimPassage(key: string): Promise<void> {
+    await claimPassageOn(braiseWireOf(this.client), key);
   }
 
   async fetchStarMapInSector(minX: number, minY: number, maxX: number, maxY: number, maxTotal = MAX_TOTAL): Promise<Echo[]> {

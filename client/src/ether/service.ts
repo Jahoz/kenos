@@ -25,8 +25,8 @@ export type BootedEther =
   | { readonly mode: 'demo'; readonly repository: DemoEther; readonly sky: DemoSky }
   // The production ether: the sky arrives through the sync. The concrete
   // repository — its typed client is the door every other domain of the
-  // ether speaks through (the vestiges, the constellations, the waves,
-  // later the Braise).
+  // ether speaks through (the vestiges, the constellations, the waves;
+  // the Braise rides the contract itself), later the Observatoire.
   | { readonly mode: 'live'; readonly repository: SupabaseEther };
 
 /** The two values, when both are present — else null: the demo's turn. */

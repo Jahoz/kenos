@@ -1944,18 +1944,12 @@ body.is-impact #hint {
   color: rgba(244, 63, 94, 0.7);
 }
 
-#impact-observation,
-#impact-confirm {
+#impact-observation {
   margin-top: 14px;
   padding: 30px 20px;
   text-align: center;
   border: 1px solid rgba(34, 211, 238, 0.3);
   border-radius: 12px;
-}
-
-#impact-confirm {
-  margin-top: 16px;
-  border-color: rgba(244, 63, 94, 0.3);
 }
 
 .impact-phrase {
@@ -1966,10 +1960,6 @@ body.is-impact #hint {
   line-height: 1.5;
   color: var(--teal);
   text-wrap: balance;
-}
-
-#impact-confirm .impact-phrase {
-  color: rgba(244, 244, 246, 0.92);
 }
 
 .impact-motto {
@@ -2019,12 +2009,8 @@ body.is-impact #hint {
   color: rgba(244, 244, 246, 0.5);
 }
 
-#impact-extinguish {
-  color: rgba(245, 158, 11, 0.55);
-}
-
 /* ROSE — the law reserves it for destruction: the one place a traveller
-   meets it on their own body. */
+   meets it on their own body, the ember's barrier. */
 .door.is-rose {
   color: var(--rose);
   background: transparent;
@@ -3965,3 +3951,289 @@ body.is-salon #hold-ring {
   }
 }
 /* ── End of the salons ── */
+
+/* ── Braise ───────────────────────────────────────────────────────────
+   LA BRAISE, three stages over the sky (braise_claim_screen.dart,
+   braise_forge_sheet.dart, braise_extinguish_sheet.dart): a voidBlack
+   ground, the Dart's own measure (560 px, 26 / 18 / 26 / 26), Space Mono
+   for the name, the serif italic for the word. The claim's landing stands
+   UNDER the Seuil (its threshold is that door) and under L'Aube; the two
+   barriers stand over everything: nothing but their words closes them.
+   The Impact's forge line is the Dart's too (impact_screen.dart,
+   _BraiseForgeLine): mono 8, ember. No haptic, no sound — the Dart has
+   none here. */
+
+body.is-braise #hud,
+body.is-braise #stances,
+body.is-braise #fold,
+body.is-braise #origin,
+body.is-braise #hint {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.braise-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+  padding: 24px;
+  overflow-y: auto;
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(245, 158, 11, 0.06), transparent 58%),
+    var(--void);
+  animation: braise-fade 500ms ease;
+}
+
+.braise-stage.is-barrier {
+  z-index: 12;
+  background: var(--void);
+}
+
+@keyframes braise-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Auto margins centre the stage's measure — and give way when it grows
+   taller than the window: the sheet then starts at its top and scrolls,
+   as the Dart's SingleChildScrollView does. */
+.braise-inner {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: min(560px, 100%);
+  margin: auto;
+  padding: 18px 26px 26px;
+  text-align: center;
+}
+
+.braise-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+}
+
+.braise-name {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 4px;
+  color: rgba(245, 158, 11, 0.6);
+}
+
+/* ROSE is reserved for destruction — the extinguishing is the one place
+   a traveller meets it on their own body. */
+.braise-name.is-rose {
+  color: rgba(244, 63, 94, 0.7);
+}
+
+.braise-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 26px;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.5;
+  color: rgba(244, 244, 246, 0.92);
+  text-wrap: balance;
+}
+
+.braise-body {
+  margin: 24px 0 0;
+  font-family: var(--serif);
+  font-size: 16px;
+  font-style: italic;
+  line-height: 1.9;
+  white-space: pre-line;
+  color: rgba(244, 244, 246, 0.62);
+}
+
+.braise-resolving {
+  padding: 40px 0 28px;
+}
+
+/* The ember ring: 18 px, a 1.2 px stroke, turning — and no word. */
+.braise-ring {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 1.2px solid rgba(245, 158, 11, 0.25);
+  border-top-color: var(--ember);
+  border-radius: 50%;
+  animation: braise-turn 900ms linear infinite;
+}
+
+@keyframes braise-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.braise-word {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.braise-word .braise-title {
+  margin-top: 40px;
+}
+
+.braise-word .door {
+  margin: 40px auto 14px;
+  min-width: min(320px, 100%);
+}
+
+/* The ember, arrived: a warm seed breathing at the heart of 120 px —
+   the same warmth the map draws on a held door, nothing more. */
+.braise-ember {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  flex: none;
+  margin: 8px auto 0;
+}
+
+.braise-ember::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, rgba(244, 244, 246, 0.85) 0 2.6px, rgba(245, 158, 11, 0.55) 3.2px 7px, transparent 7.6px),
+    radial-gradient(circle, rgba(245, 158, 11, 0.12) 0 26px, rgba(245, 158, 11, 0.04) 40px, transparent 54px);
+}
+
+#braise-claim-arrived .braise-title {
+  margin-top: 26px;
+}
+
+#braise-forge .braise-title,
+#braise-extinguish .braise-title {
+  margin-top: 36px;
+}
+
+/* The pastille: a pureLight ground, voidBlack modules — a standard-
+   contrast chip the new device's camera reads across the table. The
+   backing store grows with the device, the pastille stays 240 px. */
+.braise-qr {
+  margin-top: 30px;
+  padding: 14px;
+  width: fit-content;
+  margin-left: auto;
+  margin-right: auto;
+  background: var(--light);
+  border-radius: 10px;
+}
+
+#braise-qr-canvas {
+  display: block;
+  width: 240px;
+  height: 240px;
+  image-rendering: pixelated;
+}
+
+/* The link, selectable in one touch — it is shown here once, never again. */
+.braise-link {
+  box-sizing: border-box;
+  margin: 24px 0 0;
+  padding: 14px 12px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 1.7;
+  letter-spacing: 1px;
+  word-break: break-all;
+  user-select: all;
+  -webkit-user-select: all;
+  color: rgba(244, 244, 246, 0.85);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.braise-warn {
+  margin: 18px 0 0;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 2px;
+  line-height: 1.8;
+  white-space: pre-line;
+  color: rgba(245, 158, 11, 0.75);
+}
+
+.braise-hands {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 14px;
+  margin-top: 28px;
+}
+
+/* LIEN COPIÉ. — a machine whisper's life, in the sheet's own tongue. */
+.braise-copied {
+  min-height: 1.8em;
+  margin: 14px 0 0;
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  color: rgba(244, 244, 246, 0.75);
+}
+
+#braise-sent {
+  margin-top: 4px;
+}
+
+#braise-extinguish-yes {
+  margin: 40px auto 0;
+  min-width: min(320px, 100%);
+}
+
+#braise-extinguish-stay {
+  margin-top: 14px;
+}
+
+/* The Impact's discreet line (impact_screen.dart, _BraiseForgeLine). */
+.impact-forge {
+  display: block;
+  margin: 24px auto 0;
+  padding: 8px 12px;
+  font: inherit;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 2px;
+  color: rgba(245, 158, 11, 0.55);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transition: color 550ms ease, opacity 550ms ease;
+}
+
+.impact-forge:hover {
+  color: rgba(245, 158, 11, 0.9);
+}
+
+.impact-forge:focus-visible {
+  outline: 1px solid rgba(245, 158, 11, 0.6);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.impact-forge:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .braise-stage {
+    animation: none;
+  }
+
+  .braise-ring {
+    animation: none;
+    border-color: var(--ember);
+  }
+}
+/* ── End of the Braise ── */

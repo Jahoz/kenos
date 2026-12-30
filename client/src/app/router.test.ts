@@ -44,8 +44,25 @@ describe('the links in circulation', () => {
     expect(parseHash(`#/c/${KEY.toUpperCase()}`)).toEqual({ kind: 'salon', token: KEY.toUpperCase() });
     expect(hashOf({ kind: 'salon', token: KEY })).toBe(`#/c/${KEY}`);
     expect(parseHash(`#/pass/${PASSAGE}`)).toEqual({ kind: 'passage', payload: PASSAGE });
-    expect(parseHash('#/pass/pas-un-passage')).toEqual({ kind: 'passage', payload: '' });
-    expect(parseHash('#/pass/abc.')).toEqual({ kind: 'passage', payload: '' });
+    // A payload out of shape lands on the passage all the same — the claim's
+    // screen mourns it as an expired ember (braise/link.ts), never the sky.
+    expect(parseHash('#/pass/pas-un-passage')).toEqual({ kind: 'passage', payload: 'pas-un-passage' });
+    expect(parseHash('#/pass/abc.')).toEqual({ kind: 'passage', payload: 'abc.' });
+    expect(parseHash('#/pass/')).toEqual({ kind: 'passage', payload: '' });
+    // A naked key and a long ballot are passages the Dart accepts — the router does too.
+    expect(parseHash(`#/pass/${KEY}`)).toEqual({ kind: 'passage', payload: KEY });
+    const long = `${KEY}.${'QmFsbG90'.repeat(300)}`;
+    expect(long.length).toBeGreaterThan(2048);
+    expect(parseHash(`#/pass/${long}`)).toEqual({ kind: 'passage', payload: long });
+    // Only the segment's safe shape is the router's: a space, or more than
+    // 8192 safe characters, leave no payload; a slash ends the segment —
+    // what stands before it lands, and is mourned.
+    expect(parseHash('#/pass/avec%20espace')).toEqual({ kind: 'passage', payload: '' });
+    expect(parseHash('#/pass/abc/def')).toEqual({ kind: 'passage', payload: 'abc' });
+    expect(parseHash(`#/pass/${'a'.repeat(8192)}`)).toEqual({ kind: 'passage', payload: 'a'.repeat(8192) });
+    expect(parseHash(`#/pass/${'a'.repeat(8193)}`)).toEqual({ kind: 'passage', payload: '' });
+    expect(hashOf({ kind: 'passage', payload: PASSAGE })).toBe(`#/pass/${PASSAGE}`);
+    expect(shareLink('https://kenos.example', { kind: 'passage', payload: PASSAGE })).toBe(`https://kenos.example/#/pass/${PASSAGE}`);
     expect(parseHash('#/ciel/0.62/0.31')).toEqual({ kind: 'ciel', at: { x: 0.62, y: 0.31 } });
     expect(hashOf({ kind: 'ciel', at: { x: 0.6, y: 1 } })).toBe('#/ciel/0.60/1.00');
     expect(parseHash('#/impact')).toEqual({ kind: 'impact' });
