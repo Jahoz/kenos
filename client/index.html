@@ -83,9 +83,14 @@
     <span class="cursor-dot"></span>
   </div>
 
+  <!-- The Mindful Hold's charge ring (ring_painters.dart,
+       HoldRingPainter): the discreet track, the glow that wakes with the
+       charge, the arc in slices of the sweep — built by src/app/hud.ts,
+       drawn by the ritual's hand. -->
   <svg id="hold-ring" viewBox="0 0 100 100" aria-hidden="true">
-    <circle class="track" cx="50" cy="50" r="44"></circle>
-    <circle id="hold-arc" cx="50" cy="50" r="44"></circle>
+    <circle class="track" cx="50" cy="50" r="50"></circle>
+    <circle class="glow" id="hold-glow" cx="50" cy="50" r="50"></circle>
+    <g id="hold-arcs"></g>
   </svg>
 
   <!-- The top HUD (map_screen.dart): the one state that matters, the
@@ -153,10 +158,17 @@
          fragment, a cultural door — SIGNAL BROUILLÉ until the clarity. -->
     <div id="reveal-extra"></div>
     <button type="button" id="reveal-care" class="quiet small" hidden>Si ces mots pèsent — un soutien existe</button>
+    <!-- The reading's end (reveal_sheet.dart, _buildReading): the word in
+         rose — destruction owns rose —, the seconds to the tenth, the bar
+         of the window. The word is never translated: the Dart speaks it
+         French to everyone. The count stays out of the live region's
+         voice: a tenth a frame is not for the ear. -->
     <div id="reveal-reading">
+      <p id="reveal-doom">DESTRUCTION IMMINENTE</p>
+      <p id="reveal-count" aria-live="off">10.0 S</p>
+      <div id="reveal-burn" aria-hidden="true"><span id="reveal-burn-fill"></span></div>
       <div class="foot">
         <span id="reveal-note">LECTURE UNIQUE — CE QUE TU LIS SE DISSOUT</span>
-        <span id="reveal-count">10</span>
       </div>
     </div>
     <!-- The reader's civic gesture, muted by design (reveal_sheet.dart):
@@ -502,8 +514,12 @@
     </div>
   </section>
 
+  <!-- The wheel whisper (map_screen.dart, _EyeWhisper, V3.17): a desktop
+       eye's one lesson about the zoom — once, eight seconds, gone at the
+       first turn of the wheel; never under a touch. French for everyone. -->
   <p id="hint">
-    <span>GLISSE POUR DÉRIVER · <span class="desktop-only">MOLETTE OU </span>PINCE POUR APPROCHER · </span><span class="desktop-only">DEUX DOIGTS OU MAJ + GLISSER</span><span class="touch-only">DEUX DOIGTS</span><span> POUR INCLINER · TIENS UNE ÉTOILE TROIS SECONDES</span>
+    <span class="whisper-name">L’ŒIL DU VOYAGEUR</span>
+    <span class="whisper-line">Ici, la molette approche le ciel — comme le pincement des doigts.</span>
   </p>
 
   <!-- The Seuil: three rules, one door. -->
@@ -517,7 +533,7 @@
         <li><span class="index">03</span><span id="seuil-rule-3">Rien à gagner. Pas de likes, pas de commentaires. On donne pour se libérer.</span></li>
       </ol>
       <p class="seuil-teach" id="seuil-teach">POUR LIRE UN ÉCHO : MAINTIEN SON ÉTOILE TROIS SECONDES, À PORTÉE DE TON ŒIL.</p>
-      <button type="button" id="enter" class="door">Touche le vide pour entrer</button>
+      <button type="button" id="enter" class="door">ENTRER</button>
     </div>
   </section>
 
@@ -541,7 +557,7 @@
         </div>
       </div>
       <button type="button" id="aube-enter" class="door" hidden>J'accepte — je rentre</button>
-      <p id="aube-touch" class="aube-touch" hidden>Touche le vide pour entrer</p>
+      <p id="aube-touch" class="aube-touch" hidden>TOUCHE LE VIDE POUR ENTRER</p>
     </div>
   </section>
 

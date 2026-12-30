@@ -25,7 +25,9 @@ describe('the Grille des secteurs', () => {
     expect(sectorAria(heat)).toBe('Grille des secteurs : le secteur le plus dense porte 18 échos.');
   });
 
-  it('leaves a negative index invisible — the sky beyond the square waits for the backend wave', () => {
+  it('ignores a malformed cell — an ether before the backend wave still names negative indices, as the Dart did', () => {
+    // 20261230130000_heatmap_floor folds the rim on the server; the grid
+    // stays guarded against an ether that has not taken the wave.
     const heat = sectorHeat([
       { x: -1, y: 2, count: 7 },
       { x: 2, y: -3, count: 9 },
@@ -34,6 +36,20 @@ describe('the Grille des secteurs', () => {
     expect(heat.size).toBe(8);
     expect(heat.busiest).toBe(0);
     expect(heat.alphas.every((alpha) => alpha === 0.04)).toBe(true);
+  });
+
+  it('reads the folded rim the ether names — the sky beyond the square counted at the edge', () => {
+    const heat = sectorHeat([
+      { x: 0, y: 4, count: 3 },
+      { x: 4, y: 0, count: 2 },
+      { x: 7, y: 4, count: 1 },
+      { x: 4, y: 4, count: 2 },
+    ]);
+    expect(heat.size).toBe(8);
+    expect(heat.busiest).toBe(3);
+    expect(heat.alphas[4 * 8 + 0]).toBeCloseTo(0.14 + (0.66 * 3) / 3, 10);
+    expect(heat.alphas[0 * 8 + 4]).toBeCloseTo(0.14 + (0.66 * 2) / 3, 10);
+    expect(heat.alphas[4 * 8 + 7]).toBeCloseTo(0.14 + 0.66 / 3, 10);
   });
 
   it('grows to the widest index the ether names, and keeps a repeated cell’s last count', () => {

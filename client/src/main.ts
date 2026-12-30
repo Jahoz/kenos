@@ -19,6 +19,7 @@ import { createRingStore, untoldClosure, type CorpseRing } from './culture/corps
 import { CORPSE_WORDS, createCorpseSheets } from './culture/corpse-sheets';
 import { createDemoConstellations, DemoConstellations } from './culture/demo';
 import type { ConstellationRepository } from './culture/repository';
+import type { Echo } from './ether/echo';
 import { SupabaseConstellations, wireOf } from './culture/supabase';
 import { createConstellationSync } from './culture/sync';
 import { createSalons } from './culture/salons';
@@ -57,6 +58,8 @@ import { bootEther, readEtherEnv, type BootedEther } from './ether/service';
 import { ETHER_VOICES, etherFailure } from './ether/wire';
 import { QUIET_BEAT_MS, VIEW_BUDGET, createMapSync, type SkyRect } from './ether/sync';
 import { openKeystore } from './state/keystore';
+import { createEyeGuide, EYE_WHISPER_MS, type EyeGuide } from './state/eye-guide';
+import { openReadScars, type ReadScars } from './state/read-scars';
 import { openSalonAnchors, type SalonAnchors } from './state/salon-anchors';
 import { createSpeaker, readPlatformLanguages } from './voice/voice';
 
@@ -85,7 +88,6 @@ const exposeHandle = import.meta.env.DEV || params.has('debug');
 const METEOR_MIN_MS = 9000;
 const METEOR_SPAN_MS = 13000;
 const METEOR_FIRST_MS = 9000;
-const HINT_DISMISS_MS = 14000;
 // The fold of the doors of writing (map_screen.dart, V3.70): under the
 // survey zoom plus this breath they kneel into the pebble; the pebble's
 // tap pins them, and a pinch of more than the release (V3.71) un-pins.
@@ -128,6 +130,10 @@ export interface Sky3dHandle {
   readonly salons: ReturnType<typeof createSalons>;
   readonly salonAnchors: SalonAnchors;
   readonly sealed: ReturnType<typeof createSealedStore>;
+  // ── Reading scars ── The reader's trail, in the product's own format.
+  readonly readScars: ReadScars;
+  // ── The wheel whisper ── the eye's guide: whether the whisper stands.
+  readonly eyeGuide: EyeGuide;
   readonly guards: ReturnType<typeof createGuards>;
   readonly post: ReturnType<typeof createPost>;
   readonly mode: 'demo' | 'live';
@@ -136,7 +142,8 @@ export interface Sky3dHandle {
   readonly mapVisible: boolean;
   readonly entered: boolean;
   readonly drawCalls: number;
-  // The sky's clock — a fifth of the real stride under « reduce animations ».
+  // The sky's clock — the wall's own stride, under « reduce animations »
+  // as ever (clock.ts).
   readonly skyNow: number;
 }
 
@@ -177,6 +184,13 @@ async function boot(): Promise<void> {
   // app's own format — a traveller crossing keeps everything (D5).
   const storage = await openKeystore(window.localStorage);
   const ledger = createLedger(storage);
+  // ── The wheel whisper ── map_screen.dart, _isDesktopEye: the PWA on a
+  // desktop OS is the only place a wheel exists — the web says it with a
+  // pointer that hovers and is fine. The guide keeps the memory under
+  // `kenos.eye_guide` (state/eye-guide.ts).
+  const desktopEye = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const eyeGuide = createEyeGuide(storage, () => desktopEye.matches);
+  // ── End of the wheel whisper ──
 
   // The 2D sky is canvas-painted with no linear workflow: the client
   // keeps that law — every colour blends as authored.
@@ -189,9 +203,9 @@ async function boot(): Promise<void> {
   const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 40);
   const rig = new TravelRig();
   const tilt = createTilt();
-  // The sky keeps its own clock, started at load: the real time's stride,
-  // a fifth of it under « reduce animations » — never a freeze, never a
-  // jump when the flag turns.
+  // The sky keeps its own clock, started at load and read off the wall
+  // ever after: the real time's stride, under « reduce animations » too —
+  // never a freeze, never a jump when the flag turns (clock.ts).
   const epochMs = Date.now();
 
   // Which ether, and its sky. The author is told of a demo signal the
@@ -249,7 +263,14 @@ async function boot(): Promise<void> {
     const echo = sealedToEcho(row);
     if (!echoes.some((known) => known.id === echo.id)) echoes.push(echo);
   }
+  // ── Reading scars ── The reader's trail (read_scar_controller.dart):
+  // the device's store under `kenos.read_scars`, in the product's own
+  // format (D5) — local only, contentless, fading with the ether's thirty
+  // days. The sky paints what it holds, nothing of its own.
+  const readScars = openReadScars(storage);
   const sky = new Sky({ ether: skyEther, flatCourts: options.flatCourts, renderer, epochMs });
+  sky.setScars(readScars.all());
+  // ── End of the reading scars ──
   scene.add(sky.group);
 
   // The frame goes through a composer: the sky, then its bloom. The
@@ -562,6 +583,34 @@ async function boot(): Promise<void> {
 
   // The author's side and the reading ritual: two hands on the same sky —
   // and every act of theirs a line in the ledger.
+  // ── The falls ── V3.82, THE HOLE FED UNSEEN (map_screen.dart): a fall
+  // fed while the gouffre sits outside the frame still happens, and the
+  // sky says it once — the death is never rumor. Phoenix rises stay silent.
+  const HOLE_OFFSTAGE_MARGIN_PX = 40;
+  function holeOffStage(): boolean {
+    const hole = new THREE.Vector3(0, 0, 0).project(camera);
+    const sx = (hole.x + 1) * 0.5 * window.innerWidth;
+    const sy = (1 - hole.y) * 0.5 * window.innerHeight;
+    return hole.z > 1 || sx < -HOLE_OFFSTAGE_MARGIN_PX || sx > window.innerWidth + HOLE_OFFSTAGE_MARGIN_PX || sy < -HOLE_OFFSTAGE_MARGIN_PX || sy > window.innerHeight + HOLE_OFFSTAGE_MARGIN_PX;
+  }
+  function whisperTheHoleFedUnseen(): void {
+    if (holeOffStage()) hud.machineWhisper("LE GOUFFRE S'EST NOURRI.");
+  }
+  // The burned signal's fall (mindful_hold_star.dart, _onSealedTap, V3.86):
+  // fed once the sheet's future resolves — the curtain fully lifted, the
+  // whole spiral visible — from where the star stands, in its theme's core.
+  // Never under « reduce animations », as every fall of the client.
+  const SHEET_CURTAIN_MS = 550;
+  function feedTheBurnedFall(echo: Echo): void {
+    if (wantsReducedMotion()) return;
+    const at = echoPosition(echo, skyNowMs());
+    const color = new THREE.Color(echo.theme.core);
+    window.setTimeout(() => {
+      sky.feedHole({ x: at.x, y: at.y }, color, performance.now(), false);
+      whisperTheHoleFedUnseen();
+    }, SHEET_CURTAIN_MS);
+  }
+  // ── End of the falls ──
   author = createAuthor({
     sky,
     hud,
@@ -582,6 +631,9 @@ async function boot(): Promise<void> {
       if (ledger.countReception(echoId)) ledger.recordReceptionReceived();
       pulse('signal');
     },
+    // ── The falls ── BRÛLER lets the signal fall; PLUS TARD never does.
+    onBurnedFall: (burned) => feedTheBurnedFall(burned),
+    // ── End of the falls ──
   });
   const ritual = createRitual({
     sky,
@@ -607,6 +659,13 @@ async function boot(): Promise<void> {
     // The echo leaves the sky for good: read to its end, or intercepted
     // elsewhere. The ether stops returning it, the page stops painting it.
     onForget: (id) => sync.forget(id),
+    // ── Reading scars ── the reading leaves its mark: the trail grows by
+    // one place, and the sky paints it at once.
+    onScar: (mark) => {
+      readScars.record(mark);
+      sky.setScars(readScars.all());
+    },
+    // ── End of the reading scars ──
     // The signal of a reception: seeing it is not burning it — BRÛLER is,
     // PLUS TARD leaves the star pulsing (reception_sheet.dart).
     onViewSignal: (echo) =>
@@ -663,18 +722,7 @@ async function boot(): Promise<void> {
         onShare: () => void shareThePlace(sight.x, sight.y),
       });
     },
-    // A fall fed the gouffre: said when the hole is out of frame — more
-    // than forty pixels away (map_screen.dart) — so the eye knows what it
-    // missed. A phoenix stays silent.
-    onFall: () => {
-      const hole = new THREE.Vector3(0, 0, 0).project(camera);
-      const sx = (hole.x + 1) * 0.5 * window.innerWidth;
-      const sy = (1 - hole.y) * 0.5 * window.innerHeight;
-      const margin = 40;
-      if (hole.z > 1 || sx < -margin || sx > window.innerWidth + margin || sy < -margin || sy > window.innerHeight + margin) {
-        hud.machineWhisper("LE GOUFFRE S'EST NOURRI.");
-      }
-    },
+    onFall: () => whisperTheHoleFedUnseen(),
     // A vestige opened — held or tapped: the page's panel — it marks the
     // read, and carries the reliquaire's door (showVestigeSheet).
     openVestige: (vestige) => vestigeSheets.openPanel(vestige),
@@ -726,8 +774,26 @@ async function boot(): Promise<void> {
     // The door's own note: the seal's E5.
     audio.bell('seal');
     hud.closeSeuil();
-    window.setTimeout(() => hud.dismissHint(), HINT_DISMISS_MS);
+    // ── The wheel whisper ── map_screen.dart, _readEyeGuide: when the sky
+    // opens, a desktop eye that never heard it hears it once.
+    speakEyeWhisper();
+    // ── End of the wheel whisper ──
   }
+
+  // ── The wheel whisper ────────────────────────────────────────────────
+  // map_screen.dart: eight seconds, then it goes by itself; or at the
+  // first turn of the wheel — "the eye found the wheel: the whisper has
+  // nothing left to teach". Seen either way: it never speaks twice.
+  function speakEyeWhisper(): void {
+    if (!eyeGuide.read()) return;
+    hud.showEyeWhisper();
+    window.setTimeout(closeEyeWhisper, EYE_WHISPER_MS);
+  }
+  function closeEyeWhisper(): void {
+    if (eyeGuide.dismiss()) hud.dismissHint();
+  }
+  window.addEventListener('wheel', closeEyeWhisper, { passive: true, capture: true });
+  // ── End of the wheel whisper ──
 
   // L'Aube (awakening_sas.dart): what happened during the absence, told
   // once at the threshold — never a notification afterwards; and, for a
@@ -1138,7 +1204,6 @@ async function boot(): Promise<void> {
     panBy(dx: number, dy: number): void {
       if (!skyIsFree()) return;
       rig.panBy(dx, dy);
-      hud.dismissHint();
     },
     // DriftGlide — except under « reduce animations »: the voyage then rides
     // successive taps, never inertia (V3.7's guard). Nor while a sheet
@@ -1250,6 +1315,8 @@ async function boot(): Promise<void> {
       salons,
       salonAnchors,
       sealed,
+      readScars,
+      eyeGuide,
       guards,
       post,
       mode: live ? 'live' : 'demo',
@@ -1269,6 +1336,30 @@ async function boot(): Promise<void> {
       },
     };
   }
+
+  // ── The hovered world's name ── map_screen.dart, _onFieldHover: on a
+  // desktop the world under the pointer whispers its name — only then: a
+  // touch never hovers (the Dart's own MouseRegion), and a sheet, the map
+  // or the Impact speaking, the sky keeps its names.
+  const hovering = window.matchMedia('(hover: hover)');
+  let pointerAt: { x: number; y: number } | null = null;
+  window.addEventListener(
+    'pointermove',
+    (event) => {
+      pointerAt = event.pointerType === 'touch' ? null : { x: event.clientX, y: event.clientY };
+    },
+    { passive: true },
+  );
+  window.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'touch') pointerAt = null;
+  });
+  document.documentElement.addEventListener('pointerleave', () => {
+    pointerAt = null;
+  });
+  window.addEventListener('blur', () => {
+    pointerAt = null;
+  });
+  // ── End of the hovered world's name ──
 
   let skyDrawn = false;
   function frame(wallMs: number): void {
@@ -1371,7 +1462,8 @@ async function boot(): Promise<void> {
     reconcileRoute();
     // A trace waits at home: the origin's ember says where.
     hud.setSignalWaiting(author?.waitingSignals ?? 0);
-    hud.labels(sky.bodySights);
+    const over = pointerAt !== null && hovering.matches && skyIsFree() && !mapVisible && !hud.impactOpen ? ritual.hoverBody(pointerAt.x, pointerAt.y) : null;
+    hud.labels(sky.bodySights, over);
 
     renderer.info.reset();
     // A held phone lying flat meets the portrait veil
@@ -1403,6 +1495,11 @@ async function boot(): Promise<void> {
     hud.skipSeuil();
     window.addEventListener('pointerdown', () => enter(), { capture: true, once: true });
     window.addEventListener('keydown', () => enter(), { once: true });
+    // ── The wheel whisper ── a returning traveller's sky opens now
+    // (map_screen.dart reads the guide at the map's init): a desktop eye
+    // that never heard it hears it now, not at its first gesture.
+    speakEyeWhisper();
+    // ── End of the wheel whisper ──
     // The Aube waits at the threshold if it has anything to tell; the
     // guide to the rings follows it — or the first gesture, whichever.
     void afterTheAube();

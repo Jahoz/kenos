@@ -236,7 +236,8 @@ body {
   cursor: crosshair;
 }
 
-/* Named bodies: an orientation cue the 2D sky only whispers on hover. */
+/* The named bodies (map_screen.dart): the hovered world's name, a label
+   the pointer wakes — a whisper on hover, never a permanent caption. */
 #labels {
   position: fixed;
   inset: 0;
@@ -250,15 +251,22 @@ body.is-whispering #labels {
   opacity: 0.12;
 }
 
+/* Named bodies: the name floats beside the body the pointer rests on —
+   desktop only, as the 2D sky's MouseRegion has it (map_screen.dart,
+   _onFieldHover); never permanent, never under a touch. A pill of the
+   void, a strong hairline, the mono voice. */
 .body-label {
   position: absolute;
   top: 0;
   left: 0;
-  margin: 14px 0 0 10px;
+  padding: 5px 10px;
   font-size: 9px;
   letter-spacing: 3px;
   white-space: nowrap;
-  color: rgba(244, 244, 246, 0.42);
+  color: rgba(244, 244, 246, 0.75);
+  background: rgba(3, 5, 8, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
   transition: opacity 550ms ease;
 }
 
@@ -836,13 +844,6 @@ body.is-symphony #hint {
 
 #hold-ring .track {
   stroke: rgba(255, 255, 255, 0.08);
-}
-
-#hold-arc {
-  stroke: var(--cyan);
-  stroke-linecap: round;
-  transform: rotate(-90deg);
-  transform-origin: 50% 50%;
 }
 
 #machine-whisper {
@@ -4237,3 +4238,129 @@ body.is-braise #hint {
   }
 }
 /* ── End of the Braise ── */
+
+/* ── Fine parity (phase 4: the audit of docs/PORT_WEB_V4.md §3/§4 against
+   the Dart, point by point) ── */
+
+/* The sling (reveal_sheet.dart, V3.91): the fate's panel follows the hand
+   while it decides — a third of the damped drag, without the sheet's own
+   550 ms, so it rides the finger; let go without a decision, it springs
+   back by the sheet's own ease. A touch on the sheet is the sky's gesture,
+   never the browser's scroll. */
+#reveal {
+  touch-action: none;
+}
+
+#reveal.is-slinging {
+  transform: translate(-50%, var(--sling, 0px));
+  transition: opacity 550ms ease, visibility 0s;
+}
+
+body.is-reduced #reveal.is-slinging {
+  transition: none;
+}
+/* ── End of the sling ── */
+
+/* The reading's end (reveal_sheet.dart, _buildReading): « DESTRUCTION
+   IMMINENTE », the seconds to the tenth, the bar of the window — all in
+   rose: destruction owns it, and this is the one place a reader meets it
+   on the text they hold. The bar is 210 px of rose at a whisper, filled
+   by the burn. */
+#reveal-reading {
+  text-align: center;
+}
+
+#reveal-doom {
+  margin: 14px 0 0;
+  font-size: 9px;
+  letter-spacing: 4px;
+  /* AppColors.roseText */
+  color: #fb7185;
+}
+
+#reveal-count {
+  margin: 10px 0 0;
+  font-size: 16px;
+  letter-spacing: 2px;
+  color: #fb7185;
+}
+
+#reveal-burn {
+  width: 210px;
+  max-width: 100%;
+  height: 1.5px;
+  margin: 12px auto 0;
+  background: rgba(244, 63, 94, 0.15);
+}
+
+#reveal-burn-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--rose);
+}
+
+#reveal-reading .foot {
+  margin-top: 12px;
+}
+/* ── End of the reading's end ── */
+
+/* The Mindful Hold's charge ring (ring_painters.dart, HoldRingPainter):
+   the theme's halo in a sweep — faint at the start, itself at the half,
+   white at the tip —, a stroke of 2.5, and under it a glow that wakes with
+   the charge: six wide, blurred four, at a fifteenth of the progress. The
+   strokes are a fixed count of pixels whatever the star's box; the glow
+   breathes past the ring's own square. */
+#hold-ring {
+  overflow: visible;
+}
+
+#hold-ring circle,
+#hold-ring path {
+  vector-effect: non-scaling-stroke;
+}
+
+#hold-ring .track {
+  stroke-width: 1.5px;
+  stroke: rgba(255, 255, 255, 0.07);
+}
+
+#hold-ring .glow {
+  stroke-width: 6px;
+}
+
+#hold-ring .arc {
+  fill: none;
+  stroke-width: 2.5px;
+  stroke-linecap: butt;
+}
+
+#hold-ring .cap {
+  stroke: none;
+}
+/* ── End of the hold ring ── */
+
+/* The wheel whisper (map_screen.dart, _EyeWhisper, V3.17): the name in the
+   machine's voice, teal at 0.7; ten pixels, then the line in the serif,
+   the light at 0.55. It stands only while the eye's guide speaks it
+   (state/eye-guide.ts) — never by itself, never twice. */
+#hint:not(.is-on) {
+  opacity: 0;
+}
+
+#hint .whisper-name {
+  display: block;
+  letter-spacing: 4px;
+  color: rgba(20, 184, 166, 0.7);
+}
+
+#hint .whisper-line {
+  display: block;
+  margin-top: 10px;
+  font-family: var(--serif);
+  font-size: 14px;
+  font-style: italic;
+  letter-spacing: 0;
+  color: rgba(244, 244, 246, 0.55);
+}
+/* ── End of the wheel whisper ── */

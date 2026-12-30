@@ -14,7 +14,8 @@ import type { Echo } from '../ether/echo';
 const LIVE_STARS = 24;
 // A reading line is forty pixels high: stars on it read left to right.
 const LINE_PX = 40;
-const MIN_STOP_PX = 26;
+// The smallest stop a finger of the keyboard can find.
+const MIN_STOP_PX = 22;
 
 // Where a star sits on the screen — the sight the sky keeps per echo.
 export interface StarSight {
@@ -23,6 +24,9 @@ export interface StarSight {
   readonly sx: number;
   readonly sy: number;
   readonly radiusPx: number;
+  // The box the star shares with its charge ring (parallax_math.dart,
+  // starDiameter: 22 + 42 z): the stop is measured on it.
+  readonly boxPx: number;
 }
 
 // The slice of the live sky the stops read — sky.ts owns the real thing.
@@ -117,7 +121,10 @@ export function createStarKeys({ host, sky, ritual }: StarKeysInput): StarKeys {
         proxies.set(item.index, button);
         host.appendChild(button);
       }
-      const size = Math.max(MIN_STOP_PX, item.sight.radiusPx * 2 + 8);
+      // The stop is the star's box (mindful_hold_star.dart: the focus ring
+      // is Positioned.fill of the SizedBox starDiameter wide) — the charge
+      // ring's own measure, two pixels out.
+      const size = Math.max(MIN_STOP_PX, item.sight.boxPx);
       button.style.width = `${size.toFixed(1)}px`;
       button.style.height = `${size.toFixed(1)}px`;
       button.style.transform = `translate(${(item.sight.sx - size / 2).toFixed(1)}px, ${(item.sight.sy - size / 2).toFixed(1)}px)`;

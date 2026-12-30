@@ -6,11 +6,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VerdictOptions } from './hud';
 import type { KenosPulse } from './haptics';
-import { createRitual, type Ritual, type RitualHud, type RitualPick, type RitualSky } from './ritual';
+import { COUNTDOWN_ARM_MS, burnSecondsLeft, createRitual, type Ritual, type RitualHud, type RitualPick, type RitualSky } from './ritual';
 import type { Guards } from '../guards/guards';
 import type { Echo, Vestige } from '../ether/echo';
 import type { ConsumedEcho, EtherRepository, Reception, ReboundInput, SendEchoInput } from '../ether/repository';
 import { EtherError, ETHER_VOICES } from '../ether/wire';
+import type { ReadScar } from '../state/read-scars';
 import { TravelRig } from '../sky/rig';
 import { DURATIONS, THEMES } from '../sky/tokens';
 
@@ -71,13 +72,13 @@ function fakeSky(target: Echo) {
   const fed: { rising: boolean }[] = [];
   const pick: RitualPick = { kind: 'echo', index: 0, echo: target, inRange: true, signalled: target.isMine };
   const sky: RitualSky = {
-    sights: [{ alive: true, onScreen: true, sx: 400, sy: 300, radiusPx: 8, world: { x: 0, y: 0.1, z: 0 } }],
+    // A star at the surface: the box the Dart gives it is 22 + 42 = 64 (starDiameter).
+    sights: [{ alive: true, onScreen: true, sx: 400, sy: 300, radiusPx: 11.5, boxPx: 64, world: { x: 0, y: 0.1, z: 0 } }],
     vestigeSights: [],
     bodySights: [],
     ether: { echoes: [target], vestiges: [], artifacts: [] },
     pick: () => pick,
     consume: (id) => void consumedIds.push(id),
-    scar: () => {},
     dissolve: () => {},
     feedHole: (_origin, _color, _wallMs, rising = false) => void fed.push({ rising }),
   };
@@ -92,6 +93,8 @@ function fakeHud() {
   const revealed: { text: string; attachments: unknown }[] = [];
   let fate: ((verdict: boolean | null) => void) | null = null;
   let trace: ((text: string | null) => void) | null = null;
+  const setCountdown = vi.fn<RitualHud['setCountdown']>();
+  const holdRing = vi.fn<RitualHud['holdRing']>();
   const closeReveal = vi.fn<RitualHud['closeReveal']>();
   const hud: RitualHud = {
     openLecture: () => {},
@@ -102,8 +105,8 @@ function fakeHud() {
     showTrace: ({ onDecide }) => void (trace = onDecide),
     showVerdict: (spec) => void verdicts.push(spec),
     machineWhisper: (text) => void whispers.push(text),
-    holdRing: () => {},
-    setCountdown: () => {},
+    holdRing,
+    setCountdown,
     hideFate: () => {},
     hideTrace: () => {},
     closeReveal,
@@ -118,6 +121,8 @@ function fakeHud() {
     metas,
     revealed,
     closeReveal,
+    setCountdown,
+    holdRing,
     decideFate: (verdict: boolean | null): void => fate?.(verdict),
     decideTrace: (text: string | null): void => trace?.(text),
   };
@@ -129,6 +134,7 @@ function rigged(target: Echo, ether: EtherRepository, reduced = false) {
   const sky = fakeSky(target);
   const stage = fakeHud();
   const onForget = vi.fn<(id: string) => void>();
+  const onScar = vi.fn<(scar: ReadScar) => void>();
   const onRebound = vi.fn<(echo: Echo) => boolean>(() => true);
   const onRead = vi.fn<() => void>();
   const onTrace = vi.fn<() => void>();
@@ -149,13 +155,14 @@ function rigged(target: Echo, ether: EtherRepository, reduced = false) {
     onRebound,
     onViewSignal,
     onForget,
+    onScar,
     onRead,
     onTrace,
     onReport,
     guards,
     pulse,
   });
-  return { ritual, ...sky, stage, onForget, onRebound, onRead, onTrace, onReport, onViewSignal, pulse };
+  return { ritual, ...sky, stage, onForget, onScar, onRebound, onRead, onTrace, onReport, onViewSignal, pulse };
 }
 
 // The ether's answer lands a few microtasks later.
@@ -171,12 +178,16 @@ async function held(ritual: Ritual): Promise<void> {
   await settled();
 }
 
-// The reading window closes: the fate is asked.
+// The reading window closes: the fate is asked. The sheet's clock is the
+// test's: opened at 0, armed at 700, burned at 10 700 (reveal_sheet.dart).
 function burned(ritual: Ritual): void {
   expect(ritual.phase).toBe('reading');
-  ritual.update(DURATIONS.burnWindowMs + 1);
+  ritual.update(DURATIONS.burnWindowMs + COUNTDOWN_ARM_MS + 1);
   expect(ritual.phase).toBe('fate');
 }
+
+// The seconds the sheet was handed so far, to the tenth as the HUD writes them.
+const tenths = (stage: ReturnType<typeof fakeHud>): number[] => stage.setCountdown.mock.calls.map(([seconds]) => Number(seconds.toFixed(1)));
 
 const beats = (pulse: { mock: { calls: unknown[][] } }): number => pulse.mock.calls.filter(([name]) => name === 'holdBeat').length;
 
@@ -199,6 +210,9 @@ describe('the hold charges, then asks the ether', () => {
     expect(pulse).toHaveBeenCalledWith('holdStart');
     ritual.update(600);
     expect(beats(pulse)).toBe(1);
+    // The charge ring (ring_painters.dart): on the star's own box two
+    // pixels in — 64 → 30, never the core × 1.9 — in the echo's halo.
+    expect(stage.holdRing).toHaveBeenLastCalledWith(true, 400, 300, 30, 0.2, THEMES.TEAL.halo);
     ritual.update(650);
     expect(beats(pulse)).toBe(1);
     ritual.update(1200);
@@ -225,16 +239,82 @@ describe('the hold charges, then asks the ether', () => {
   it('whoever came second sees the star fall, and hears it', async () => {
     const { ether, consumeEcho } = fakeEther();
     consumeEcho.mockResolvedValue(null);
-    const { ritual, consumedIds, fed, stage, onRead, onForget, pulse } = rigged(echo, ether);
+    const { ritual, consumedIds, fed, stage, onRead, onForget, onScar, pulse } = rigged(echo, ether);
     await held(ritual);
 
     expect(ritual.phase).toBe('idle');
     expect(onRead).not.toHaveBeenCalled();
+    // Nothing was read here: no scar is left behind.
+    expect(onScar).not.toHaveBeenCalled();
     expect(consumedIds).toEqual(['e-1']);
     expect(onForget).toHaveBeenCalledWith('e-1');
     expect(fed).toEqual([{ rising: false }]);
     expect(pulse).toHaveBeenCalledWith('intercepted');
     expect(stage.whispers).toEqual(["CET ÉCHO S'EST DISSOUS AILLEURS."]);
+  });
+
+  // read_scar_controller.dart, record — called when a consumption
+  // succeeded: "the scar is pinned at the star's last orbital position".
+  it('the reading leaves its scar where the star stood when the ether said yes — contentless, once', async () => {
+    const { ether } = fakeEther();
+    const { ritual, onScar, onForget } = rigged(echo, ether);
+    await held(ritual);
+
+    expect(ritual.phase).toBe('reading');
+    expect(onScar).toHaveBeenCalledOnce();
+    const scar = onScar.mock.calls[0]?.[0];
+    expect(Object.keys(scar ?? {})).toEqual(['echoId', 'worldX', 'worldY', 'readAt']);
+    expect(scar?.echoId).toBe('e-1');
+    expect(scar?.readAt).toBe(START);
+    expect(scar?.worldX).toBeGreaterThanOrEqual(0);
+    expect(scar?.worldX).toBeLessThanOrEqual(1);
+    expect(scar?.worldY).toBeGreaterThanOrEqual(0);
+    expect(scar?.worldY).toBeLessThanOrEqual(1);
+    // The window closes on its ashes: the mark was pinned at the reading, not here.
+    burned(ritual);
+    expect(onScar).toHaveBeenCalledOnce();
+    expect(onForget).not.toHaveBeenCalled();
+  });
+
+  // map_screen.dart, _onFieldHover: the desktop's hover asks the tap's own
+  // hit tests — the wanderers first, then the anchors.
+  it('the world under a hovering pointer is found by the tap’s own hit tests — wanderers first, at the reach of the tap', () => {
+    const { ether } = fakeEther();
+    const stage = fakeHud();
+    const planet = { name: 'LA LUNE', family: 'planet', onScreen: true, sx: 400, sy: 300, reach: 40, disc: 18, x: 0.3, y: 0.3 } as const;
+    const wanderer = { name: 'PLUTON', family: 'wanderer', onScreen: true, sx: 404, sy: 304, reach: 30, disc: 6, x: 0.9, y: 0.1 } as const;
+    const sky: RitualSky = {
+      sights: [],
+      vestigeSights: [],
+      bodySights: [planet, wanderer],
+      ether: { echoes: [], vestiges: [], artifacts: [] },
+      pick: () => null,
+      consume: () => {},
+      dissolve: () => {},
+      feedHole: () => {},
+    };
+    const ritual = createRitual({
+      sky,
+      hud: stage.hud,
+      audio: { bell: vi.fn(), setDronePitch: vi.fn() },
+      ether,
+      rig: new TravelRig(),
+      wantsReducedMotion: () => false,
+      skyNowMs: () => START,
+      onRebound: () => true,
+      onViewSignal: () => true,
+      onForget: () => {},
+      guards,
+      pulse: vi.fn<(name: KenosPulse) => void>(),
+    });
+    // The wanderer is asked first, though the planet's zone holds the point too.
+    expect(ritual.hoverBody(404, 304)).toBe(wanderer);
+    // At the reach of the tap itself: thirty-nine pixels out, the planet still answers.
+    expect(ritual.hoverBody(439, 300)).toBe(planet);
+    expect(ritual.hoverBody(441, 300)).toBeNull();
+    expect(ritual.hoverBody(10, 10)).toBeNull();
+    // Hovering opens nothing: the plaque is the tap's.
+    expect(ritual.phase).toBe('idle');
   });
 
   it('a refused ask leaves the star where it drifted — the hand will come back', async () => {
@@ -272,6 +352,55 @@ describe('the fate, on the ashes', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
+  });
+
+  // reveal_sheet.dart, initState: "Let the decryption breathe before
+  // arming the countdown" — 700 ms after the sheet opens; then the window
+  // burns for its whole ten seconds.
+  it('the countdown arms 700 ms after the sheet opened — the whole window shows until then', async () => {
+    const { ether } = fakeEther();
+    const { ritual, stage } = rigged(echo, ether);
+    await held(ritual);
+    ritual.update(100);
+    ritual.update(699);
+    ritual.update(700);
+    expect(tenths(stage)).toEqual([10, 10, 10]);
+    // One second after the arming: a tenth a frame, as the Dart writes it.
+    ritual.update(1700);
+    expect(tenths(stage).at(-1)).toBe(9);
+    ritual.update(1700 + 4321);
+    expect(tenths(stage).at(-1)).toBe(4.7);
+    // Ten seconds after the sheet opened, the window still holds its breath.
+    ritual.update(DURATIONS.burnWindowMs);
+    expect(ritual.phase).toBe('reading');
+    expect(tenths(stage).at(-1)).toBeCloseTo(0.7, 5);
+    ritual.update(DURATIONS.burnWindowMs + COUNTDOWN_ARM_MS - 1);
+    expect(ritual.phase).toBe('reading');
+    ritual.update(DURATIONS.burnWindowMs + COUNTDOWN_ARM_MS);
+    expect(ritual.phase).toBe('fate');
+    expect(tenths(stage).at(-1)).toBe(0);
+  });
+
+  it('a window held open gives its time back to the burn and to its arming alike', async () => {
+    const { ether } = fakeEther();
+    const { ritual, stage } = rigged(echo, ether);
+    await held(ritual);
+    ritual.update(1700);
+    expect(tenths(stage).at(-1)).toBe(9);
+    // The lines listened for two seconds.
+    ritual.extendReading(2000);
+    ritual.update(3700);
+    expect(tenths(stage).at(-1)).toBe(9);
+    expect(ritual.phase).toBe('reading');
+  });
+
+  it('the seconds left are a pure law: before the arming, the whole window', () => {
+    expect(burnSecondsLeft(10_700, 700, 0)).toBe(10);
+    expect(burnSecondsLeft(10_700, 700, 699)).toBe(10);
+    expect(burnSecondsLeft(10_700, 700, 700)).toBe(10);
+    expect(burnSecondsLeft(10_700, 700, 5700)).toBe(5);
+    expect(burnSecondsLeft(10_700, 700, 10_700)).toBe(0);
+    expect(burnSecondsLeft(10_700, 700, 99_999)).toBe(0);
   });
 
   it('the ledger hears the report the ether recorded', async () => {
@@ -410,7 +539,6 @@ describe('a vestige held to its end', () => {
       ether: { echoes: [], vestiges: [shard], artifacts: [] },
       pick: () => pick,
       consume: () => {},
-      scar: () => {},
       dissolve: () => {},
       feedHole: () => {},
     };

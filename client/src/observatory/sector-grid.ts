@@ -24,13 +24,15 @@ export interface SectorHeat {
 }
 
 /**
- * The warmth of every cell. The ether maps a coordinate with
- * `least(floor(coord × 8), 7)` and no floor (0004_sector_culling.sql):
- * a thought sown beyond the square — the void since « beyond the
- * square » — lands on a negative index. The Dart threw those away; the
- * port keeps every cell of index zero or more, and lets the grid grow
- * to the widest index the ether names. The negative sky stays
- * invisible until the backend wave (docs/PORT_WEB_V4.md, S15).
+ * The warmth of every cell. The ether folds a coordinate at both rims
+ * of its 8×8 grid — `greatest(least(floor(coord × 8), 7), 0)`
+ * (20261230130000_heatmap_floor.sql, the backend wave of
+ * docs/PORT_WEB_V4.md S15): a thought sown beyond the square lands on
+ * the rim, and the grid sums to the drift. The generated sector
+ * columns the culling reads still have no floor (0004_sector_culling);
+ * an ether that has not taken the wave yet names negative cells, which
+ * the Dart threw away — and this grid still does, as the Dart did. The
+ * grid grows to the widest index the ether names, never past it.
  */
 export function sectorHeat(sectors: readonly SectorCell[]): SectorHeat {
   const counts = new Map<string, number>();

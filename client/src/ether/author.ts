@@ -1,7 +1,8 @@
 import { ECHO_MAX_CHARS, LAUNCH_CADENCE_MS } from './demo';
 import { careMoment, careThemes, carriesIdentity, helpLines, piiWarning } from '../guards/care';
 import { THEMES } from '../sky/tokens';
-import { clamp, driftLabel, launchCoords } from '../sky/laws';
+import { clamp, launchCoords } from '../sky/laws';
+import { distanceLabel, receptionDriftLabel } from './reception-words';
 import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
 import type { Echo } from './echo';
 import type { KenosPulse } from '../app/haptics';
@@ -23,8 +24,6 @@ import { launchFailureMessage } from './wire';
 // mirror_screen.dart: the send's bell, then half a second before the
 // sheet leaves.
 const SEND_LINGER_MS = 500;
-// The speed of the void, poetics: the distance a thought travelled.
-const LIGHT_YEARS_PER_HOUR = 0.37;
 
 // The sky (sky.ts), as the author seeds and signals it.
 export interface AuthorSky {
@@ -65,6 +64,10 @@ export interface AuthorOptions {
   // A signal this hand did not know: the echo's id travels with it, so
   // the device can remember it across a reload.
   readonly onReception?: ((echoId: string) => void) | undefined;
+  // The burned signal falls (mindful_hold_star.dart, _onSealedTap): told
+  // when a signal is let go by the hand — never by PLUS TARD — for the
+  // page to feed the gouffre where the star stands.
+  readonly onBurnedFall?: ((echo: Echo) => void) | undefined;
   // The hand's haptic vocabulary (haptics.ts) — the page carries the
   // device's hand and the rule of calm.
   readonly pulse?: ((name: KenosPulse) => void) | undefined;
@@ -98,7 +101,7 @@ export interface Author {
   update(): void;
 }
 
-export function createAuthor({ sky, hud, audio, ether, mirrorSide, guards, onLaunched, onReception, pulse, speak = FRENCH_SPEAKER }: AuthorOptions): Author {
+export function createAuthor({ sky, hud, audio, ether, mirrorSide, guards, onLaunched, onReception, onBurnedFall, pulse, speak = FRENCH_SPEAKER }: AuthorOptions): Author {
   let sealing = false;
   let lastLaunchAtMs = -Infinity;
   let shownCooldown = -1;
@@ -251,11 +254,12 @@ export function createAuthor({ sky, hud, audio, ether, mirrorSide, guards, onLau
     viewSignal(echo: Echo, { onBurn, onLater, onCare }: SignalOptions): boolean {
       const reception = receptions.get(echo.id);
       if (reception === undefined) return false;
-      // The speed of the void, poetics: the distance a thought travelled.
-      const travelled = ((reception.driftSeconds / 3600) * LIGHT_YEARS_PER_HOUR).toFixed(1);
+      // The signal's two measures (reception.dart): the drift in hours and
+      // minutes, and the distance the thought travelled at the speed of
+      // the void — kilometres, then astronomical units when it gets huge.
       hud.openReception({
-        drift: driftLabel(reception.driftSeconds),
-        distance: travelled,
+        drift: receptionDriftLabel(reception.driftSeconds),
+        distance: distanceLabel(reception.driftSeconds),
         trace: reception.reply ?? 'Aucune trace. Le silence est aussi une réponse.',
         hasTrace: reception.reply !== null,
         onBurn,
@@ -269,13 +273,18 @@ export function createAuthor({ sky, hud, audio, ether, mirrorSide, guards, onLau
     // By the hand: the signal exists once — burning it lets it go for
     // good, on the device and on the ether alike.
     burnSignal(echo: Echo): void {
-      receptions.delete(echo.id);
+      // A star that waits no longer has nothing left to let fall.
+      const waiting = receptions.delete(echo.id);
       sky.unsignal(echo.id);
       // BRÛLER: the mourning strike (reception_sheet.dart).
       pulse?.('burn');
       void ether.burnReception(echo.id).catch(() => {
         // The ether will hear of it at the next poll; the page has let go.
       });
+      // V3.86 — the burned signal's fall is fed HERE, once the sheet's
+      // future resolves (mindful_hold_star.dart, _onSealedTap): what
+      // died here FALLS. The page owns the curtain and the gouffre.
+      if (waiting && onBurnedFall !== undefined) onBurnedFall(echo);
     },
 
     // The cadence, told: one echo every twenty seconds (launch_echo).

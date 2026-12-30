@@ -1,7 +1,9 @@
 // The client's sky against the product's: the Dart probe's inputs
-// replayed through the law, value for value. One deliberate difference —
-// the identity hash (D6): the proof plays twice, once with the product's
-// own hash (every orbit must be the Dart orbit), once with the client's.
+// replayed through the law, value for value. Two deliberate differences:
+// the identity hash (D6) — the proof plays twice, once with the product's
+// own hash (every orbit must be the Dart orbit), once with the client's —
+// and the moon law (dérive 1, "une seule loi de lune"): a companion
+// orbits the lune it was born beside, where the Dart orbited another.
 import { describe, expect, it } from 'vitest';
 import { DART_PARITY, type DartEchoProbe } from './dart-parity.fixture';
 import {
@@ -11,7 +13,9 @@ import {
   echoPosition,
   etherPresence,
   gainFor,
+  launchCoords,
   liaisonEccentricity,
+  moonIndexOf,
   orbitAphelion,
   panFor,
   parallaxCalm,
@@ -127,6 +131,13 @@ describe("the heavens ride the product's law", () => {
 });
 
 describe('the orbits', () => {
+  // The one moon law's exception: the Dart reads a companion's lune from
+  // the id's hash (kenos_system.dart, echoPosition), the client from the
+  // birth instant (moonIndexOf). The orbit itself — aphelion, ellipse,
+  // orientation, revolutions — never depended on the body: read relative
+  // to its lune, it is the Dart orbit to the last digit.
+  const isCompanion = (probe: DartEchoProbe): boolean => probe.moon && probe.momentum === 0;
+
   it("with the product's own hash, every orbit is the Dart orbit", () => {
     for (const probe of DART_PARITY.echoes) {
       const echo = orbitOf(probe);
@@ -135,9 +146,52 @@ describe('the orbits', () => {
       near(orbitAphelion(echo, at, dartHash), probe.aphelion);
       near(liaisonEccentricity(echo, dartHash), probe.eccentricity);
       const position = echoPosition(echo, at, dartHash);
-      nearPair(position, probe.position);
-      nearPair(position.body, probe.body);
+      if (!isCompanion(probe)) {
+        nearPair(position, probe.position);
+        nearPair(position.body, probe.body);
+        continue;
+      }
+      // The Dart's lune: the hash's. The client's: the birth's. Pinned so
+      // the difference can never drift unnoticed — in either direction.
+      nearPair(position.body, DART_PARITY.wanderers[moonIndexOf(probe.createdAt)]);
+      nearPair({ x: probe.body[0] ?? Number.NaN, y: probe.body[1] ?? Number.NaN }, DART_PARITY.wanderers[(probe.hash >> 7) % 4]);
+      expect(moonIndexOf(probe.createdAt)).not.toBe((probe.hash >> 7) % 4);
+      // The same orbit, read around its lune.
+      near(position.x - position.body.x, (probe.position[0] ?? Number.NaN) - (probe.body[0] ?? Number.NaN));
+      near(position.y - position.body.y, (probe.position[1] ?? Number.NaN) - (probe.body[1] ?? Number.NaN));
     }
+  });
+
+  it('one moon law — a companion orbits the lune it was born beside, whoever reads it', () => {
+    // The author knows only its clock when it drops the thought; the
+    // render reads the stored instant back. Every companion born in a
+    // whole turn of the key: the launch stands beside the lune the
+    // render carries it around, at birth and ever after.
+    const base = 1796115800000;
+    const ids = ['11111111-2222-4333-8444-555555555555', 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee', 'zz'];
+    let companions = 0;
+    for (let step = 0; step < 32; step += 1) {
+      const createdAt = base + step;
+      if (!ridesAMoon(createdAt)) continue;
+      companions += 1;
+      const moon = moonIndexOf(createdAt);
+      const body = wandererPosition(moon, createdAt);
+      const born = launchCoords(0, createdAt, () => 0);
+      // The newborn's band, tight against its lune (the clamp at the
+      // field's edge may only bring it nearer).
+      expect(Math.hypot(born.x - body.x, born.y - body.y)).toBeLessThanOrEqual(0.05 + 1e-9);
+      for (const id of ids) {
+        nearPair(echoPosition({ id, createdAt, momentum: 0, theme: THEMES.TEAL }, createdAt).body, [body.x, body.y]);
+        // A day later the lune has travelled; the companion rides with it.
+        const later = wandererPosition(moon, createdAt + 86400000);
+        nearPair(echoPosition({ id, createdAt, momentum: 0, theme: THEMES.TEAL }, createdAt + 86400000).body, [later.x, later.y]);
+      }
+    }
+    expect(companions).toBeGreaterThan(3);
+    // The key is the birth instant alone: eight milliseconds a bucket,
+    // four lunes — never the id.
+    expect([0, 1, 2, 3, 4, 5, 6, 7, 8].map((step) => moonIndexOf(base + step * 8))).toEqual([0, 1, 2, 3, 0, 1, 2, 3, 0]);
+    expect(moonIndexOf(1796115840000)).toBe(0);
   });
 
   // D6 — pinned so the law cannot drift unnoticed: same id, same star,

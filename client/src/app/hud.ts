@@ -4,14 +4,14 @@ import { mediaWords, playAudio, stopPlayback } from '../ether/media';
 import { PLAQUE_LINES } from '../sky/plaque';
 import { DURATIONS, THEMES, type ThemeWire } from '../sky/tokens';
 import { resonanceMessage, type UserStats } from '../stats/stats';
+import { HOLD_ARC_SLICES, HOLD_ARC_STROKE_PX, HOLD_GLOW_ALPHA, HOLD_GLOW_BLUR_PX, arcPath, arcPoint, cssFade, sweepColor } from './hold-ring';
+import { createSlingTracker, SLING_SLOP_PX } from './sling';
 import { pactWords, seuilWords } from '../voice/threshold';
 import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
 import type { Echo } from '../ether/echo';
 import type { KenosPulse } from './haptics';
 import type { SilentSegment } from './breath';
 
-const RING_RADIUS = 44;
-const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 const MACHINE_WHISPER_MS = 2600;
 const TERRITORY_WHISPER_MS = 7000;
 // reveal_sheet.dart: the attachments stay SIGNAL BROUILLÉ for 3 500 ms.
@@ -162,6 +162,25 @@ export interface LabelSight {
   readonly onScreen: boolean;
   readonly sx: number;
   readonly sy: number;
+  // The tap zone's radius: the hover label anchors outside it (map_screen.dart).
+  readonly reach: number;
+}
+
+// Where the hover label stands (map_screen.dart, _onFieldHover): beside
+// the body's tap zone — ten past its right edge, thirty-four above its
+// top — kept inside the frame by the Dart's own clamps.
+const LABEL_GAP_X_PX = 10;
+const LABEL_LIFT_PX = 34;
+const LABEL_MARGIN_PX = 8;
+const LABEL_WIDTH_PX = 150;
+const LABEL_HEIGHT_PX = 40;
+
+/** The hover label's place for a body's sight, in CSS pixels. */
+export function labelPlace(sight: LabelSight, width: number, height: number): { x: number; y: number } {
+  return {
+    x: Math.min(Math.max(sight.sx + sight.reach + LABEL_GAP_X_PX, LABEL_MARGIN_PX), width - LABEL_WIDTH_PX),
+    y: Math.min(Math.max(sight.sy - sight.reach - LABEL_LIFT_PX, LABEL_MARGIN_PX), height - LABEL_HEIGHT_PX),
+  };
 }
 
 // Every voice of the proof over the canvas, as the page drives them.
@@ -182,11 +201,18 @@ export interface Hud {
   showSymphonyGuide(onUnderstood: () => void): void;
   symphonyStatus(count: string, bearing: string): void;
   symphonyDesk(entries: readonly DeskNote[]): void;
-  labels(sights: readonly LabelSight[]): void;
-  holdRing(visible: boolean, x?: number, y?: number, radiusPx?: number, progress?: number): void;
+  // The world under a hovering pointer (map_screen.dart, _onFieldHover):
+  // its name floats beside it — and only then. The names are never
+  // permanent, and a touch never hovers.
+  labels(sights: readonly LabelSight[], hovered: LabelSight | null): void;
+  // The hold's ring: where the light stands, the ring's radius, the charge
+  // from 0 to 1, and the halo the arc wears (the echo's theme).
+  holdRing(visible: boolean, x?: number, y?: number, radiusPx?: number, progress?: number, color?: number): void;
   machineWhisper(text: string): void;
   territoryWhisper(title: string, line: string): void;
   dismissHint(): void;
+  /** The wheel whisper stands (map_screen.dart, _EyeWhisper) — the guide alone decides when. */
+  showEyeWhisper(): void;
   onEnter(callback: () => void): void;
   closeSeuil(): void;
   skipSeuil(): void;
@@ -262,7 +288,31 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
   const hint = byId<HTMLElement>('hint');
   const labelsRoot = byId<HTMLElement>('labels');
   const ring = byId<SVGSVGElement>('hold-ring');
-  const ringArc = byId<SVGCircleElement>('hold-arc');
+  // ── The hold ring ── ring_painters.dart, HoldRingPainter: the glow, the
+  // arc in twelve slices of the sweep, the slice in progress, the round
+  // ends (app/hold-ring.ts carries the law).
+  const ringGlow = byId<SVGCircleElement>('hold-glow');
+  const ringArcs = byId<SVGGElement>('hold-arcs');
+  const svgNs = 'http://www.w3.org/2000/svg';
+  const arcSlices: SVGPathElement[] = [];
+  for (let k = 0; k < HOLD_ARC_SLICES; k += 1) {
+    const slice = document.createElementNS(svgNs, 'path');
+    slice.setAttribute('class', 'arc');
+    slice.setAttribute('d', arcPath(50, 50, 50, (k / HOLD_ARC_SLICES) * Math.PI * 2, ((k + 1) / HOLD_ARC_SLICES) * Math.PI * 2));
+    ringArcs.appendChild(slice);
+    arcSlices.push(slice);
+  }
+  const arcPartial = document.createElementNS(svgNs, 'path');
+  arcPartial.setAttribute('class', 'arc');
+  ringArcs.appendChild(arcPartial);
+  const capStart = document.createElementNS(svgNs, 'circle');
+  const capTip = document.createElementNS(svgNs, 'circle');
+  for (const cap of [capStart, capTip]) {
+    cap.setAttribute('class', 'cap');
+    ringArcs.appendChild(cap);
+  }
+  let ringHalo = -1;
+  // ── End of the hold ring ──
   const machineWhisper = byId<HTMLElement>('machine-whisper');
   const territoryWhisper = byId<HTMLElement>('territory-whisper');
   const seuil = byId<HTMLElement>('seuil');
@@ -271,6 +321,9 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
   const revealText = byId<HTMLElement>('reveal-text');
   const revealReading = byId<HTMLElement>('reveal-reading');
   const revealCount = byId<HTMLElement>('reveal-count');
+  // ── The reading's end ── the bar of the window (reveal_sheet.dart).
+  const revealBurnFill = byId<HTMLElement>('reveal-burn-fill');
+  // ── End of the reading's end ──
   const revealFate = byId<HTMLElement>('reveal-fate');
   const revealTrace = byId<HTMLElement>('reveal-trace');
   const revealExtra = byId<HTMLElement>('reveal-extra');
@@ -328,8 +381,6 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
   // The interface voice: French when no speaker came — never the
   // platform's, here (voice.ts resolves the platform, the page decides).
   const speak = options.speak ?? FRENCH_SPEAKER;
-
-  ringArc.style.strokeDasharray = `${RING_LENGTH}`;
 
   // While the Seuil stands, the sky's furniture waits in the dark; it
   // comes with the crossing (skipSeuil and closeSeuil let it in).
@@ -549,6 +600,9 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
   let careOpener: ((echo: ReadEcho) => void) | null = null;
   // The reader's SIGNALER: the ritual knows which echo is being read.
   let reportOpener: (() => void) | null = null;
+  // ── The sling ── what lets go of a drag in flight when the fate leaves.
+  let releaseSling: (() => void) | null = null;
+  // ── End of the sling ──
   let veilFrame = 0;
   function showCare(echo: ReadEcho): void {
     const carries = careThemes(echo.text).length > 0;
@@ -757,8 +811,15 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
       );
     },
 
-    labels(sights: readonly LabelSight[]): void {
+    // ── The hovered world's name (map_screen.dart, _onFieldHover) ── One
+    // label per body, shown only while the pointer rests on it: it rides
+    // its body (the heavens' beat, the camera's pulse) and anchors outside
+    // the body's tap zone, as the Dart's does. A name the HUD would cover
+    // is not whispered.
+    labels(sights: readonly LabelSight[], hovered: LabelSight | null): void {
       const hudBottom = hudBox.getBoundingClientRect().bottom;
+      const width = window.innerWidth;
+      const height = window.innerHeight;
       sights.forEach((sight, index) => {
         let node = labelNodes[index];
         if (node === undefined) {
@@ -768,32 +829,72 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
           labelsRoot.appendChild(node);
           labelNodes[index] = node;
         }
-        // A name the HUD would cover is not whispered: the top lines and
-        // their doors, the hint below, the edges.
-        const height = window.innerHeight;
-        node.classList.toggle(
-          'is-off',
-          !sight.onScreen ||
-            sight.sy < hudBottom + 8 ||
-            sight.sy > height - 92 ||
-            sight.sx < 6 ||
-            sight.sx + node.offsetWidth > window.innerWidth - 6,
-        );
-        if (sight.onScreen) {
-          node.style.transform = `translate(${sight.sx.toFixed(1)}px, ${sight.sy.toFixed(1)}px)`;
+        const over = hovered !== null && hovered.name === sight.name;
+        // A name the HUD would cover, or the hint below, is not whispered;
+        // the frame's edges are the Dart's own clamps (labelPlace).
+        node.classList.toggle('is-off', !over || !sight.onScreen || sight.sy < hudBottom + 8 || sight.sy > height - 92);
+        if (over) {
+          const place = labelPlace(sight, width, height);
+          node.style.transform = `translate(${place.x.toFixed(1)}px, ${place.y.toFixed(1)}px)`;
         }
       });
     },
 
-    holdRing(visible: boolean, x?: number, y?: number, radiusPx?: number, progress?: number): void {
+    // ── The hold ring ── HoldRingPainter: the circle is the star's box two
+    // pixels in; the strokes are a fixed count of pixels whatever the box,
+    // as the Dart's painter draws. The glow wakes with the charge; the arc
+    // grows clockwise from the top, in slices of the sweep, its ends round.
+    holdRing(visible, x, y, radiusPx, progress, color = 0xf4f4f6): void {
       ring.classList.toggle('is-on', visible);
-      if (!visible) return;
-      const size = Math.max(48, radiusPx! * 2);
-      ring.style.width = `${size}px`;
-      ring.style.height = `${size}px`;
-      ring.style.transform = `translate(${(x! - size / 2).toFixed(1)}px, ${(y! - size / 2).toFixed(1)}px)`;
-      ringArc.style.strokeDashoffset = `${RING_LENGTH * (1 - progress!)}`;
+      if (!visible || x === undefined || y === undefined || radiusPx === undefined || progress === undefined) return;
+      // The SVG is the circle's own square (the viewBox's 100 units).
+      const diameter = radiusPx * 2;
+      const unitsPerPx = 100 / diameter;
+      ring.style.width = `${diameter.toFixed(1)}px`;
+      ring.style.height = `${diameter.toFixed(1)}px`;
+      ring.style.transform = `translate(${(x - radiusPx).toFixed(1)}px, ${(y - radiusPx).toFixed(1)}px)`;
+      // Another star, another halo: the slices take their colours once.
+      if (color !== ringHalo) {
+        ringHalo = color;
+        arcSlices.forEach((slice, k) => {
+          slice.style.stroke = sweepColor(color, (k + 0.5) / HOLD_ARC_SLICES);
+        });
+      }
+      ringGlow.style.stroke = cssFade(color, progress * HOLD_GLOW_ALPHA);
+      ringGlow.style.filter = `blur(${(HOLD_GLOW_BLUR_PX * unitsPerPx).toFixed(2)}px)`;
+      // The whole slices stand; the one in progress is cut to the charge.
+      const units = progress * HOLD_ARC_SLICES;
+      const whole = Math.floor(units);
+      const part = units - whole;
+      arcSlices.forEach((slice, k) => {
+        slice.style.display = k < whole ? '' : 'none';
+      });
+      if (whole < HOLD_ARC_SLICES && part > 0) {
+        const from = (whole / HOLD_ARC_SLICES) * Math.PI * 2;
+        arcPartial.style.display = '';
+        arcPartial.setAttribute('d', arcPath(50, 50, 50, from, from + (part / HOLD_ARC_SLICES) * Math.PI * 2));
+        arcPartial.style.stroke = sweepColor(color, (whole + part / 2) / HOLD_ARC_SLICES);
+      } else {
+        arcPartial.style.display = 'none';
+      }
+      // The round ends: a dot at the start, a dot at the tip — half the stroke wide.
+      const shown = progress > 0;
+      capStart.style.display = shown ? '' : 'none';
+      capTip.style.display = shown ? '' : 'none';
+      if (shown) {
+        const capRadius = ((HOLD_ARC_STROKE_PX / 2) * unitsPerPx).toFixed(3);
+        const tip = arcPoint(50, 50, 50, progress * Math.PI * 2);
+        capStart.setAttribute('cx', '50');
+        capStart.setAttribute('cy', '0');
+        capStart.setAttribute('r', capRadius);
+        capStart.style.fill = sweepColor(color, 0);
+        capTip.setAttribute('cx', tip.x.toFixed(3));
+        capTip.setAttribute('cy', tip.y.toFixed(3));
+        capTip.setAttribute('r', capRadius);
+        capTip.style.fill = sweepColor(color, progress);
+      }
     },
+    // ── End of the hold ring ──
 
     machineWhisper(text: string): void {
       whisper(text);
@@ -812,8 +913,18 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     },
 
     dismissHint(): void {
+      hint.classList.remove('is-on');
       hint.classList.add('is-off');
     },
+
+    // ── The wheel whisper ── (map_screen.dart, _EyeWhisper): the one
+    // breath a desktop eye hears about the zoom — shown by the guide
+    // alone (state/eye-guide.ts), never by the page's own will.
+    showEyeWhisper(): void {
+      hint.classList.remove('is-off');
+      hint.classList.add('is-on');
+    },
+    // ── End of the wheel whisper ──
 
     // ── The Seuil ────────────────────────────────────────────────────
     onEnter(callback: () => void): void {
@@ -1075,6 +1186,10 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
       show(revealReading, true);
       show(revealFate, false);
       show(revealTrace, false);
+      // ── The reading's end ── a fresh window: the whole ten seconds, the bar empty.
+      revealCount.textContent = '10.0 S';
+      revealBurnFill.style.width = '0%';
+      // ── End of the reading's end ──
       // The reading carries no decision furniture — the text, the
       // countdown, the quiet doors: the care, and SIGNALER (V3.91).
       show(revealReport, true);
@@ -1294,9 +1409,15 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
       reportOpener = callback;
     },
 
+    // ── The reading's end ── reveal_sheet.dart, _buildReading: the seconds
+    // to the tenth over « S », and the bar filling with the window as it
+    // burns — rose, the one colour destruction owns. The ritual hands the
+    // seconds left; the whole window is ten.
     setCountdown(seconds: number): void {
-      revealCount.textContent = `${seconds}`;
+      revealCount.textContent = `${seconds.toFixed(1)} S`;
+      revealBurnFill.style.width = `${(clamp01(1 - seconds / (DURATIONS.burnWindowMs / 1000), 0, 1) * 100).toFixed(2)}%`;
     },
+    // ── End of the reading's end ──
 
     // The fate moment (V3.91): two hands — RELANCER, REPOSER — the sling
     // (swipe up relaunches, down lets it rest) and the quiet exit.
@@ -1316,23 +1437,65 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
       byId<HTMLButtonElement>('fate-relaunch').onclick = () => onDecide(true);
       byId<HTMLButtonElement>('fate-rest').onclick = () => onDecide(false);
       byId<HTMLButtonElement>('fate-leave').onclick = () => onDecide(null);
-      reveal.onpointerdown = (event) => {
-        reveal.dataset.swipeFrom = String(event.clientY);
+      // ── The sling (reveal_sheet.dart, V3.91; sling.ts) ── The panel
+      // follows the hand while it decides: a travel of ninety damped
+      // pixels or a flick of 650 px/s decides — a slip of the finger never
+      // does. The pointer is held once the hand means it: until then, a
+      // tap stays a tap for the doors above.
+      const sling = createSlingTracker();
+      let slingPointer: number | null = null;
+      const unFollow = (): void => {
+        reveal.classList.remove('is-slinging');
+        reveal.style.removeProperty('--sling');
       };
-      reveal.onpointerup = (event) => {
-        const from = reveal.dataset.swipeFrom;
-        delete reveal.dataset.swipeFrom;
-        if (from === undefined) return;
-        const dy = Number(from) - event.clientY;
-        if (Math.abs(dy) > 60) onDecide(dy > 0);
+      const release = (): void => {
+        const held = slingPointer;
+        slingPointer = null;
+        if (held !== null && reveal.hasPointerCapture(held)) reveal.releasePointerCapture(held);
+        unFollow();
+      };
+      releaseSling = release;
+      reveal.onpointerdown = (event) => {
+        if (event.button !== 0) return;
+        slingPointer = event.pointerId;
+        sling.start(event.clientY, event.timeStamp);
+      };
+      reveal.onpointermove = (event) => {
+        if (event.pointerId !== slingPointer) return;
+        const offsetPx = sling.move(event.clientY, event.timeStamp);
+        if (Math.abs(sling.travelPx) <= SLING_SLOP_PX) return;
+        try {
+          if (!reveal.hasPointerCapture(event.pointerId)) reveal.setPointerCapture(event.pointerId);
+        } catch {
+          // The pointer is gone: the release will end the gesture.
+        }
+        reveal.classList.add('is-slinging');
+        reveal.style.setProperty('--sling', `${offsetPx.toFixed(1)}px`);
+      };
+      const endSling = (event: PointerEvent, cancelled: boolean): void => {
+        if (event.pointerId !== slingPointer) return;
+        const verdict = cancelled ? null : sling.end(event.timeStamp);
+        release();
+        if (verdict !== null) onDecide(verdict === 'relaunch');
+      };
+      reveal.onpointerup = (event) => endSling(event, false);
+      reveal.onpointercancel = (event) => endSling(event, true);
+      // A capture taken away (the sheet hidden, the window blurred) ends
+      // the gesture without a decision.
+      reveal.onlostpointercapture = () => {
+        if (slingPointer !== null) release();
       };
     },
 
     hideFate(): void {
       show(revealFate, false);
-      delete reveal.dataset.swipeFrom;
       reveal.onpointerdown = null;
+      reveal.onpointermove = null;
       reveal.onpointerup = null;
+      reveal.onpointercancel = null;
+      reveal.onlostpointercapture = null;
+      releaseSling?.();
+      releaseSling = null;
     },
 
     showTrace({ onDecide }: TraceOptions): void {
@@ -1428,7 +1591,9 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     // land on a wound; it stands only when the words carried weight,
     // never in the face of the trace.
     openReception({ drift, distance, trace, hasTrace, onBurn, onLater, onCare }: ReceptionOptions): void {
-      byId('reception-meta').textContent = `DÉRIVE PENDANT ${drift} · DISTANCE PARCOURUE ≈ ${distance} A.L.`;
+      // reception_sheet.dart: « DÉRIVÉ PENDANT », then the distance
+      // travelled — kilometres, then astronomical units (reception.dart).
+      byId('reception-meta').textContent = `DÉRIVÉ PENDANT ${drift} · DISTANCE PARCOURUE ≈ ${distance}`;
       byId('reception-trace').textContent = trace;
       byId<HTMLButtonElement>('reception-burn').onclick = onBurn;
       byId<HTMLButtonElement>('reception-later').onclick = onLater;
