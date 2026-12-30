@@ -36,6 +36,34 @@ fi
 
 [ "$MODE" = "preview" ] || [ "$MODE" = "prod" ] || die "usage: scripts/deploy_v4.sh preview | prod | rollback"
 
+# ── The word, for production ───────────────────────────────────────────
+# Production is the bascule (docs/PORT_WEB_V4.md §7, phase 5): each of its
+# gestures is Hugo's. The preview and the rollback need no word.
+if [ "$MODE" = "prod" ] && [ "${KENOS_BASCULE:-}" != "1" ]; then
+  die "production is the bascule — a word of Hugo's (plan §7, phase 5). Say it: KENOS_BASCULE=1 make deploy-web"
+fi
+
+# ── The ether first ────────────────────────────────────────────────────
+# The V4 asks the ether in shapes the port's migrations give it: a page
+# posed before them would knock on doors that are not there yet. Every
+# migration the repository holds must live on the ether — save the ones
+# waived here, which belong to what the V4 does not call.
+#   20260929120000 — the trace guard (V3.88): never wired on the ether;
+#   its migration and its secrets are Hugo's gesture, not the port's.
+WAIVED=" 20260929120000 "
+cd "$ROOT"
+applied="$(bash scripts/prod_admin.sh sql 'select version from supabase_migrations.schema_migrations' 2>/dev/null | jq -r '.[].version' 2>/dev/null)"
+missing=""
+for file in supabase/migrations/*.sql; do
+  version="${file##*/}"; version="${version%%_*}"
+  case "$WAIVED" in *" $version "*) continue ;; esac
+  if ! printf '%s\n' "$applied" | grep -qxF -- "$version"; then missing="$missing $version"; fi
+done
+[ -z "$missing" ] || die "the ether is not ready — the repository holds migrations the ether lacks:$missing
+  apply them first: PROD_ADMIN_DRY=1 bash scripts/prod_admin.sh filemulti <file>  (the rehearsal)
+  then:            PROD_ADMIN_RECORD=1 bash scripts/prod_admin.sh filemulti <file>
+  Nothing was built, nothing was deployed."
+
 # ── The ether, from .env.cloud — this script knows the names, never the values ──
 [ -f "$ROOT/.env.cloud" ] || die ".env.cloud is missing (SUPABASE_URL, SUPABASE_ANON_KEY)"
 url="$(sed -n 's/^SUPABASE_URL=//p' "$ROOT/.env.cloud" | tr -d "\"'" | tail -1)"

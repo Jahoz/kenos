@@ -54,12 +54,15 @@ client-dev: ## Run the web client V4 on its dev server (the demo ether without e
 client-check: ## The web client V4's whole gate: lint, types, tests, build, budget
 	cd client && pnpm check
 
-deploy-web: ## Build the web client V4 for the real ether, smoke it on a preview, promote it to Vercel (prod), gate the address
+deploy-web: ## The bascule (KENOS_BASCULE=1 make deploy-web): build the V4 for the real ether, smoke a preview, promote it to prod, gate the address
 	@# Three guarded gestures in one (scripts/deploy_v4.sh): the ether's
 	@# values stay in the shell, the bundle is gated to carry the ether
 	@# (else it would open the demo), and production receives the very
-	@# deployment the smoke read. The Flutter stays deployable the whole
-	@# time: deploy-web-legacy, and deploy-rollback brings it back.
+	@# deployment the smoke read. Two doors before anything is built:
+	@# the word of the bascule (plan §7, phase 5 — Hugo's), and the
+	@# ether's migrations, every one the repository holds. The Flutter
+	@# stays deployable the whole time: deploy-web-legacy, and
+	@# deploy-rollback brings it back.
 	bash scripts/deploy_v4.sh prod
 
 deploy-web-preview: ## Build the web client V4 for the real ether, deploy a PREVIEW and smoke it — production untouched
