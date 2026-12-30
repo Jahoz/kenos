@@ -4364,3 +4364,68 @@ body.is-reduced #reveal.is-slinging {
   color: rgba(244, 244, 246, 0.55);
 }
 /* ── End of the wheel whisper ── */
+
+/* ── LA CHANSON ET LES ONDES (phase 4) ────────────────────────────────
+   The creation of the songs, cared for: a quiet sky under every sheet,
+   the composer's pad as an instrument, the breath line, the stations,
+   the reading's line, the Symphonie's desk that speaks. This block
+   completes, by the order of the cascade, the rules above it — it never
+   bends the doors' shape nor the sheets' heads. */
+
+/* ── The quiet sky ── The Dart's sheets are dialogs of the root
+   navigator (showGeneralDialog): a barrier of void over the whole sky —
+   nothing of the HUD reads through, and the sky's furniture waits in the
+   dark until the sheet goes. Two of them veil at 54 % instead
+   (reveal_sheet.dart, reception_sheet.dart: Colors.black54): the reading
+   and the reception keep their glass and the sky dimmed behind them.
+   One rule for every sheet — never sheet by sheet. */
+.sheet {
+  background: var(--void-deep);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+#reveal,
+#reception {
+  background: rgba(7, 9, 15, 0.82);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+body:has(.sheet.is-open):not(:has(#reveal.is-open, #reception.is-open)) #hud,
+body:has(.sheet.is-open):not(:has(#reveal.is-open, #reception.is-open)) #stances,
+body:has(.sheet.is-open):not(:has(#reveal.is-open, #reception.is-open)) #fold,
+body:has(.sheet.is-open):not(:has(#reveal.is-open, #reception.is-open)) #origin,
+body:has(.sheet.is-open):not(:has(#reveal.is-open, #reception.is-open)) #labels,
+body:has(.sheet.is-open):not(:has(#reveal.is-open, #reception.is-open)) #hint {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 900ms ease, visibility 0s linear 900ms;
+}
+
+body.is-reduced:has(.sheet.is-open) #hud,
+body.is-reduced:has(.sheet.is-open) #stances,
+body.is-reduced:has(.sheet.is-open) #fold,
+body.is-reduced:has(.sheet.is-open) #origin,
+body.is-reduced:has(.sheet.is-open) #labels,
+body.is-reduced:has(.sheet.is-open) #hint {
+  transition: none;
+}
+
+/* The ether's word is never swallowed by a sheet: it stands above every
+   sheet, and while one stands it speaks in the strip of sky under it —
+   the Dart's own snackbar, at the foot of the panel's scaffold. */
+#machine-whisper {
+  z-index: 8;
+}
+
+body:has(.sheet.is-open) #machine-whisper {
+  top: auto;
+  bottom: 22px;
+}
+
+body.is-reduced #machine-whisper {
+  transition: none;
+}
+/* ── End of the quiet sky ── */
