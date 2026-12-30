@@ -332,10 +332,11 @@ export class DemoGuardianRepository implements GuardianRepository {
         usersTotal: 412,
         constellationsOpen: 14,
         constellationsClosed: 26,
-        // S13 — the shelf's own count: two proposals await, two are
-        // pending.
+        // S13 — the shelves' own counts: two proposals await, and the
+        // living shards are the library's (one of two at the opening —
+        // the other is retired), never a number the shelf contradicts.
         salonsOpen: 2,
-        vestigesLive: 29,
+        vestigesLive: this.library.filter((entry) => entry.live).length,
         vestigeProposalsPending: this.proposals.length,
         reportsOpen: 3,
         constellationReportsOpen: this.reports.length,

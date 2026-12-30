@@ -87,7 +87,7 @@ describe('the demo Observatory (local_admin_repository.dart, S13)', () => {
       expect(point.rebound).toBe(Math.max(0, Math.round(point.consumed * 0.14)));
     }
     expect(first.derived).toEqual({ medianDriftSeconds: 3842, traceRate: 0.27, reboundRate: 0.14 });
-    expect(first.live).toMatchObject({ usersTotal: 412, constellationsOpen: 14, constellationsClosed: 26, salonsOpen: 2, vestigesLive: 29, reportsOpen: 3, braisesPending: 1 });
+    expect(first.live).toMatchObject({ usersTotal: 412, constellationsOpen: 14, constellationsClosed: 26, salonsOpen: 2, reportsOpen: 3, braisesPending: 1 });
     expect(first.sectors).toHaveLength(22);
     // The LCG of seed 42: cells inside the eight-by-eight grid, counts
     // between 2 and 23.
@@ -118,6 +118,18 @@ describe('the demo is coherent with its own shelves (S13)', () => {
     expect((await repo.fetchMetrics()).live.vestigeProposalsPending).toBe(1);
     await repo.sowVestiges(12, 'l’océan de nuit');
     expect((await repo.fetchMetrics()).live.vestigeProposalsPending).toBe(2);
+  });
+
+  it('counts the living shards off the library — and follows retire, restore and publish', async () => {
+    const repo = await opened();
+    expect((await repo.fetchMetrics()).live.vestigesLive).toBe(1);
+    await repo.setVestigeLive('demo-vestige-1', false);
+    expect((await repo.fetchMetrics()).live.vestigesLive).toBe(0);
+    await repo.setVestigeLive('demo-vestige-1', true);
+    await repo.decideVestigeProposal('demo-proposal-1', true);
+    expect((await repo.fetchMetrics()).live.vestigesLive).toBe(2);
+    await repo.decideVestigeProposal('demo-proposal-2', false);
+    expect((await repo.fetchMetrics()).live.vestigesLive).toBe(2);
   });
 
   it('counts the reported artifacts by their hands, on the days they reported', async () => {
