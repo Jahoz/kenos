@@ -30,7 +30,7 @@ export interface ForgePorts {
   readonly doors: BraiseDoors;
   // Where the link points (linkOrigin): '' when this device knows none.
   readonly origin: string;
-  readonly now?: () => number;
+  readonly now?: (() => number) | undefined;
   // The sealing (pack.ts) — handed in, so a test may read the ballot.
   readonly pack?: ((ballot: BraiseBallot, key: string) => Promise<string>) | undefined;
 }
