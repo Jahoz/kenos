@@ -13,6 +13,13 @@
 import { PENTATONIC } from '../audio/audio';
 import { StableRandom, resolveResting, type Vec2 } from '../sky/laws';
 import { createReportLedger } from '../guards/report';
+// The traveller's memory of artifacts lives in state/ (artifact_memory.dart,
+// the Flutter app's own format — D5): re-exported here, where the rings
+// and their sheets always found it.
+import { openArtifactMemory, type ArtifactMemory, type KeptArtifact } from '../state/artifact-memory';
+
+export type { ArtifactMemory, KeptArtifact } from '../state/artifact-memory';
+export { KEEP_LIMIT, MEMORY_KEY, READ_TTL_MS } from '../state/artifact-memory';
 
 export type Genre = 'POEM' | 'MELODY';
 
@@ -27,11 +34,6 @@ export const OPEN_TTL_MS = 7 * 24 * 3600 * 1000;
 // The seed guard: one seed every two minutes per hand, five open at once.
 export const SEED_COOLDOWN_MS = 2 * 60 * 1000;
 export const SEED_CAP = 5;
-// artifact_memory.dart: a read marker fades after a week; the reliquaire
-// holds seven objects — the eighth returns the oldest to the sky.
-export const READ_TTL_MS = 7 * 24 * 3600 * 1000;
-export const KEEP_LIMIT = 7;
-export const MEMORY_KEY = 'kenos.artifact_memory';
 // local_echo_store.dart: the guide to the rings, shown once.
 export const GUIDE_KEY = 'kenos.corpse_guide';
 
@@ -212,162 +214,13 @@ function ghostPhrase(random: StableRandom, previous: number[] | null): ParsedPhr
 
 // ── The traveller's memory (artifact_memory.dart) ──────────────────────
 // Device-local by contract: never a byte to the network. The read markers
-// fade after a week; the reliquaire keeps seven objects, oldest first.
+// fade after a week; the reliquaire keeps seven objects, oldest first. The
+// memory itself lives in state/artifact-memory.ts — the Flutter app's own
+// format, read natively (D5) — and is re-exported above.
 
-// What the reliquaire keeps of an artifact: everything the sky needs to
-// render and re-read it locally, long after the moon takes the original.
-export interface KeptArtifact {
-  readonly id: string;
-  readonly kind: 'vestige' | 'constellation';
-  readonly x: number;
-  readonly y: number;
-  readonly texts: string[];
-  readonly target: number;
-  readonly keptAt: number;
-  readonly curatedBy: string | null;
-}
-
-export interface ArtifactMemory {
-  isRead(id: string): boolean;
-  markRead(id: string): void;
-  contributedTo(id: string): boolean;
-  markContributed(id: string): void;
-  closureTold(id: string): boolean;
-  markClosureTold(id: string): void;
-  isKept(id: string): boolean;
-  keptById(id: string): KeptArtifact | null;
-  kept(): KeptArtifact[];
-  keep(artifact: KeptArtifact): KeptArtifact | null;
-}
-
+/** One memory per device, shared by the rings and the reading panels (artifactMemoryProvider). */
 export function createArtifactMemory(storage: Storage, now: () => number = Date.now): ArtifactMemory {
-  const readAt: Record<string, number> = {};
-  let kept: KeptArtifact[] = [];
-  let contributed: string[] = [];
-  let closureTold: string[] = [];
-  let loaded = false;
-
-  function persist(): void {
-    try {
-      storage.setItem(
-        MEMORY_KEY,
-        JSON.stringify({ read: readAt, kept, contributed, closureTold }),
-      );
-    } catch {
-      // Not kept — the page keeps remembering for the session.
-    }
-  }
-
-  function load(): void {
-    if (loaded) return;
-    loaded = true;
-    let raw: string | null = null;
-    try {
-      raw = storage.getItem(MEMORY_KEY);
-    } catch {
-      // Forbidden: nothing kept.
-    }
-    if (raw === null || raw === '') return;
-    try {
-      const data: unknown = JSON.parse(raw);
-      if (data === null || typeof data !== 'object') return;
-      const record = data as Record<string, unknown>;
-      const nowMs = now();
-      const read = record.read !== null && typeof record.read === 'object' ? (record.read as Record<string, unknown>) : {};
-      for (const id of Object.keys(read)) {
-        const at = read[id];
-        if (typeof at === 'number' && nowMs - at < READ_TTL_MS) readAt[id] = at;
-      }
-      kept = keptFrom(record.kept);
-      contributed = listOf(record.contributed);
-      closureTold = listOf(record.closureTold);
-    } catch {
-      // Corrupted: starting fresh.
-    }
-  }
-
-  function listOf(value: unknown): string[] {
-    return Array.isArray(value) ? value.filter((id: unknown): id is string => typeof id === 'string') : [];
-  }
-
-  function keptFrom(value: unknown): KeptArtifact[] {
-    if (!Array.isArray(value)) return [];
-    const out: KeptArtifact[] = [];
-    for (const item of value) {
-      if (item === null || typeof item !== 'object') continue;
-      const entry = item as Record<string, unknown>;
-      if (typeof entry.id !== 'string' || !Array.isArray(entry.texts)) continue;
-      const texts: unknown[] = entry.texts;
-      out.push({
-        id: entry.id,
-        kind: entry.kind === 'vestige' ? 'vestige' : 'constellation',
-        x: typeof entry.x === 'number' ? entry.x : 0.5,
-        y: typeof entry.y === 'number' ? entry.y : 0.5,
-        texts: texts.filter((text): text is string => typeof text === 'string'),
-        target: typeof entry.target === 'number' ? Math.trunc(entry.target) : 0,
-        keptAt: typeof entry.keptAt === 'number' ? entry.keptAt : 0,
-        curatedBy: typeof entry.curatedBy === 'string' ? entry.curatedBy : null,
-      });
-    }
-    return out;
-  }
-
-  return {
-    isRead(id: string): boolean {
-      load();
-      return Object.prototype.hasOwnProperty.call(readAt, id);
-    },
-    markRead(id: string): void {
-      // First thing in a session, this is the load: nothing kept may be
-      // overwritten by an empty hand.
-      load();
-      readAt[id] = now();
-      persist();
-    },
-    // One line per stranger per corpse: the sky never again OFFERS
-    // composition to hands that already gave.
-    contributedTo(id: string): boolean {
-      load();
-      return contributed.includes(id);
-    },
-    markContributed(id: string): void {
-      if (contributed.includes(id)) return;
-      contributed.push(id);
-      persist();
-    },
-    // Closures already TOLD: the sky whispers a closure ONCE.
-    closureTold(id: string): boolean {
-      load();
-      return closureTold.includes(id);
-    },
-    markClosureTold(id: string): void {
-      if (closureTold.includes(id)) return;
-      closureTold.push(id);
-      persist();
-    },
-    isKept(id: string): boolean {
-      load();
-      return kept.some((item) => item.id === id);
-    },
-    keptById(id: string): KeptArtifact | null {
-      load();
-      return kept.find((item) => item.id === id) ?? null;
-    },
-    kept(): KeptArtifact[] {
-      load();
-      return kept;
-    },
-    // Keeps an artifact in this sky. Over the limit, the oldest returns
-    // to the sky — it is returned (null when nothing had to go).
-    keep(artifact: KeptArtifact): KeptArtifact | null {
-      kept = kept.filter((item) => item.id !== artifact.id);
-      let released: KeptArtifact | null = null;
-      while (kept.length >= KEEP_LIMIT) released = kept.shift() ?? null;
-      kept.push(artifact);
-      persist();
-      return released;
-    },
-  };
+  return openArtifactMemory(storage, now);
 }
 
 // ── The demo ether ─────────────────────────────────────────────────────
@@ -749,6 +602,9 @@ export function createCorpseStore({ storage, occupied = [], now = Date.now, demo
         if (ring.state === 'OPEN' && nowMs - (ring.createdAt ?? 0) > OPEN_TTL_MS) {
           rings.splice(i, 1);
           events.push({ type: 'forgotten', id: ring.id });
+          // The ring is dead: what these hands were told about it goes
+          // with it (S10). What they kept stays — the reliquaire.
+          memory?.forget(ring.id);
           changed = true;
         }
       }
