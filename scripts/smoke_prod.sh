@@ -42,6 +42,7 @@ SUPABASE_URL="${SUPABASE_URL:?SUPABASE_URL must be set (https://<ref>.supabase.c
 SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY:?SUPABASE_ANON_KEY must be set (repository secret, publishable key — Project Settings → API)}"
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUNDLE_MIN_BYTES=1000000 # a poisoned/empty redeploy serves far less; sane build ≈ 3.1 MB
+V4_ENTRY_MIN_BYTES=150000 # the web client V4's entry module (three.js and supabase live in their own chunks); sane build ≈ 216 kB
 
 PASS=0; FAIL=0; FAILURES=""
 ok() { PASS=$((PASS + 1)); echo "  ✓ $1"; }
@@ -51,13 +52,18 @@ ko() { FAIL=$((FAIL + 1)); FAILURES="${FAILURES}- $1
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 # Pre-created so a curl that never connects still reads as "" bodies.
-: > "$TMP/root" ; : > "$TMP/rpc" ; : > "$TMP/deep" ; : > "$TMP/door" ; : > "$TMP/landing.h"
+: > "$TMP/root" ; : > "$TMP/root.h" ; : > "$TMP/rpc" ; : > "$TMP/deep" ; : > "$TMP/door" ; : > "$TMP/landing.h"
 
-# ── RPC identifiers actually referenced by the client ───────────────────
-# Multiline-safe: flatten the Dart sources first, then pick the quoted
+# ── RPC identifiers actually referenced by the clients ───────────────────
+# Two clients read the same ether during the bascule (docs/PORT_WEB_V4.md
+# §7, phase 5): the Flutter's lib/ and the web client V4's client/src.
+# Multiline-safe: flatten the sources first, then pick the quoted
 # identifier right after `.rpc(`.
 client_rpcs() {
-  find "$REPO_ROOT/lib" -name '*.dart' -exec cat {} + \
+  {
+    find "$REPO_ROOT/lib" -name '*.dart' -exec cat {} +
+    find "$REPO_ROOT/client/src" -name '*.ts' -not -name '*.test.ts' -exec cat {} +
+  } \
     | tr '\n\r' '  ' \
     | grep -oE "\.rpc\( *'[a-z_0-9]+'" \
     | sed -E "s/.*'([a-z_0-9]+)'/\1/" \
@@ -120,22 +126,67 @@ deep_probe_payload() {
 echo "── KENOS anonymous smoke @ $(date -u +%FT%TZ) ──"
 echo "app: $APP_URL   ether: $SUPABASE_URL"
 
-# ── 1. The PWA is served ─────────────────────────────────────────────────
-code=$(curl -sS -o "$TMP/root" -w '%{http_code}' "$APP_URL/") || code="curl-error"
+# ── 1. The app is served ─────────────────────────────────────────────────
+# Two clients may answer during the bascule (docs/PORT_WEB_V4.md §7): the
+# Flutter PWA (main.dart.js) or the web client V4 (a fingerprinted module
+# under /assets). The page says which — the smoke reads what it meets.
+code=$(curl -sS -D "$TMP/root.h" -o "$TMP/root" -w '%{http_code}' "$APP_URL/") || code="curl-error"
 [ "$code" = "200" ] && ok "GET / → 200" || ko "GET / → $code (empty redeploy? see Makefile deploy-web gate)"
 
-code=$(curl -sS -D "$TMP/js.h" -o "$TMP/main.dart.js" -w '%{http_code} %{size_download}' "$APP_URL/main.dart.js") || code="curl-error 0"
-jcode="${code%% *}"; jsize="${code##* }"
-if [ "$jcode" = "200" ] && [ "$jsize" -gt "$BUNDLE_MIN_BYTES" ]; then
-  ok "GET /main.dart.js → 200, $jsize bytes (> $BUNDLE_MIN_BYTES)"
+# (A page without the V4's entry is the Flutter's: the grep's silence is
+# the answer, never a failure of the run.)
+entry="$({ grep -oE 'src="[^"]*assets/index-[A-Za-z0-9_-]+\.js"' "$TMP/root" || true; } | head -1 | sed -E 's/^src="//; s/"$//')"
+if [ -n "$entry" ]; then
+  # ── 1a. The web client V4 ──────────────────────────────────────────────
+  # A relative, fingerprinted entry: resolved against the app's root.
+  bundle="$APP_URL/${entry#./}"
+  code=$(curl -sS -D "$TMP/js.h" -o "$TMP/bundle" -w '%{http_code} %{size_download}' "$bundle") || code="curl-error 0"
+  jcode="${code%% *}"; jsize="${code##* }"
+  if [ "$jcode" = "200" ] && [ "$jsize" -gt "$V4_ENTRY_MIN_BYTES" ]; then
+    ok "GET ${entry} → 200, $jsize bytes (> $V4_ENTRY_MIN_BYTES)"
+  else
+    ko "GET ${entry} → $code (an empty or partial redeploy)"
+  fi
+  # Fingerprinted assets are immortal; the page that names them never caches.
+  cache=$(tr -d '\r' < "$TMP/js.h" | sed -n 's/^[Cc]ache-[Cc]ontrol:[[:space:]]*//p' | tail -1)
+  if printf '%s' "$cache" | grep -qi 'immutable'; then
+    ok "asset cache-control: $cache"
+  else
+    ko "asset cache-control is '$cache' — expected immutable (client/vercel.json)"
+  fi
+  page_cache=$(tr -d '\r' < "$TMP/root.h" | sed -n 's/^[Cc]ache-[Cc]ontrol:[[:space:]]*//p' | tail -1)
+  if printf '%s' "$page_cache" | grep -Eqi 'must-revalidate|max-age=0'; then
+    ok "page cache-control: $page_cache"
+  else
+    ko "page cache-control is '$page_cache' — expected max-age=0 / must-revalidate (a stale page names a dead bundle)"
+  fi
+  # The page's CSP is its law (docs/PORT_WEB_V4.md §5.2): a deployment
+  # without it is a broken one.
+  csp=$(tr -d '\r' < "$TMP/root.h" | sed -n 's/^[Cc]ontent-[Ss]ecurity-[Pp]olicy:[[:space:]]*//p' | tail -1)
+  if printf '%s' "$csp" | grep -q "script-src 'self'" && printf '%s' "$csp" | grep -q "frame-ancestors 'none'"; then
+    ok "page CSP served (script-src 'self', frame-ancestors 'none')"
+  else
+    ko "page CSP missing or altered — expected script-src 'self' and frame-ancestors 'none' (client/vercel.json)"
+  fi
+  code=$(curl -sS -o "$TMP/manifest" -w '%{http_code}' "$APP_URL/manifest.webmanifest") || code="curl-error"
+  [ "$code" = "200" ] && grep -q '"name"' "$TMP/manifest" \
+    && ok "manifest.webmanifest → 200 (installable)" \
+    || ko "manifest.webmanifest → $code — the PWA's papers are gone"
 else
-  ko "GET /main.dart.js → $code (broken build cache or empty redeploy)"
-fi
-cache=$(tr -d '\r' < "$TMP/js.h" | sed -n 's/^[Cc]ache-[Cc]ontrol:[[:space:]]*//p' | tail -1)
-if printf '%s' "$cache" | grep -qi 'must-revalidate'; then
-  ok "bundle cache-control: $cache"
-else
-  ko "bundle cache-control is '$cache' — expected must-revalidate (stale-bundle risk)"
+  # ── 1b. The Flutter PWA ────────────────────────────────────────────────
+  code=$(curl -sS -D "$TMP/js.h" -o "$TMP/main.dart.js" -w '%{http_code} %{size_download}' "$APP_URL/main.dart.js") || code="curl-error 0"
+  jcode="${code%% *}"; jsize="${code##* }"
+  if [ "$jcode" = "200" ] && [ "$jsize" -gt "$BUNDLE_MIN_BYTES" ]; then
+    ok "GET /main.dart.js → 200, $jsize bytes (> $BUNDLE_MIN_BYTES)"
+  else
+    ko "GET /main.dart.js → $code (broken build cache or empty redeploy)"
+  fi
+  cache=$(tr -d '\r' < "$TMP/js.h" | sed -n 's/^[Cc]ache-[Cc]ontrol:[[:space:]]*//p' | tail -1)
+  if printf '%s' "$cache" | grep -qi 'must-revalidate'; then
+    ok "bundle cache-control: $cache"
+  else
+    ko "bundle cache-control is '$cache' — expected must-revalidate (stale-bundle risk)"
+  fi
 fi
 
 # ── 1b. The landing serves its page (the presentation IS the door) ─────
@@ -154,7 +205,7 @@ fi
 for fn in $(client_rpcs); do
   payload="$(rpc_probe_payload "$fn" || true)"
   if [ -z "$payload" ]; then
-    ko "$fn is referenced in lib/ but has no smoke payload — add one to rpc_probe_payload()"
+    ko "$fn is referenced by a client (lib/ or client/src) but has no smoke payload — add one to rpc_probe_payload()"
     continue
   fi
   code=$(curl -sS -o "$TMP/rpc" -w '%{http_code}' -X POST "$SUPABASE_URL/rest/v1/rpc/$fn" \
@@ -181,7 +232,7 @@ for fn in fetch_map_sector launch_echo rebound_echo leave_trace report_echo \
           admin_fetch_metrics admin_list_constellation_reports \
           admin_retract_constellation; do
   client_rpcs | grep -qx "$fn" \
-    || ko "$fn has a probe payload but is no longer referenced in lib/ — stale probe, remove it"
+    || ko "$fn has a probe payload but no client references it (lib/, client/src) — stale probe, remove it"
 done
 # admin_sow_vestige_proposals is called by the vestige-sow EDGE
 # FUNCTION (TypeScript), never from lib/ — its payload above stays on

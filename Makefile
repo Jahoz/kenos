@@ -1,6 +1,6 @@
 # KENOS — canonical commands (see CONTRIBUTING.md for the full picture)
 .DEFAULT_GOAL := help
-.PHONY: help dev dev-cloud dev-local analyze test test-cloud test-coverage anchor-check build-web deploy-web deploy-site serve-web db-start db-reset db-test db-push db-seed-load db-verify-load db-load-report db-wipe-load db-garden db-curate db-sow-vestiges prod-reset prod-sow prod-desow prod-watch prod-artifact-backlog prod-artifact-release prod-vestiges-corpus prod-vestiges-sow prod-vestiges-emit e2e gen-icons gen-audio coverage
+.PHONY: help dev dev-cloud dev-local analyze test test-cloud test-coverage anchor-check build-web client-install client-dev client-check deploy-web deploy-web-legacy deploy-site serve-web db-start db-reset db-test db-push db-seed-load db-verify-load db-load-report db-wipe-load db-garden db-curate db-sow-vestiges prod-reset prod-sow prod-desow prod-watch prod-artifact-backlog prod-artifact-release prod-vestiges-corpus prod-vestiges-sow prod-vestiges-emit e2e gen-icons gen-audio coverage
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -44,7 +44,33 @@ test-cloud: ## Real-ether smoke test (seal → escrow → decrypt); needs .env.c
 build-web: ## Release web build (compiles the fragment shader)
 	flutter build web --release
 
-deploy-web: ## Build for the real ether and deploy the PWA to Vercel (prod)
+# ── The web client V4 (client/, docs/PORT_WEB_V4.md) ─────────────────────
+client-install: ## Install the web client V4's dependencies
+	cd client && pnpm install --frozen-lockfile
+
+client-dev: ## Run the web client V4 on its dev server (the demo ether without env)
+	cd client && pnpm dev
+
+client-check: ## The web client V4's whole gate: lint, types, tests, build, budget
+	cd client && pnpm check
+
+deploy-web: ## Build the web client V4 and deploy it to Vercel (prod)
+	@# The V4 is the client of the bascule (PORT_WEB_V4 §7, phase 5): a
+	@# static site, built and gated here, deployed with ITS vercel.json
+	@# (the CSP, the caches) under the root's link. The Flutter stays
+	@# deployable for seven days: deploy-web-legacy.
+	cd client && pnpm install --frozen-lockfile && pnpm check
+	rm -rf client/.vercel && cp -R .vercel client/.vercel
+	cd client && vercel deploy --prod --yes
+	@# Post-deploy gate: the domain MUST serve the V4's page, its CSP with
+	@# it (the page carries no inline script: without the header the
+	@# deployment is not the one that was built). Fails the target if not.
+	@sleep 5; curl -fsS https://kenos-lemon.vercel.app/ | grep -q 'assets/index-' \
+		&& curl -fsSI https://kenos-lemon.vercel.app/ | grep -qi '^content-security-policy' \
+		&& echo "production verified: the V4 is served, its CSP with it" \
+		|| (echo "PRODUCTION BROKEN - redeploy (make deploy-web)" && exit 1)
+
+deploy-web-legacy: ## LEGACY (seven days from the bascule): build the Flutter PWA for the real ether and deploy it to Vercel (prod)
 	@# NB: this rebuilds build/web with PROD credentials — the :4308
 	@# server then serves the real ether. Run `make dev-local` after a
 	@# deploy to restore the local-ether build on :4308.
@@ -63,7 +89,7 @@ deploy-web: ## Build for the real ether and deploy the PWA to Vercel (prod)
 	@# then hung silently forever. If this fails: flutter clean && retry.
 	@grep -q getUserMedia build/web/main.dart.js \
 		&& echo "build sane: web pickers present" \
-		|| (echo "BROKEN BUILD CACHE - run: flutter clean && make deploy-web" && exit 1)
+		|| (echo "BROKEN BUILD CACHE - run: flutter clean && make deploy-web-legacy" && exit 1)
 	@# Post-deploy gate: the domain MUST serve the app (it once silently
 	@# served an empty redeploy). Fails the target if not.
 	@sleep 5; curl -fsS -o /dev/null https://kenos-lemon.vercel.app/main.dart.js \
