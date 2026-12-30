@@ -838,13 +838,6 @@ body.is-symphony #hint {
   stroke: rgba(255, 255, 255, 0.08);
 }
 
-#hold-arc {
-  stroke: var(--cyan);
-  stroke-linecap: round;
-  transform: rotate(-90deg);
-  transform-origin: 50% 50%;
-}
-
 #machine-whisper {
   position: fixed;
   right: 0;
@@ -4031,3 +4024,38 @@ body.is-reduced #reveal.is-slinging {
   margin-top: 12px;
 }
 /* ── End of the reading's end ── */
+
+/* The Mindful Hold's charge ring (ring_painters.dart, HoldRingPainter):
+   the theme's halo in a sweep — faint at the start, itself at the half,
+   white at the tip —, a stroke of 2.5, and under it a glow that wakes with
+   the charge: six wide, blurred four, at a fifteenth of the progress. The
+   strokes are a fixed count of pixels whatever the star's box; the glow
+   breathes past the ring's own square. */
+#hold-ring {
+  overflow: visible;
+}
+
+#hold-ring circle,
+#hold-ring path {
+  vector-effect: non-scaling-stroke;
+}
+
+#hold-ring .track {
+  stroke-width: 1.5px;
+  stroke: rgba(255, 255, 255, 0.07);
+}
+
+#hold-ring .glow {
+  stroke-width: 6px;
+}
+
+#hold-ring .arc {
+  fill: none;
+  stroke-width: 2.5px;
+  stroke-linecap: butt;
+}
+
+#hold-ring .cap {
+  stroke: none;
+}
+/* ── End of the hold ring ── */

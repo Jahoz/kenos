@@ -69,7 +69,8 @@ function fakeSky(target: Echo) {
   const fed: { rising: boolean }[] = [];
   const pick: RitualPick = { kind: 'echo', index: 0, echo: target, inRange: true, signalled: target.isMine };
   const sky: RitualSky = {
-    sights: [{ alive: true, onScreen: true, sx: 400, sy: 300, radiusPx: 8, world: { x: 0, y: 0.1, z: 0 } }],
+    // A star at the surface: the box the Dart gives it is 22 + 42 = 64 (starDiameter).
+    sights: [{ alive: true, onScreen: true, sx: 400, sy: 300, radiusPx: 11.5, boxPx: 64, world: { x: 0, y: 0.1, z: 0 } }],
     vestigeSights: [],
     bodySights: [],
     ether: { echoes: [target], vestiges: [], artifacts: [] },
@@ -90,6 +91,7 @@ function fakeHud() {
   let fate: ((verdict: boolean | null) => void) | null = null;
   let trace: ((text: string | null) => void) | null = null;
   const setCountdown = vi.fn<RitualHud['setCountdown']>();
+  const holdRing = vi.fn<RitualHud['holdRing']>();
   const closeReveal = vi.fn<RitualHud['closeReveal']>();
   const hud: RitualHud = {
     openLecture: () => {},
@@ -100,7 +102,7 @@ function fakeHud() {
     showTrace: ({ onDecide }) => void (trace = onDecide),
     showVerdict: (spec) => void verdicts.push(spec),
     machineWhisper: (text) => void whispers.push(text),
-    holdRing: () => {},
+    holdRing,
     setCountdown,
     hideFate: () => {},
     hideTrace: () => {},
@@ -117,6 +119,7 @@ function fakeHud() {
     revealed,
     closeReveal,
     setCountdown,
+    holdRing,
     decideFate: (verdict: boolean | null): void => fate?.(verdict),
     decideTrace: (text: string | null): void => trace?.(text),
   };
@@ -204,6 +207,9 @@ describe('the hold charges, then asks the ether', () => {
     expect(pulse).toHaveBeenCalledWith('holdStart');
     ritual.update(600);
     expect(beats(pulse)).toBe(1);
+    // The charge ring (ring_painters.dart): on the star's own box two
+    // pixels in — 64 → 30, never the core × 1.9 — in the echo's halo.
+    expect(stage.holdRing).toHaveBeenLastCalledWith(true, 400, 300, 30, 0.2, THEMES.TEAL.halo);
     ritual.update(650);
     expect(beats(pulse)).toBe(1);
     ritual.update(1200);

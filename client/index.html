@@ -83,9 +83,14 @@
     <span class="cursor-dot"></span>
   </div>
 
+  <!-- The Mindful Hold's charge ring (ring_painters.dart,
+       HoldRingPainter): the discreet track, the glow that wakes with the
+       charge, the arc in slices of the sweep — built by src/app/hud.ts,
+       drawn by the ritual's hand. -->
   <svg id="hold-ring" viewBox="0 0 100 100" aria-hidden="true">
-    <circle class="track" cx="50" cy="50" r="44"></circle>
-    <circle id="hold-arc" cx="50" cy="50" r="44"></circle>
+    <circle class="track" cx="50" cy="50" r="50"></circle>
+    <circle class="glow" id="hold-glow" cx="50" cy="50" r="50"></circle>
+    <g id="hold-arcs"></g>
   </svg>
 
   <!-- The top HUD (map_screen.dart): the one state that matters, the

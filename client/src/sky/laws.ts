@@ -248,6 +248,14 @@ export function displayScale(shortestSide: number): number {
   return clamp(shortestSide / 900, 0.4, 1.15);
 }
 
+// parallax_math.dart: starDiameter (V3.29) — the box a star and its charge
+// ring take, `22 + 42 z`: the hold's target and the keyboard's mark are
+// measured on it (app/hold-ring.ts, app/focus.ts). The old 30 + 62 z had a
+// deep sealed ring measure half a phone's screen.
+export function starDiameter(depth: number): number {
+  return 22 + 42 * depth;
+}
+
 // parallax_math.dart: driftZ — one's own echoes are launched against the
 // eye and slowly sink into the depth (the full drift takes ~11 hours).
 export function driftZ(sentAtMs: number, nowMs: number, minZ = 0.12): number {
@@ -255,8 +263,9 @@ export function driftZ(sentAtMs: number, nowMs: number, minZ = 0.12): number {
   return clamp(1 - hours / 11, minZ, 1);
 }
 
-// V3.26 — the drift as the ether counts it (reveal_sheet.dart, _liveDrift;
-// the author-side signal speaks the same): days » hours » minutes.
+// V3.26 — the drift as the ether counts it (reveal_sheet.dart, _liveDrift):
+// days » hours » minutes. The signal's own drift counts no days
+// (ether/reception-words.ts, reception.dart).
 export function driftLabel(ageSeconds: number): string {
   if (ageSeconds >= 86400) {
     const days = Math.floor(ageSeconds / 86400);

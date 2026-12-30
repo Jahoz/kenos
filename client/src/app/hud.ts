@@ -4,6 +4,7 @@ import { mediaWords, playAudio, stopPlayback } from '../ether/media';
 import { PLAQUE_LINES } from '../sky/plaque';
 import { DURATIONS, THEMES, type ThemeWire } from '../sky/tokens';
 import { resonanceMessage, type UserStats } from '../stats/stats';
+import { HOLD_ARC_SLICES, HOLD_ARC_STROKE_PX, HOLD_GLOW_ALPHA, HOLD_GLOW_BLUR_PX, arcPath, arcPoint, cssFade, sweepColor } from './hold-ring';
 import { createSlingTracker, SLING_SLOP_PX } from './sling';
 import { pactWords, seuilWords } from '../voice/threshold';
 import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
@@ -11,8 +12,6 @@ import type { Echo } from '../ether/echo';
 import type { KenosPulse } from './haptics';
 import type { SilentSegment } from './breath';
 
-const RING_RADIUS = 44;
-const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 const MACHINE_WHISPER_MS = 2600;
 const TERRITORY_WHISPER_MS = 7000;
 // reveal_sheet.dart: the attachments stay SIGNAL BROUILLÉ for 3 500 ms.
@@ -184,7 +183,9 @@ export interface Hud {
   symphonyStatus(count: string, bearing: string): void;
   symphonyDesk(entries: readonly DeskNote[]): void;
   labels(sights: readonly LabelSight[]): void;
-  holdRing(visible: boolean, x?: number, y?: number, radiusPx?: number, progress?: number): void;
+  // The hold's ring: where the light stands, the ring's radius, the charge
+  // from 0 to 1, and the halo the arc wears (the echo's theme).
+  holdRing(visible: boolean, x?: number, y?: number, radiusPx?: number, progress?: number, color?: number): void;
   machineWhisper(text: string): void;
   territoryWhisper(title: string, line: string): void;
   dismissHint(): void;
@@ -254,7 +255,31 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
   const hint = byId<HTMLElement>('hint');
   const labelsRoot = byId<HTMLElement>('labels');
   const ring = byId<SVGSVGElement>('hold-ring');
-  const ringArc = byId<SVGCircleElement>('hold-arc');
+  // ── The hold ring ── ring_painters.dart, HoldRingPainter: the glow, the
+  // arc in twelve slices of the sweep, the slice in progress, the round
+  // ends (app/hold-ring.ts carries the law).
+  const ringGlow = byId<SVGCircleElement>('hold-glow');
+  const ringArcs = byId<SVGGElement>('hold-arcs');
+  const svgNs = 'http://www.w3.org/2000/svg';
+  const arcSlices: SVGPathElement[] = [];
+  for (let k = 0; k < HOLD_ARC_SLICES; k += 1) {
+    const slice = document.createElementNS(svgNs, 'path');
+    slice.setAttribute('class', 'arc');
+    slice.setAttribute('d', arcPath(50, 50, 50, (k / HOLD_ARC_SLICES) * Math.PI * 2, ((k + 1) / HOLD_ARC_SLICES) * Math.PI * 2));
+    ringArcs.appendChild(slice);
+    arcSlices.push(slice);
+  }
+  const arcPartial = document.createElementNS(svgNs, 'path');
+  arcPartial.setAttribute('class', 'arc');
+  ringArcs.appendChild(arcPartial);
+  const capStart = document.createElementNS(svgNs, 'circle');
+  const capTip = document.createElementNS(svgNs, 'circle');
+  for (const cap of [capStart, capTip]) {
+    cap.setAttribute('class', 'cap');
+    ringArcs.appendChild(cap);
+  }
+  let ringHalo = -1;
+  // ── End of the hold ring ──
   const machineWhisper = byId<HTMLElement>('machine-whisper');
   const territoryWhisper = byId<HTMLElement>('territory-whisper');
   const seuil = byId<HTMLElement>('seuil');
@@ -321,8 +346,6 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
   // The interface voice: French when no speaker came — never the
   // platform's, here (voice.ts resolves the platform, the page decides).
   const speak = options.speak ?? FRENCH_SPEAKER;
-
-  ringArc.style.strokeDasharray = `${RING_LENGTH}`;
 
   // While the Seuil stands, the sky's furniture waits in the dark; it
   // comes with the crossing (skipSeuil and closeSeuil let it in).
@@ -781,15 +804,61 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
       });
     },
 
-    holdRing(visible: boolean, x?: number, y?: number, radiusPx?: number, progress?: number): void {
+    // ── The hold ring ── HoldRingPainter: the circle is the star's box two
+    // pixels in; the strokes are a fixed count of pixels whatever the box,
+    // as the Dart's painter draws. The glow wakes with the charge; the arc
+    // grows clockwise from the top, in slices of the sweep, its ends round.
+    holdRing(visible, x, y, radiusPx, progress, color = 0xf4f4f6): void {
       ring.classList.toggle('is-on', visible);
-      if (!visible) return;
-      const size = Math.max(48, radiusPx! * 2);
-      ring.style.width = `${size}px`;
-      ring.style.height = `${size}px`;
-      ring.style.transform = `translate(${(x! - size / 2).toFixed(1)}px, ${(y! - size / 2).toFixed(1)}px)`;
-      ringArc.style.strokeDashoffset = `${RING_LENGTH * (1 - progress!)}`;
+      if (!visible || x === undefined || y === undefined || radiusPx === undefined || progress === undefined) return;
+      // The SVG is the circle's own square (the viewBox's 100 units).
+      const diameter = radiusPx * 2;
+      const unitsPerPx = 100 / diameter;
+      ring.style.width = `${diameter.toFixed(1)}px`;
+      ring.style.height = `${diameter.toFixed(1)}px`;
+      ring.style.transform = `translate(${(x - radiusPx).toFixed(1)}px, ${(y - radiusPx).toFixed(1)}px)`;
+      // Another star, another halo: the slices take their colours once.
+      if (color !== ringHalo) {
+        ringHalo = color;
+        arcSlices.forEach((slice, k) => {
+          slice.style.stroke = sweepColor(color, (k + 0.5) / HOLD_ARC_SLICES);
+        });
+      }
+      ringGlow.style.stroke = cssFade(color, progress * HOLD_GLOW_ALPHA);
+      ringGlow.style.filter = `blur(${(HOLD_GLOW_BLUR_PX * unitsPerPx).toFixed(2)}px)`;
+      // The whole slices stand; the one in progress is cut to the charge.
+      const units = progress * HOLD_ARC_SLICES;
+      const whole = Math.floor(units);
+      const part = units - whole;
+      arcSlices.forEach((slice, k) => {
+        slice.style.display = k < whole ? '' : 'none';
+      });
+      if (whole < HOLD_ARC_SLICES && part > 0) {
+        const from = (whole / HOLD_ARC_SLICES) * Math.PI * 2;
+        arcPartial.style.display = '';
+        arcPartial.setAttribute('d', arcPath(50, 50, 50, from, from + (part / HOLD_ARC_SLICES) * Math.PI * 2));
+        arcPartial.style.stroke = sweepColor(color, (whole + part / 2) / HOLD_ARC_SLICES);
+      } else {
+        arcPartial.style.display = 'none';
+      }
+      // The round ends: a dot at the start, a dot at the tip — half the stroke wide.
+      const shown = progress > 0;
+      capStart.style.display = shown ? '' : 'none';
+      capTip.style.display = shown ? '' : 'none';
+      if (shown) {
+        const capRadius = ((HOLD_ARC_STROKE_PX / 2) * unitsPerPx).toFixed(3);
+        const tip = arcPoint(50, 50, 50, progress * Math.PI * 2);
+        capStart.setAttribute('cx', '50');
+        capStart.setAttribute('cy', '0');
+        capStart.setAttribute('r', capRadius);
+        capStart.style.fill = sweepColor(color, 0);
+        capTip.setAttribute('cx', tip.x.toFixed(3));
+        capTip.setAttribute('cy', tip.y.toFixed(3));
+        capTip.setAttribute('r', capRadius);
+        capTip.style.fill = sweepColor(color, progress);
+      }
     },
+    // ── End of the hold ring ──
 
     machineWhisper(text: string): void {
       whisper(text);

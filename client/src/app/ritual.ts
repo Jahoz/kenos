@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { careMoment, careThemes, carriesIdentity, helpLines, piiWarning } from '../guards/care';
 import { reportReasons, reportWords } from '../guards/report';
-import { DURATIONS } from '../sky/tokens';
+import { DURATIONS, PALETTE } from '../sky/tokens';
 import { driftLabel, echoPosition } from '../sky/laws';
+import { holdRingRadiusPx } from './hold-ring';
 import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
 import type { Echo, Vestige } from '../ether/echo';
 import type { ConsumedEcho, EtherRepository } from '../ether/repository';
@@ -65,6 +66,9 @@ export interface RitualEchoSight {
   readonly sx: number;
   readonly sy: number;
   readonly radiusPx: number;
+  // The box the star shares with its charge ring (parallax_math.dart,
+  // starDiameter): the hold ring is measured on it (app/hold-ring.ts).
+  readonly boxPx: number;
   readonly world: RitualWorld;
 }
 
@@ -76,12 +80,14 @@ export interface RitualRestSight {
 }
 
 // Where a held light stands: an echo's full sight, or a resting one —
-// radiusPx exists only on the echo's (the hold's own ring reads it).
+// radiusPx and boxPx exist only on the echo's (the hold's own ring reads
+// them).
 export interface RitualHoldSight {
   readonly onScreen: boolean;
   readonly sx: number;
   readonly sy: number;
   readonly radiusPx?: number | undefined;
+  readonly boxPx?: number | undefined;
 }
 
 // Where a named world stands on screen, and how far a tap on it reaches —
@@ -175,7 +181,9 @@ export interface RitualHud {
   showTrace(spec: { readonly onDecide: (text: string | null) => void }): void;
   showVerdict(spec: { readonly text: string; readonly tone: 'teal' | 'neutral' }): void;
   machineWhisper(text: string): void;
-  holdRing(visible: boolean, x?: number, y?: number, radiusPx?: number, progress?: number): void;
+  // The hold's ring: where the light stands, the ring's radius, the charge
+  // from 0 to 1, and the halo the arc wears (the echo's theme).
+  holdRing(visible: boolean, x?: number, y?: number, radiusPx?: number, progress?: number, color?: number): void;
   setCountdown(seconds: number): void;
   hideFate(): void;
   hideTrace(): void;
@@ -291,8 +299,9 @@ export interface Ritual {
   update(wallMs: number): void;
 }
 
-// A sealed heart is drawn as a ring ~1.9× its core radius (sky.js).
-const OWN_RING_GROW = 1.9;
+// The hold's ring around a light that has no box of the Dart's — a
+// resting shard, a poem's station: a quiet circle of the sky's own.
+const RESTING_RING_PX = 26;
 // The drone's pitch rises from 1.0 to 1.5 over the hold (audio_controller.dart).
 const PITCH_RISE = 0.5;
 // reveal_sheet.dart: how long a verdict stays before the sheet leaves.
@@ -830,8 +839,12 @@ export function createRitual({
         return;
       }
       const sight = sightOf(hold.target);
-      const ringRadius = sight.radiusPx !== undefined ? Math.max(26, sight.radiusPx * OWN_RING_GROW) : 26;
-      hud.holdRing(true, sight.sx, sight.sy, ringRadius, progress);
+      // The charge ring (ring_painters.dart, HoldRingPainter): measured on
+      // the star's own box, two pixels in; the arc wears the echo's halo —
+      // a resting thing wears the light.
+      const radiusPx = sight.boxPx !== undefined ? holdRingRadiusPx(sight.boxPx) : RESTING_RING_PX;
+      const halo = hold.target.kind === 'echo' ? hold.target.echo.theme.halo : PALETTE.pureLight;
+      hud.holdRing(true, sight.sx, sight.sy, radiusPx, progress, halo);
       return;
     }
     if (phase === 'reading') {

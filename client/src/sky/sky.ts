@@ -21,6 +21,7 @@ import {
   planetPosition,
   receptionIntensity,
   stableHash,
+  starDiameter,
   type DustMote,
   type Vec2,
 } from './laws';
@@ -123,6 +124,10 @@ export interface ScreenSpot {
 export interface EchoSight extends ScreenSpot {
   alive: boolean;
   radiusPx: number;
+  // The box the star shares with its charge ring (parallax_math.dart,
+  // starDiameter: 22 + 42 z, in the sky's own currency) — the hold ring's
+  // and the focus ring's measure (app/hold-ring.ts).
+  boxPx: number;
   reception: number;
   readonly world: WorldPoint;
 }
@@ -532,7 +537,7 @@ function buildAnswerRings(): SkyLine[] {
 }
 
 function newSight(): EchoSight {
-  return { alive: false, onScreen: false, sx: 0, sy: 0, radiusPx: 0, reception: 0, world: { x: 0, y: 0, z: 0 } };
+  return { alive: false, onScreen: false, sx: 0, sy: 0, radiusPx: 0, boxPx: 0, reception: 0, world: { x: 0, y: 0, z: 0 } };
 }
 
 export class Sky {
@@ -1037,6 +1042,9 @@ export class Sky {
 
       sight.alive = true;
       sight.radiusPx = corePx;
+      // The box the Dart gives a star and its charge ring (starDiameter),
+      // in the core's own currency here — the eye's approach and the depth.
+      sight.boxPx = starDiameter(depth) * dScale * zoomGrow * perspective;
       sight.world.x = x;
       sight.world.y = y;
       sight.world.z = z;
