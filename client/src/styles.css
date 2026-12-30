@@ -2920,3 +2920,604 @@ body.is-library #hint {
   }
 }
 /* ── End of the vestiges ── */
+
+/* ── Observatoire (lib/features/observatory) ─────────────────────────
+   The guardian's page over the sky: the threshold, the nine panels of
+   the ledger, RETRANCHER's rose question, LE SEMEUR D'ÉCLATS. Shapes
+   and counts in Space Mono, the notes in the serif — the Dart's own
+   grammar. French only. */
+body.is-observatoire #hud,
+body.is-observatoire #stances,
+body.is-observatoire #fold,
+body.is-observatoire #origin,
+body.is-observatoire #hint,
+body.is-observatoire #cursor {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+#observatoire,
+#eclats {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-top: calc(18px + env(safe-area-inset-top, 0px));
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(20, 184, 166, 0.05), transparent 55%),
+    var(--void);
+  font-family: var(--mono);
+  opacity: 0;
+  outline: none;
+  transition: opacity 450ms ease;
+  -webkit-overflow-scrolling: touch;
+}
+
+#observatoire.is-open,
+#eclats.is-open {
+  opacity: 1;
+}
+
+.observatoire-column {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0 26px calc(40px + env(safe-area-inset-bottom, 0px));
+}
+
+/* The header stays over the scroll: the way out and the two gestures
+   never leave the hand (RAFRAÎCHIR is a gesture — the Dart's). */
+.observatoire-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 -6px 24px;
+  padding: 8px 6px;
+  background: linear-gradient(var(--void) 70%, rgba(3, 5, 8, 0));
+}
+
+.observatoire-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 10px;
+  margin-left: auto;
+}
+
+.observatoire-actions .quiet {
+  margin: 0;
+  padding: 6px 4px;
+}
+
+.quiet.small.is-ember {
+  color: rgba(245, 158, 11, 0.8);
+}
+
+/* The threshold (guardian_gate_sheet.dart): a glass card, the sole CTA
+   carrying its own light. */
+.observatoire-gate {
+  box-sizing: border-box;
+  max-width: 420px;
+  margin: 6vh auto 0;
+  padding: 34px 24px;
+  text-align: center;
+  background: rgba(7, 9, 15, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+}
+
+.obs-epigraph {
+  margin: 14px 0 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: rgba(244, 244, 246, 0.65);
+  white-space: pre-line;
+}
+
+.obs-epigraph.is-teal {
+  margin: 0 0 34px;
+  font-size: 16px;
+  color: var(--teal);
+}
+
+.observatoire-field {
+  display: block;
+  margin-top: 16px;
+  text-align: left;
+}
+
+.observatoire-field:first-of-type {
+  margin-top: 30px;
+}
+
+.observatoire-field-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: rgba(244, 244, 246, 0.45);
+}
+
+.observatoire-input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 14px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--light);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 2px;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+  transition: border-color 550ms ease;
+}
+
+.observatoire-input:focus {
+  border-color: rgba(20, 184, 166, 0.5);
+}
+
+.observatoire-input::placeholder {
+  color: rgba(244, 244, 246, 0.25);
+}
+
+.observatoire-gate-error {
+  margin: 18px 0 0;
+  font-size: 10px;
+  letter-spacing: 1px;
+  line-height: 1.7;
+  /* Refused words are answered with ember warmth, never with destruction's rose. */
+  color: rgba(245, 158, 11, 0.85);
+}
+
+.observatoire-cross {
+  display: block;
+  width: 100%;
+  margin-top: 28px;
+  padding: 15px 22px;
+  color: var(--light);
+  background: transparent;
+  border-color: rgba(20, 184, 166, 0.45);
+}
+
+.observatoire-cross:focus-visible,
+.obs-tab:focus-visible,
+.obs-pill:focus-visible {
+  outline: 1px solid rgba(20, 184, 166, 0.6);
+  outline-offset: 2px;
+}
+
+/* The centered phases: CHARGEMENT…, LE CIEL SE DÉROBE, L'ÉTHER EST
+   ENCORE SILENCIEUX. */
+.observatoire-centered {
+  margin-top: 32vh;
+  text-align: center;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: rgba(244, 244, 246, 0.4);
+}
+
+.observatoire-panel-word {
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: 2px;
+  line-height: 1.8;
+  color: rgba(244, 244, 246, 0.5);
+}
+
+.observatoire-panel .door {
+  margin-top: 24px;
+}
+
+/* The ledger's grammar: a section label, a line of label and value, a
+   note in the serif. */
+.obs-section {
+  margin: 38px 0 14px;
+  font: inherit;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 2px;
+  color: rgba(244, 244, 246, 0.5);
+}
+
+.obs-note {
+  margin: 10px 0;
+  font-size: 12px;
+  line-height: 1.7;
+  text-align: center;
+  color: rgba(244, 244, 246, 0.55);
+}
+
+.obs-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.obs-line-label {
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: rgba(244, 244, 246, 0.45);
+}
+
+.obs-line-value {
+  font-size: 12px;
+  color: var(--light);
+}
+
+/* 1 — L'ÉTAT DU CIEL: two measures to a row, an honest ceiling on
+   tablets — never a squeeze. */
+.obs-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(96px, 176px));
+  justify-content: center;
+  gap: 12px;
+}
+
+.obs-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 16px 14px;
+  border: 1px solid;
+  border-radius: 8px;
+}
+
+.obs-card-label {
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.obs-card-value {
+  margin-top: 6px;
+  font-family: var(--serif);
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+/* 2 — LE SPECTRE. */
+.obs-spectrum-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 4px;
+}
+
+.obs-spectrum-head .obs-section {
+  margin: 38px 0 0;
+}
+
+.obs-spectrum-head .obs-tab,
+.obs-tabs .obs-tab {
+  margin: 0;
+  padding: 8px;
+  font-size: 8.5px;
+  letter-spacing: 1.5px;
+  color: rgba(244, 244, 246, 0.4);
+}
+
+.obs-spectrum-head .obs-tab[aria-pressed="true"],
+.obs-tabs .obs-tab[aria-pressed="true"] {
+  color: rgba(244, 244, 246, 0.9);
+  cursor: default;
+}
+
+.obs-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.obs-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 18px;
+  margin-top: 8px;
+}
+
+.obs-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.obs-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+}
+
+.obs-spectrum {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}
+
+/* 3 — LES MESURES: the seven counters the bars never drew. */
+.obs-measures {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 18px;
+  row-gap: 10px;
+  margin: 14px 0 0;
+}
+
+.obs-measures dd {
+  margin: 0;
+}
+
+/* 5 — LA GRILLE DES SECTEURS: indigo, cell by cell. */
+.obs-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--grid-size, 8), 1fr);
+  gap: 2px;
+  max-width: 280px;
+  aspect-ratio: 1;
+  margin: 14px auto 10px;
+}
+
+.obs-cell {
+  display: block;
+  border-radius: 2px;
+}
+
+/* 6 — L'ÂGE DE LA DÉRIVE: one bar, three ages. */
+.obs-age-bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  margin: 14px 0;
+}
+
+.obs-age-part {
+  display: block;
+  height: 100%;
+}
+
+.obs-census {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.obs-census .obs-line-label {
+  flex: 1;
+}
+
+/* 7 — LES SIGNALEMENTS: one row per reported artifact. */
+.obs-report {
+  margin-bottom: 12px;
+  padding: 14px;
+  border: 1px solid rgba(34, 211, 238, 0.3);
+  border-radius: 8px;
+}
+
+.obs-report-motif {
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: rgba(34, 211, 238, 0.85);
+}
+
+.obs-report-line {
+  margin: 6px 0 0;
+  font-size: 8.5px;
+  letter-spacing: 1px;
+  color: rgba(244, 244, 246, 0.5);
+}
+
+.obs-report-acts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.obs-report-acts .quiet {
+  margin-top: 10px;
+}
+
+.obs-retract-error {
+  margin: 0 0 12px;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  text-align: center;
+  color: rgba(251, 129, 133, 0.8);
+}
+
+.quiet.is-teal {
+  color: rgba(20, 184, 166, 0.9);
+}
+
+/* ROSE — the law reserves it for destruction: RETRANCHER is the
+   guardian's one. */
+.quiet.is-rose {
+  color: #fb7185;
+}
+
+.quiet.is-dim {
+  color: rgba(244, 244, 246, 0.45);
+}
+
+/* 9 — the way out. */
+.obs-wide {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding: 15px 22px;
+}
+
+.obs-archive-word {
+  margin: 14px 0 0;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  line-height: 1.7;
+  text-align: center;
+  color: rgba(20, 184, 166, 0.8);
+}
+
+/* RETRANCHER's question: rose, centered, a touch outside lets it live. */
+#observatoire-retract {
+  z-index: 12;
+  width: min(380px, calc(100vw - 32px));
+  background: var(--void);
+  border-color: rgba(244, 63, 94, 0.4);
+  border-radius: 8px;
+  cursor: default;
+}
+
+#observatoire-retract .guard-title.is-rose {
+  color: var(--light);
+}
+
+#observatoire-retract .quiet {
+  margin-top: 0;
+}
+
+/* LE SEMEUR D'ÉCLATS: the shelves, the harvest. */
+.obs-shards {
+  margin-top: 14px;
+}
+
+.obs-shard {
+  margin-bottom: 12px;
+  padding: 16px;
+  border: 1px solid rgba(20, 184, 166, 0.3);
+  border-radius: 8px;
+}
+
+.obs-shard-kind {
+  margin: 0;
+  font-size: 8.5px;
+  letter-spacing: 1.5px;
+  color: rgba(34, 211, 238, 0.8);
+}
+
+/* Culture in clear: the guardian may keep it. */
+.obs-shard-text {
+  margin: 10px 0 0;
+  font-family: var(--serif);
+  font-size: 15.5px;
+  font-style: italic;
+  line-height: 1.7;
+  color: rgba(244, 244, 246, 0.9);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.obs-shard-source {
+  margin: 8px 0 0;
+  font-size: 8.5px;
+  letter-spacing: 1px;
+  color: rgba(20, 184, 166, 0.6);
+}
+
+.obs-shard-acts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.obs-shard-acts.is-end {
+  justify-content: flex-end;
+}
+
+.obs-shard-acts .quiet {
+  margin-top: 12px;
+}
+
+/* The library's row: the lever at the end, a retired shard resting. */
+.obs-shard.is-retired {
+  border-color: rgba(244, 244, 246, 0.12);
+}
+
+.obs-shard.is-retired .obs-shard-kind,
+.obs-shard.is-retired .obs-shard-text {
+  color: rgba(244, 244, 246, 0.35);
+}
+
+.obs-shard.is-retired .obs-shard-text {
+  font-size: 13.5px;
+}
+
+.obs-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.obs-pill {
+  min-width: 44px;
+  min-height: 40px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 10px;
+  color: rgba(244, 244, 246, 0.6);
+  background: var(--void);
+  border: 1px solid rgba(244, 244, 246, 0.25);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: border-color 550ms ease, color 550ms ease;
+}
+
+.obs-pill[aria-checked="true"] {
+  color: rgba(20, 184, 166, 0.95);
+  background: rgba(20, 184, 166, 0.1);
+  border-color: rgba(20, 184, 166, 0.8);
+}
+
+.obs-theme {
+  margin-top: 12px;
+  padding: 12px 14px;
+  font-family: var(--serif);
+  font-size: 15px;
+  font-style: italic;
+  border-radius: 0;
+}
+
+.obs-theme::placeholder {
+  font-size: 13px;
+}
+
+.obs-sow-word {
+  margin: 10px 0 0;
+  font-size: 8.5px;
+  letter-spacing: 1.5px;
+  line-height: 1.7;
+  text-align: center;
+  white-space: pre-line;
+  color: rgba(20, 184, 166, 0.8);
+}
+
+/* A long press is not a tap: no selection, no callout on the node. */
+#origin {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #observatoire,
+  #eclats,
+  .obs-pill {
+    transition: none;
+  }
+}
+/* ── End of the observatoire ── */

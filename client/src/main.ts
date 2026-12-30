@@ -20,6 +20,10 @@ import { pulse as haptic, type KenosPulse } from './app/haptics';
 import { createGuards } from './guards/guards';
 import { createHud, type Hud } from './app/hud';
 import { createInput } from './sky/input';
+// ── Observatoire ──
+import { openGuardianRepository } from './observatory/repository';
+import { createObservatorySheets } from './observatory/sheets';
+// ── End of the observatoire ──
 import { makeDemoAudio, makeDemoImage } from './ether/media';
 import { createMirrorSide } from './ether/mirror';
 import { orbitLine, plaqueWord } from './sky/plaque';
@@ -740,6 +744,37 @@ async function boot(): Promise<void> {
     const outcome = await shareOrCopy(webShareHost(), shareLink(window.location.origin, { kind: 'ciel', at: { x, y } }), 'KENOS');
     if (outcome === 'copied') hud.machineWhisper('LIEN COPIÉ.');
   }
+
+  // ── Observatoire ──────────────────────────────────────────────────────
+  // The guardian's Observatory (lib/features/observatory): the threshold,
+  // the ledger and its nine panels, RETRANCHER, the CSV, the Shard Sower
+  // (observatory/sheets.ts). Its repository follows the ether's own
+  // branch — the production one when the page has an ether, the demo's
+  // otherwise (observatory/repository.ts) — and its session is a second
+  // client's, kept in memory only, alive as long as the tab: never the
+  // celestial client's. The two landings are the router's two routes.
+  const observatory = createObservatorySheets({
+    repository: await openGuardianRepository(readEtherEnv()),
+    pulse,
+    toObservatory: () => router.replace({ kind: 'observatoire' }),
+    toEclats: () => router.go({ kind: 'eclats' }),
+    toSky: (x, y) => router.go({ kind: 'ciel', at: { x, y } }),
+    toSpace: () => router.replace(SPACE),
+  });
+  landings.set('observatoire', () => {
+    void observatory.open();
+  });
+  landings.set('eclats', () => {
+    void observatory.openSower();
+  });
+  // The hidden door (origin_node.dart, onLongPress): a long press on the
+  // origin node, or Maj+Entrée on the focused one. The tap keeps opening
+  // the Impact.
+  hud.onOriginHold(() => {
+    pulse('themePick');
+    router.go({ kind: 'observatoire' });
+  });
+  // ── End of the observatoire ──
 
   // ── The gates ──────────────────────────────────────────────────────────
   function setMapVisible(visible: boolean): void {

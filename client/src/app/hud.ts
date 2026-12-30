@@ -193,6 +193,8 @@ export interface Hud {
   renderOrigin(stardust: number): void;
   setSignalWaiting(count: number): void;
   onOriginTap(callback: () => void): void;
+  /** The hidden door (origin_node.dart, onLongPress): a press held on the node — or Maj+Entrée on the focused one. */
+  onOriginHold(callback: () => void): void;
   toggleImpact(stats: UserStats): void;
   openImpact(stats: UserStats): void;
   closeImpact(): void;
@@ -321,6 +323,70 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
   // While the Seuil stands, the sky's furniture waits in the dark; it
   // comes with the crossing (skipSeuil and closeSeuil let it in).
   root.classList.add('is-seuil');
+
+  // ── Observatoire: the hidden door (origin_node.dart, onLongPress) ──
+  // A press held on the node opens the guardian's threshold
+  // (observatory/sheets.ts); the tap keeps opening the Impact. A long
+  // press is not a tap: the click that follows it is swallowed before
+  // the door hears it. The keyboard holds the node with Maj+Entrée —
+  // the way of a button that must not be found by accident.
+  // Flutter's kLongPressTimeout, and the slop beyond which a finger is
+  // travelling, not holding.
+  const ORIGIN_HOLD_MS = 500;
+  const ORIGIN_HOLD_SLOP_PX = 10;
+  // The click that follows a long press comes as the finger lifts: it is
+  // swallowed only within this breath of the hold. Past it, a click is
+  // a click again — the keyboard's Entrée never follows a press.
+  const ORIGIN_HOLD_CLICK_MS = 1000;
+  let originPress = 0;
+  let originHeld = false;
+  let originHeldAt = 0;
+  let originPressX = 0;
+  let originPressY = 0;
+  const originHolds: (() => void)[] = [];
+  const holdOrigin = (): void => {
+    window.clearTimeout(originPress);
+    originHeld = true;
+    originHeldAt = performance.now();
+    for (const listener of originHolds) listener();
+  };
+  const cancelOriginPress = (): void => window.clearTimeout(originPress);
+  origin.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    // The flag is reset at each new press: a click only ever follows
+    // the press that began it.
+    originHeld = false;
+    originPressX = event.clientX;
+    originPressY = event.clientY;
+    cancelOriginPress();
+    originPress = window.setTimeout(holdOrigin, ORIGIN_HOLD_MS);
+  });
+  origin.addEventListener('pointermove', (event) => {
+    if (Math.hypot(event.clientX - originPressX, event.clientY - originPressY) > ORIGIN_HOLD_SLOP_PX) cancelOriginPress();
+  });
+  origin.addEventListener('pointerup', cancelOriginPress);
+  origin.addEventListener('pointercancel', cancelOriginPress);
+  origin.addEventListener('pointerleave', cancelOriginPress);
+  origin.addEventListener('contextmenu', (event) => event.preventDefault());
+  // The capture phase runs first on the target: the tap's own listener
+  // (onOriginTap) never hears the click of a long press.
+  origin.addEventListener(
+    'click',
+    (event) => {
+      if (!originHeld) return;
+      originHeld = false;
+      if (performance.now() - originHeldAt > ORIGIN_HOLD_CLICK_MS) return;
+      event.stopImmediatePropagation();
+      event.preventDefault();
+    },
+    true,
+  );
+  origin.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || !event.shiftKey || event.repeat) return;
+    event.preventDefault();
+    holdOrigin();
+  });
+  // ── End of the observatoire ──
 
   // ── The first journey's static doors ─────────────────────────────
   // The Seuil's three rules and door, L'Aube's pact, the Mirror's own
@@ -789,6 +855,13 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     onOriginTap(callback: () => void): void {
       origin.addEventListener('click', callback);
     },
+
+    // ── Observatoire ── The hidden door's listeners are armed at init
+    // (the block under the Seuil's furniture, above); this only listens.
+    onOriginHold(callback: () => void): void {
+      originHolds.push(callback);
+    },
+    // ── End of the observatoire ──
 
     // ── The impact ───────────────────────────────────────────────────
     // impact_screen.dart: the quiet observation, its four counters, and
