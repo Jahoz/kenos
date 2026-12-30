@@ -165,7 +165,8 @@ vit dans `site/` — servi sur **:4307**. Copie du pitch deck d'origine, restyl�
 l'identité Cosmic Zen du produit.
 
 Icônes régénérables : `python3 tool/gen_icons.py` (Web PWA + mipmap Android + asset
-catalog iOS + le favicon et l'icône tactile du client V4, pur stdlib).
+catalog iOS + les icônes du client V4 — celles de son manifeste, son favicon, son icône
+tactile —, pur stdlib ; le masquable 192 y est depuis le 30/12).
 
 ## Qualité
 
