@@ -3056,8 +3056,7 @@ body.is-braise #hint {
   position: fixed;
   inset: 0;
   z-index: 9;
-  display: grid;
-  place-items: center;
+  display: flex;
   padding: 24px;
   overflow-y: auto;
   background:
@@ -3077,12 +3076,16 @@ body.is-braise #hint {
   }
 }
 
+/* Auto margins centre the stage's measure — and give way when it grows
+   taller than the window: the sheet then starts at its top and scrolls,
+   as the Dart's SingleChildScrollView does. */
 .braise-inner {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: stretch;
   width: min(560px, 100%);
+  margin: auto;
   padding: 18px 26px 26px;
   text-align: center;
 }

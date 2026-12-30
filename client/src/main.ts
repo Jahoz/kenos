@@ -952,9 +952,10 @@ async function boot(): Promise<void> {
     if (ritual.phase !== 'idle') ritual.leave();
     void braise.land(route.payload).then(() => {
       // The ether remapped the inherited echoes and rings to this body:
-      // the gaze reads them again, so the sky hides its own — the author
-      // never re-reads, on this body as on the last one.
+      // the gaze forgets what it saw and reads again, so the sky hides
+      // its own — the author never re-reads, on this body as on the last.
       if (braise.phase === 'arrived' && live) {
+        sync.invalidate();
         void sync.refreshViewport(visibleRect());
         void ringSync.refresh();
       }

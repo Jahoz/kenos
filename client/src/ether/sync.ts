@@ -58,6 +58,8 @@ export interface MapSync {
   applyPendingSky(): void;
   /** Forgets an echo — after its reading dissolved it, or its interception elsewhere. */
   forget(id: string): void;
+  /** Forgets what was seen: the next refresh asks the ether again — a passage's arrival remapped the sky's own stars. */
+  invalidate(): void;
   /** Arms the quiet beat for a rect: 350 ms without a camera pulse, then the held sky lands and the ether is asked. */
   schedule(rect: SkyRect): void;
   /** Disarms the beat (the page goes away). */
@@ -179,6 +181,10 @@ export function createMapSync({ echoes, fetch, isQuiet, clock = () => Date.now()
     forget(id: string): void {
       pending = null; // a live write cancels any held sky
       land(echoes.filter((echo) => echo.id !== id));
+    },
+    invalidate(): void {
+      lastRect = null;
+      lastAt = null;
     },
 
     schedule(rect: SkyRect): void {
