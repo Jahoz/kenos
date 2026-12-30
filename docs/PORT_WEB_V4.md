@@ -531,7 +531,7 @@ dans le Flutter.
 bibliothèque, partager et copier, Symphonie V4 sur le réseau
 (spatialisée ; jonction, tenue et phrase selon §9), Braise (forge,
 claim, extinction, QR), **l'Observatoire** (registre, RETRANCHER, VOIR
-DANS LE CIEL, semeur, CSV à quinze colonnes — §10.2). DoD : idem,
+DANS LE CIEL, semeur, CSV à quinze compteurs — §10.2). DoD : idem,
 ligne par ligne.
 
 > **Rendue et prouvée le 30/12** (branche `port/phase-3-culture` ; les
@@ -562,7 +562,7 @@ ligne par ligne.
 > - **L'Observatoire** : le seuil du gardien (un second client, la
 >   session en mémoire seulement), le registre et ses mesures, le
 >   spectre, la grille, VOIR DANS LE CIEL, RETRANCHER et sa confirmation,
->   le CSV de quinze colonnes, le semeur d'éclats — 53 vérifications sur
+>   le CSV de quinze compteurs (seize colonnes avec le jour), le semeur d'éclats — 53 vérifications sur
 >   l'éther local (19 captures `docs/assets/phase3-2026-12-30-observatoire-*.png`),
 >   et un Observatoire de démo cohérent avec ses étagères (S13).
 > - **Les salons** (`79113f0`) : l'ancre ember sur le ciel — visible de
@@ -914,7 +914,7 @@ dérive), liste les signalements, archive la série en CSV, sème les
 | La cicatrice comme donnée | `read_scar_controller.dart`, `read_scar.dart` | `kenos.read_scars` lu au format Flutter ; 80 au plus, fondu de 30 jours | 1 |
 | La Braise | `braise_ballot.dart` | le registre voyage chiffré dans le fragment, jamais sur le fil ; règles de fusion écrites et testées (S12) | 3 |
 | L'Observatoire | `observatory_screen.dart`, `guardian_gate_sheet.dart`, `vestige_module_screen.dart` | porte du gardien (`app_metadata`, `autocomplete="off"` — S14), registre, direct, heatmap, dérivés, recensement, listes de signalements, RETRANCHER, VOIR DANS LE CIEL, semeur | 3 |
-| Le CSV | `ledger_csv.dart` | la série entière, quinze colonnes (S6) | 3 |
+| Le CSV | `ledger_csv.dart` | la série entière, le jour plus quinze compteurs (S6) | 3 |
 | Les crashs | `main.dart` | Sentry en crash seul, `sendDefaultPii: false`, optionnel (§5) | 1 |
 
 ### 10.3 Les dérives de la couche — le port ne les copie pas
@@ -929,9 +929,9 @@ suit D4 (rien ne bouge au serveur pendant le port).
 | S3 | **« Tes N échos dérivent encore »** : le client ignore combien dérivent encore (la carte exclut ses propres échos) ; au singulier, « Tes 1 échos ». | `user_stats_store.dart` | Retirer le nombre (« Tes échos dérivent encore, quelque part, intacts ») — recommandé — ou demander le compte au serveur (une lecture de plus). **H** | Client |
 | S4 | **Phénix, signalements, ondes : aucun compteur local**, alors que le serveur compte les rebonds et les signalements ; « Échos créés » exclut les phénix. | `map_controller.dart`, `reveal_sheet.dart` | Le registre les compte (`reboundCount`, `reportsFiled` ; ondes jouées, rejointes, accords tenus) ; l'Impact garde ses quatre chiffres, la Braise emporte le reste. **H** pour les ondes (donnée neuve). | Client |
 | S5 | **`lastEchoSentAt` stocké, jamais lu** ; la cadence de 20 s n'a ni compte à rebours ni affichage — seulement le refus du serveur. | `user_stats_store.dart`, `seal_echo.dart` | Le compte à rebours s'affiche (le POC l'a déjà). | Client |
-| S6 | **Le CSV a 14 colonnes sur 15** : `vestiges_published` et `braises_passed` manquent — et l'omission est épinglée par un test. | `ledger_csv.dart`, `observatory_gate_test.dart` | Quinze colonnes dans le port ; le test du Flutter reste vrai jusqu'à la bascule. | Client |
+| S6 | **Le CSV a 14 colonnes sur 15** : `vestiges_published` et `braises_passed` manquent — et l'omission est épinglée par un test. | `ledger_csv.dart`, `observatory_gate_test.dart` | Le jour plus quinze compteurs — seize colonnes — dans le port (`observatory/ledger-csv.test.ts` : « wears the wire's vocabulary — day and the FIFTEEN counters, sixteen columns ») ; le test du Flutter reste vrai jusqu'à la bascule. | Client |
 | S7 | **Huit compteurs jamais montrés** : six de la série (`reports_filed`, `salons_seeded`, `corpses_reported`, `corpses_retracted`, `vestiges_published`, `braises_passed`), deux du direct (`salons_open`, `vestige_proposals_pending`) ; « Signalements » est un nombre sans liste. | `observatory_screen.dart` | L'Observatoire les montre tous, et ouvre la liste des signalements d'écho. | Client |
-| S8 | **`vestiges_published` est absent du spectre**, que `docs/LAUNCH_KIT.md` y place. | `spectrum_bars.dart` | Dans le spectre ; LAUNCH_KIT corrigé. | Client + doc |
+| S8 | **`vestiges_published` est absent du spectre**, que `docs/LAUNCH_KIT.md` y place. | `spectrum_bars.dart` | Tranché le 30/12 : le spectre garde les quatre souffles du Dart — échos, souffles, cadavres, voyageurs (`observatory/spectrum.ts`) ; `vestiges_published` est porté par le registre (`observatory/metrics.ts`), hors spectre ; LAUNCH_KIT corrigé en ce sens. | Client + doc |
 | S9 | **`kenos.artifact_memory` survit à l'extinction** et ne suit pas la Braise. | `local_echo_store.dart` (`eraseAll`), `braise_ballot.dart` | Dérive 6 du §4. **H** | Client |
 | S10 | **Contributions et fermetures racontées jamais élaguées**, alors que les anneaux meurent à 7 ou 30 jours. | `artifact_memory.dart` | Élaguées à la mort de l'anneau. | Client |
 | S11 | **« ÉTEINDRE CE CORPS » garde la session anonyme** : le renaissant garde un corps éteint, et `launch_echo` refusera. À vérifier à l'exécution. | aucun `signOut` ; `echo_providers.dart` ; en démo, `kenos.uid` est bien effacé | Le port ferme la session et en ouvre une neuve : le renaissant peut lancer. | Client |
