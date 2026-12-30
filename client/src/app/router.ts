@@ -36,8 +36,14 @@ export const LINK_MAX = FIELD_MAX;
 
 // The salon's key, as the link carries it: thirty-two hexals.
 const SALON_KEY = /^[0-9a-f]{32}$/i;
-// The Braise's passage: `<key>.<ballot>`, base64url without padding.
-const PASSAGE = /^[A-Za-z0-9_-]{1,512}\.[A-Za-z0-9_-]{1,2048}$/;
+// The Braise's passage: `<key>.<ballot>`. The router keeps only the
+// segment's SAFE shape — the exact one (thirty-two hexals, a ballot or
+// none) is the Braise module's (braise/link.ts, a port of BraiseLink.parse):
+// a payload out of shape lands on the claim, which mourns it like an
+// expired passage, as the Dart's route did — never on the sky. The
+// stricter shape this replaces refused two links the Dart accepts: a
+// naked key, and a ballot of seven or eight doors (past 2048).
+const PASSAGE = /^[A-Za-z0-9_.-]{1,8192}$/;
 const DECIMAL = /^[+-]?\d{1,4}(\.\d{1,6})?$/;
 
 // sky_link.dart: two decimals carry the ether's own precision — a
