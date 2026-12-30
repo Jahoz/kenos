@@ -751,8 +751,13 @@ cette phase attend le oui d'Hugo** (déploiement ; suppression à part).
 > 1 536 dessins TTF contre WOFF2, identiques. Mimosa, à chaque commit :
 > les trois avis (« code injection » au `no-html-sinks.test.ts:20`, deux
 > « cross-file taint » dans `main.ts`), la couverture incomplète ;
-> `scanner_enobufs` sans conclusion aux deux derniers — l'audit profond
-> reste à faire. pgTAP sur éther vierge (`supabase db reset`), à 22 h 55
+> `scanner_enobufs` sans conclusion aux deux derniers. L'audit profond du
+> 30/12 à 23 h 00 : **« sans conclusion »** lui aussi — trois avis moyens
+> (les deux lignes de `main.ts`, lues à la main : la synchro de la carte
+> et les arrêts du clavier du ciel, ni adresse ni tri venus du voyageur),
+> zéro candidat métier, des trous de couverture déclarés (graphe d'appels
+> partiel, dépendances non parcourues) — rien de tout cela ne dit que le
+> projet est sûr. pgTAP sur éther vierge (`supabase db reset`), à 22 h 55
 > le 30/12 : seize fichiers, 389 assertions, aucune en échec — et un test
 > de la faucheuse qui ne tenait qu'avant vingt heures (« vingt heures
 > plus tôt » n'est pas toujours hier), ancré au jour (`6d1ff84`).
