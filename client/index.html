@@ -512,15 +512,21 @@
     <button type="button" id="impact-forge" class="impact-forge">TRANSMETTRE LA BRAISE</button>
   </section>
 
-  <!-- The Symphonie Collective: the sky as an instrument. -->
+  <!-- The Symphonie Collective: the sky as an instrument. The desk speaks
+       (LA CHANSON ET LES ONDES): the count and the bearing, the four
+       timbres as a legend with the note under the finger named beside
+       them, the help shortened — three lines on a phone, the head on one
+       line at a desk. The band of glyphs stays. Dressed by src/app/hud.ts. -->
   <aside id="symphony" aria-label="La Symphonie" hidden>
     <div class="symphony-head">
       <span class="kicker">LA SYMPHONIE</span>
       <span id="symphony-status"></span>
       <span id="symphony-bearing"></span>
     </div>
+    <div id="symphony-legend" class="symphony-legend" aria-hidden="true"></div>
+    <span id="symphony-note" class="symphony-note" aria-hidden="true"></span>
     <div id="symphony-desk" aria-hidden="true"></div>
-    <p class="mono-hint">TOUCHE POUR JOUER · TIENS POUR TENIR LA NOTE · GLISSE POUR UNE PHRASE · TOUCHE UNE ONDE POUR LA REJOINDRE</p>
+    <p class="symphony-hand">Touche · tiens · glisse · rejoins une onde</p>
   </aside>
 
   <!-- The Symphonie explains itself once (frequencies_screen.dart, the

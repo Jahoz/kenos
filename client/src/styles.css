@@ -4825,3 +4825,143 @@ body.is-reduced .pad-dot.is-sounding {
   }
 }
 /* ── End of the composer ── */
+
+/* ── The Symphonie's desk ── The desk speaks: the count and the bearing,
+   the four timbres as a legend — the one under the hand lit while it
+   plays, the note named beside it in its hue —, the help shortened.
+   Three lines on a phone; at a desk, the head on one line, the legend
+   and the hand on the next. The band of glyphs stays. The desk never
+   moves under a hand: the note's place is kept. Never under a shell's
+   bar: the desk rises by the height the bar declares (--kenos-bar-h). */
+#symphony {
+  display: grid;
+  grid-template-areas:
+    "head head"
+    "legend note"
+    "desk desk"
+    "hand hand";
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  bottom: calc(20px + var(--kenos-bar-h, 0px));
+}
+
+#symphony .symphony-head {
+  grid-area: head;
+}
+
+#symphony-legend {
+  grid-area: legend;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 6px;
+}
+
+#symphony-desk {
+  grid-area: desk;
+}
+
+/* The note under the hand, at the legend's end: its place stays while
+   no hand plays. */
+.symphony-note {
+  grid-area: note;
+  justify-self: end;
+  margin-top: 6px;
+  font-size: 10px;
+  letter-spacing: 2px;
+  line-height: 12px;
+  color: rgba(244, 244, 246, 0.92);
+}
+
+.symphony-note:empty {
+  visibility: hidden;
+}
+
+#symphony-legend .timbre {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 8px;
+  letter-spacing: 2px;
+  line-height: 1.5;
+  text-transform: uppercase;
+  color: rgba(244, 244, 246, 0.45);
+  transition: color 250ms ease;
+}
+
+#symphony-legend .timbre::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--hue);
+  opacity: 0.55;
+  transition: opacity 250ms ease, box-shadow 250ms ease;
+}
+
+#symphony-legend .timbre.is-lit {
+  color: rgba(244, 244, 246, 0.95);
+}
+
+#symphony-legend .timbre.is-lit::before {
+  opacity: 1;
+  box-shadow: 0 0 8px var(--hue);
+}
+
+#symphony .symphony-hand {
+  grid-area: hand;
+  margin: 2px 0 0;
+  font-size: 8px;
+  letter-spacing: 2px;
+  line-height: 1.8;
+  text-transform: uppercase;
+  color: rgba(244, 244, 246, 0.4);
+}
+
+@media (max-width: 640px) {
+  #symphony {
+    bottom: calc(16px + var(--kenos-bar-h, 0px));
+  }
+
+  body.is-symphony #origin {
+    bottom: calc(176px + var(--kenos-bar-h, 0px));
+  }
+}
+
+@media (min-width: 641px) {
+  #symphony {
+    grid-template-areas:
+      "head head head"
+      "legend note hand"
+      "desk desk desk";
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 18px;
+    width: min(760px, calc(100% - 32px));
+  }
+
+  #symphony .symphony-head {
+    display: flex;
+    gap: 14px;
+    align-items: baseline;
+  }
+
+  #symphony .symphony-head .kicker {
+    margin-right: auto;
+  }
+
+  #symphony-legend,
+  #symphony .symphony-note {
+    margin-top: 10px;
+  }
+
+  #symphony .symphony-hand {
+    justify-self: end;
+    margin-top: 10px;
+  }
+}
+
+body.is-reduced #symphony-legend .timbre,
+body.is-reduced #symphony-legend .timbre::before {
+  transition: none;
+}
+/* ── End of the Symphonie's desk ── */

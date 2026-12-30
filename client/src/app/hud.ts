@@ -8,6 +8,8 @@ import { HOLD_ARC_SLICES, HOLD_ARC_STROKE_PX, HOLD_GLOW_ALPHA, HOLD_GLOW_BLUR_PX
 import { createSlingTracker, SLING_SLOP_PX } from './sling';
 import { pactWords, seuilWords } from '../voice/threshold';
 import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
+import { noteName } from '../audio/note-name';
+import { WAVE_TIMBRES } from '../audio/symphony';
 import type { Echo } from '../ether/echo';
 import type { KenosPulse } from './haptics';
 import type { SilentSegment } from './breath';
@@ -201,6 +203,8 @@ export interface Hud {
   showSymphonyGuide(onUnderstood: () => void): void;
   symphonyStatus(count: string, bearing: string): void;
   symphonyDesk(entries: readonly DeskNote[]): void;
+  /** LA CHANSON ET LES ONDES — the note under the hand and its timbre while it plays; null, null once it lets go. The desk lights the timbre's legend and names the note. */
+  symphonyTouch(note: number | null, timbre: number | null): void;
   // The world under a hovering pointer (map_screen.dart, _onFieldHover):
   // its name floats beside it — and only then. The names are never
   // permanent, and a touch never hovers.
@@ -693,6 +697,39 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     });
   }
 
+  // ── LA CHANSON ET LES ONDES: the desk speaks ───────────────────────
+  // The four timbres as a legend (symphony.ts: WAVE_TIMBRES — verre,
+  // cristal, archet, souffle, each in its hue), the one under the hand
+  // lit while it plays, the note named live (note-name.ts). The legend
+  // is dressed once, the first time a hand lands.
+  const symphonyLegend = byId<HTMLElement>('symphony-legend');
+  const symphonyNote = byId<HTMLElement>('symphony-note');
+  let timbreChips: HTMLElement[] = [];
+
+  function dressSymphonyLegend(): void {
+    if (timbreChips.length > 0) return;
+    timbreChips = WAVE_TIMBRES.map((timbre, index) => {
+      const chip = document.createElement('span');
+      chip.className = 'timbre';
+      chip.dataset.timbre = String(index);
+      chip.style.setProperty('--hue', `#${timbre.color.toString(16).padStart(6, '0')}`);
+      chip.textContent = timbre.name;
+      symphonyLegend.appendChild(chip);
+      return chip;
+    });
+  }
+
+  // The note under the hand — or none, once it lets go — named beside
+  // the legend, in the hue of the timbre that sounds.
+  function symphonyTouch(note: number | null, timbre: number | null): void {
+    dressSymphonyLegend();
+    symphonyNote.textContent = note === null ? '' : noteName(note);
+    const hue = timbre === null ? undefined : WAVE_TIMBRES[timbre];
+    symphonyNote.style.color = hue === undefined ? '' : `#${hue.color.toString(16).padStart(6, '0')}`;
+    timbreChips.forEach((chip, index) => chip.classList.toggle('is-lit', index === timbre));
+  }
+  // ── End of LA CHANSON ET LES ONDES ─────────────────────────────────
+
   return {
     // ── The HUD's two lines (map_screen.dart) ───────────────────────
     // The headline: the one state that matters — teal when a signal
@@ -767,10 +804,12 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
       soundButton.setAttribute('aria-pressed', String(muted));
     },
 
-    // The Symphonie: the desk rises, the travel hint steps aside.
+    // The Symphonie: the desk rises, the travel hint steps aside — its
+    // legend of timbres with it.
     setSymphonyOpen(open: boolean): void {
       symphonyBar.hidden = !open;
       root.classList.toggle('is-symphony', open);
+      if (open) dressSymphonyLegend();
     },
 
     // Three lines that make the Symphonie legible, once: the veil
@@ -810,6 +849,7 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
         }),
       );
     },
+    symphonyTouch,
 
     // ── The hovered world's name (map_screen.dart, _onFieldHover) ── One
     // label per body, shown only while the pointer rests on it: it rides

@@ -197,6 +197,9 @@ interface SymphonyHud {
   setSymphonyOpen(open: boolean): void;
   machineWhisper(text: string): void;
   symphonyStatus(count: string, bearing: string): void;
+  // The note under the hand and its timbre while it plays — null, null
+  // once it lets go: the desk names the note and lights the timbre.
+  symphonyTouch(note: number | null, timbre: number | null): void;
 }
 
 // Where the traveller stands on the plane — a role of rig.ts (not ported yet).
@@ -656,6 +659,7 @@ export function createSymphony({ sky, audio, hud, rig, camera, pulse, ether, cou
       wave.voice = play(wave, true);
       held = { wave, voice: wave.voice, lastNote: note, steps: 0 };
       pushDesk({ note, timbre, mine: true });
+      hud.symphonyTouch(note, timbre);
       return true;
     },
 
@@ -679,6 +683,7 @@ export function createSymphony({ sky, audio, hud, rig, camera, pulse, ether, cou
       held.wave.note = note;
       held.wave.path.push({ x, y, note, atMs: wallMs });
       if (held.voice !== null) held.voice.glideTo(PENTATONIC[note]!);
+      hud.symphonyTouch(note, held.wave.timbre);
     },
 
     release() {
@@ -690,6 +695,7 @@ export function createSymphony({ sky, audio, hud, rig, camera, pulse, ether, cou
       if (voice !== null) voice.end();
       wave.voice = null;
       held = null;
+      hud.symphonyTouch(null, null);
       pushDesk({ note: wave.note, timbre: wave.timbre, mine: true, rest: true });
       count?.wavePlayed();
       cross(wave, wallMs - wave.startMs);
