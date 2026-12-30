@@ -21,6 +21,13 @@
        on every visit, so it is re-read small (tool/gen_icons.py). -->
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon.png">
   <link rel="manifest" href="/manifest.webmanifest">
+  <!-- iOS reads no manifest icon: the touch icon is its own, and the
+       standalone stance is said twice — Apple's name, the common one. -->
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="KENOS">
+  <meta name="mobile-web-app-capable" content="yes">
   <!-- The sharing cards speak of the product's own address. -->
   <link rel="canonical" href="https://kenos-lemon.vercel.app/">
   <meta property="og:type" content="website">
