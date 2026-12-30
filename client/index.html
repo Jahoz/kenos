@@ -393,7 +393,8 @@
   </section>
 
   <!-- The impact: anonymous, local observations of what has resonated
-       (impact_screen.dart). -->
+       (impact_screen.dart). LA BRAISE's one discreet line sits at the
+       ledger's bottom — the only door out of a body. -->
   <section id="impact" class="sheet" role="dialog" aria-label="Ton impact">
     <header class="sheet-head">
       <span class="kicker">TON IMPACT</span>
@@ -406,16 +407,8 @@
     </div>
     <ul id="impact-ledger"></ul>
     <p class="impact-local">Ces traces ne quittent pas cet appareil.</p>
+    <button type="button" id="impact-forge" class="impact-forge">TRANSMETTRE LA BRAISE</button>
     <button type="button" id="impact-extinguish" class="quiet small">Éteindre ce corps</button>
-    <div id="impact-confirm" hidden>
-      <p class="impact-kicker is-rose">ÉTEINDRE CE CORPS</p>
-      <p class="impact-phrase">Ce que cet appareil garde s'efface — le registre, le pacte, le passage du Seuil.</p>
-      <p class="impact-motto">Le ciel, lui, n'oublie rien : ce que tu as lancé dérive encore.</p>
-      <div class="sling">
-        <button type="button" id="impact-extinguish-yes" class="door is-rose">Éteindre ce corps</button>
-        <button type="button" id="impact-stay" class="quiet">Rester encore</button>
-      </div>
-    </div>
   </section>
 
   <!-- The Symphonie Collective: the sky as an instrument. -->
@@ -493,6 +486,64 @@
       <p class="aube-line">Les anneaux pâles sont des poèmes à l’aveugle.</p>
       <p class="guide-body">Touche-en un pour donner une ligne, à la suite de celle qui te précède — sans jamais voir le tout. Les tout vides sont des anneaux plantés : la première ligne est à toi. Les stations creuses disent ce qui reste — la dernière ligne referme le poème de lui-même, en artefact indigo lisible par tous.</p>
       <button type="button" id="guide-enter" class="door">Toucher pour entrer</button>
+    </div>
+  </section>
+
+  <!-- ── Braise ── LA BRAISE, three stages over the sky. Their words are
+       the Dart's (braise_claim_screen.dart, braise_forge_sheet.dart,
+       braise_extinguish_sheet.dart), set once by braise/sheets.ts from
+       braise/words.ts — French only, never HTML. The claim's landing has
+       six states; its threshold is the page's own Seuil (#seuil). The two
+       others are barriers: nothing but their own words closes them. -->
+  <section id="braise-claim" class="braise-stage" role="dialog" aria-modal="true" aria-label="La braise" tabindex="-1" hidden>
+    <div class="braise-inner">
+      <header class="braise-head">
+        <p id="braise-claim-name" class="braise-name"></p>
+        <button type="button" id="braise-claim-void" class="quiet"></button>
+      </header>
+      <div id="braise-claim-resolving" class="braise-resolving">
+        <span class="braise-ring" aria-hidden="true"></span>
+      </div>
+      <div id="braise-claim-word" class="braise-word" hidden>
+        <p id="braise-claim-title" class="braise-title"></p>
+        <p id="braise-claim-body" class="braise-body"></p>
+        <button type="button" id="braise-claim-action" class="door ghost"></button>
+      </div>
+      <div id="braise-claim-arrived" class="braise-word" hidden>
+        <span class="braise-ember" aria-hidden="true"></span>
+        <p id="braise-arrived-title" class="braise-title"></p>
+        <p id="braise-arrived-body" class="braise-body"></p>
+        <button type="button" id="braise-claim-enter" class="door ghost"></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="braise-forge" class="braise-stage is-barrier" role="dialog" aria-modal="true" aria-label="La braise" tabindex="-1" hidden>
+    <div class="braise-inner">
+      <p id="braise-forge-name" class="braise-name"></p>
+      <p id="braise-forge-title" class="braise-title"></p>
+      <p id="braise-forge-body" class="braise-body"></p>
+      <div id="braise-qr" class="braise-qr">
+        <canvas id="braise-qr-canvas" width="240" height="240" role="img" aria-label="Le lien en code" hidden></canvas>
+      </div>
+      <p id="braise-link" class="braise-link"></p>
+      <p id="braise-warn" class="braise-warn"></p>
+      <div class="braise-hands">
+        <button type="button" id="braise-share" class="door ghost"></button>
+        <button type="button" id="braise-copy" class="door ghost"></button>
+      </div>
+      <p id="braise-copied" class="braise-copied" role="status"></p>
+      <button type="button" id="braise-sent" class="quiet"></button>
+    </div>
+  </section>
+
+  <section id="braise-extinguish" class="braise-stage is-barrier" role="dialog" aria-modal="true" aria-label="La braise" tabindex="-1" hidden>
+    <div class="braise-inner">
+      <p id="braise-extinguish-name" class="braise-name is-rose"></p>
+      <p id="braise-extinguish-title" class="braise-title"></p>
+      <p id="braise-extinguish-body" class="braise-body"></p>
+      <button type="button" id="braise-extinguish-yes" class="door is-rose"></button>
+      <button type="button" id="braise-extinguish-stay" class="quiet"></button>
     </div>
   </section>
 

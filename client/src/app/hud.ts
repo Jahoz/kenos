@@ -200,6 +200,14 @@ export interface Hud {
   renderImpact(stats: UserStats): void;
   onImpactClose(callback: () => void): void;
   onImpactExtinguish(callback: () => void): void;
+  // ── Braise (LA BRAISE) ──
+  /** The Impact's discreet line (impact_screen.dart, _forge): TRANSMETTRE LA BRAISE — muted while the ether mints. */
+  onImpactForge(callback: () => Promise<void>): void;
+  setImpactForging(forging: boolean): void;
+  /** The ember's own barrier stands over the Impact's extinguishing: the body goes dark only on its word. */
+  setExtinguishBarrier(ask: () => Promise<boolean>): void;
+  /** A lifted Seuil stands again — a fresh device met a mourning before its rules. */
+  standSeuil(): void;
   showAube(options: AubeOptions): Promise<void>;
   onMirrorSubmit(callback: () => void): void;
   onMirrorRenounce(callback: () => void): void;
@@ -299,7 +307,6 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
   const impact = byId<HTMLElement>('impact');
   const impactMessage = byId<HTMLElement>('impact-message');
   const impactLedger = byId<HTMLElement>('impact-ledger');
-  const impactConfirm = byId<HTMLElement>('impact-confirm');
   const aube = byId<HTMLElement>('aube');
   const aubeLines = byId<HTMLElement>('aube-lines');
   const aubeSignal = byId<HTMLElement>('aube-signal');
@@ -311,6 +318,9 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
   const labelNodes: HTMLSpanElement[] = [];
   const moteNodes: HTMLSpanElement[] = [];
   const timers = new Map<HTMLElement, number>();
+  // ── Braise ── the Impact's forge line, and the ember's barrier over the Impact's extinguishing.
+  const impactForge = byId<HTMLButtonElement>('impact-forge');
+  let extinguishBarrier: (() => Promise<boolean>) | null = null;
 
   // The interface voice: French when no speaker came — never the
   // platform's, here (voice.ts resolves the platform, the page decides).
@@ -800,7 +810,6 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
 
     openImpact(stats: UserStats): void {
       this.renderImpact(stats);
-      show(impactConfirm, false);
       impact.classList.add('is-open');
       root.classList.add('is-impact');
     },
@@ -842,13 +851,42 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     // for destruction, and this is the one place a traveller meets it on
     // their own body.
     onImpactExtinguish(callback: () => void): void {
-      const stay = (): void => show(impactConfirm, false);
-      byId('impact-extinguish').addEventListener('click', () => show(impactConfirm, true));
-      byId('impact-stay').addEventListener('click', stay);
-      byId('impact-extinguish-yes').addEventListener('click', () => {
-        stay();
-        callback();
+      byId('impact-extinguish').addEventListener('click', () => {
+        // ── Braise ── the ember's barrier is asked first (braise_extinguish_sheet.dart, the Dart's own words): the body goes dark only on ÉTEINDRE CE CORPS. Without a barrier, nothing burns.
+        const ask = extinguishBarrier ?? (() => Promise.resolve(false));
+        void ask().then((yes) => {
+          if (yes) callback();
+        });
       });
+    },
+
+    // ── Braise (LA BRAISE) ────────────────────────────────────────────
+    // The Impact's discreet forge line, muted while the ether mints (the
+    // Dart had no such guard: two taps, two sheets, the first link dead).
+    onImpactForge(callback: () => Promise<void>): void {
+      impactForge.addEventListener('click', () => {
+        if (impactForge.disabled) return;
+        this.setImpactForging(true);
+        const quiet = (): void => this.setImpactForging(false);
+        void callback().then(quiet, quiet);
+      });
+    },
+
+    setImpactForging(forging: boolean): void {
+      impactForge.disabled = forging;
+      impactForge.setAttribute('aria-busy', forging ? 'true' : 'false');
+    },
+
+    setExtinguishBarrier(ask: () => Promise<boolean>): void {
+      extinguishBarrier = ask;
+    },
+
+    // The rules stand again on a device that never crossed them: its Seuil
+    // was lifted by a link that carried its own threshold — or by a
+    // mourning — and the way back to the void is the door's.
+    standSeuil(): void {
+      seuil.classList.remove('is-crossed');
+      root.classList.add('is-seuil');
     },
 
     // ── L'Aube ───────────────────────────────────────────────────────

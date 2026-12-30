@@ -8,6 +8,10 @@ import * as THREE from 'three';
 import { createAudio } from './audio/audio';
 import { createSymphony } from './audio/symphony';
 import { carriesRpc, createSupabaseWaves } from './audio/waves-ether';
+import { createBraise } from './braise/braise';
+import { createKeystoreDoors } from './braise/doors-keystore';
+import { linkOrigin } from './braise/link';
+import { createBraiseSheets } from './braise/sheets';
 import { createAuthor, type Author } from './ether/author';
 import { breathLine, headline, silentSegments, BOOT_LABEL, LIVE_LABEL } from './app/breath';
 import { CARE_MOMENT, helpLines, readerCare } from './guards/care';
@@ -29,7 +33,7 @@ import { createMirrorSide } from './ether/mirror';
 import { orbitLine, plaqueWord } from './sky/plaque';
 import { createPost } from './sky/post';
 import { createRitual, type Ritual } from './app/ritual';
-import { createHashRouter, HASH_SPACE, parseHash, shareLink, SPACE, windowHost, type Route, type RouteKind } from './app/router';
+import { createHashRouter, HASH_SPACE, hashOf, parseHash, shareLink, SPACE, windowHost, type Route, type RouteKind } from './app/router';
 import { shareOrCopy, webShareHost } from './app/share';
 import { mountShell, tellShell, webShellHost } from './app/shell';
 import { createSealedStore, sealedToEcho } from './ether/sealed';
@@ -867,7 +871,9 @@ async function boot(): Promise<void> {
     pulse('themePick');
     hud.closeImpact();
   });
-  hud.onImpactExtinguish(() => {
+  // The body goes dark — the Impact's one destructive gesture, and the
+  // ember's own extinction (LA BRAISE) both end here.
+  const extinguishBody = (): void => {
     ledger.eraseAll();
     // The body's own stars go with it.
     sealed.erase();
@@ -886,7 +892,69 @@ async function boot(): Promise<void> {
     const closed = repository.closeSession === undefined ? Promise.resolve() : repository.closeSession().catch(() => undefined);
     const breath = new Promise<void>((resolve) => window.setTimeout(resolve, 2500));
     void Promise.race([closed, breath]).then(() => window.location.reload());
+  };
+  hud.onImpactExtinguish(extinguishBody);
+
+  // ── Braise (LA BRAISE) ──────────────────────────────────────────────
+  // The ember's three stages (braise/sheets.ts) and the page's hand over
+  // them (braise/braise.ts): the passage's landing, the Impact's forge
+  // line, the extinction offered from both — behind the ember's barrier,
+  // in the Dart's words. The doors this body holds come through the
+  // port the chantier des salons will own; until its store lands, a
+  // provisional adapter reads and writes kenos.salon_anchors under the
+  // keystore, in the store's own format (braise/doors-keystore.ts).
+  const braiseDoors = createKeystoreDoors(storage);
+  const braiseSheets = createBraiseSheets(document.body, {
+    share: webShareHost(),
+    pixelRatio: () => Math.min(window.devicePixelRatio || 1, 2),
   });
+  // A device the ballot vouched for never heard the Aube: its pact is
+  // asked at the threshold of the sky, as every crossing asks it.
+  let braiseArrival = false;
+  const braise = createBraise({
+    ether: repository,
+    memory: ledger,
+    doors: braiseDoors,
+    sheets: braiseSheets,
+    origin: () => linkOrigin(window.location),
+    crossed: () => ledger.hasOnboarded(),
+    showThreshold: () => hud.standSeuil(),
+    liftThreshold: () => hud.closeSeuil(),
+    enterAtFirstGesture: () => {
+      braiseArrival = true;
+      window.addEventListener('pointerdown', () => enter(), { capture: true, once: true });
+      window.addEventListener('keydown', () => enter(), { once: true });
+    },
+    toTheVoid: () => {
+      braiseSheets.hideClaim();
+      // The rules stand again on a device that never crossed them: its
+      // way back to the void is the door's.
+      if (!ledger.hasOnboarded()) hud.standSeuil();
+      if (braiseArrival) {
+        braiseArrival = false;
+        void afterTheAube().then(() => router.replace(SPACE));
+        return;
+      }
+      router.replace(SPACE);
+    },
+    // The barrier said its word: the writes still pending land first,
+    // so that none of them resurrects a key the extinction erases.
+    extinguish: () => void storage.flush().then(extinguishBody),
+    whisper: (word) => hud.machineWhisper(word),
+  });
+  hud.setExtinguishBarrier(() => braise.offerExtinguish());
+  hud.onImpactForge(() => braise.forge());
+  landings.set('passage', (route) => {
+    if (route.kind !== 'passage') return;
+    // The claim carries its own threshold: on a fresh device, the Seuil's
+    // ENTRER must open back on the passage.
+    if (!ledger.hasOnboarded()) returnTo = hashOf(route);
+    if (ritual.phase !== 'idle') ritual.leave();
+    void braise.land(route.payload);
+  });
+  // The sky takes its stage back whenever the traveller lands on it.
+  landings.set('space', () => braiseSheets.hideClaim());
+  // ── End of the Braise ────────────────────────────────────────────────
   hud.onStance((name) => setStance(name));
   hud.onRecenter(() => {
     rig.recenter();
