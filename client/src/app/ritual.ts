@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { careMoment, careThemes, carriesIdentity, helpLines, piiWarning } from '../guards/care';
 import { reportReasons, reportWords } from '../guards/report';
 import { DURATIONS } from '../sky/tokens';
-import { driftLabel } from '../sky/laws';
+import { driftLabel, echoPosition } from '../sky/laws';
 import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
 import type { Echo, Vestige } from '../ether/echo';
 import type { ConsumedEcho, EtherRepository } from '../ether/repository';
 import { ETHER_VOICES, EtherError, etherFailure } from '../ether/wire';
+import type { ReadScar } from '../state/read-scars';
 import type { KenosPulse } from './haptics';
 import type { Guards } from '../guards/guards';
 import type { TravelRig } from '../sky/rig';
@@ -155,7 +156,6 @@ export interface RitualSky {
   };
   pick(x: number, y: number, touchScale: number): RitualPick | null;
   consume(id: string): void;
-  scar(world: RitualWorld): void;
   dissolve(world: RitualWorld, color: THREE.Color, wallMs: number): void;
   feedHole(
     origin: { readonly x: number; readonly y: number },
@@ -231,6 +231,10 @@ export interface RitualOptions {
   // to its end, or intercepted elsewhere — the caller drops it from the
   // list the sky paints, and the ether stops returning it.
   readonly onForget: (id: string) => void;
+  // The reading leaves its mark (read_scar_controller.dart, record): a
+  // contentless scar where the star stood when the ether said yes — the
+  // reader's trail, local only. The page owns the store (state/read-scars.ts).
+  readonly onScar?: ((scar: ReadScar) => void) | undefined;
   readonly onRead?: (() => void) | undefined;
   readonly onTrace?: (() => void) | undefined;
   // A report the ether recorded (PORT_WEB_V4, S4).
@@ -319,6 +323,8 @@ export function createRitual({
   onRebound,
   onViewSignal,
   onForget,
+  // A reading leaves its scar: the page remembers the place.
+  onScar,
   onRead,
   onTrace,
   onReport,
@@ -474,6 +480,13 @@ export function createRitual({
       return;
     }
     sky.consume(echo.id);
+    // The reading leaves its mark (mindful_hold_star.dart, _consume): pinned
+    // where the star stood when the ether said yes, in the sky's square —
+    // the reader's trail, local only, never a word of what was read.
+    if (onScar !== undefined) {
+      const spot = echoPosition(echo, skyNowMs());
+      onScar({ echoId: echo.id, worldX: clamp(spot.x, 0, 1), worldY: clamp(spot.y, 0, 1), readAt: Date.now() });
+    }
     // The interception: one echo read (map_controller → recordEchoRead).
     if (onRead !== undefined) onRead();
     // The echo as its single reader now holds it (map_controller.dart,
@@ -520,7 +533,6 @@ export function createRitual({
     if (reading === null) return;
     // The reading window closes on the ashes: the fate is decided there.
     reading.readAtMs = performance.now();
-    sky.scar(reading.world);
     if (!wantsReducedMotion()) sky.dissolve(reading.world, reading.color, wallMs);
     // Low bell + mourning strike: the sound and feel of the burn.
     audio.bell('burn', reading.pan);

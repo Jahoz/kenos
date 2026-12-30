@@ -53,6 +53,7 @@ import { bootEther, readEtherEnv, type BootedEther } from './ether/service';
 import { ETHER_VOICES, etherFailure } from './ether/wire';
 import { QUIET_BEAT_MS, VIEW_BUDGET, createMapSync, type SkyRect } from './ether/sync';
 import { openKeystore } from './state/keystore';
+import { openReadScars, type ReadScars } from './state/read-scars';
 import { openSalonAnchors, type SalonAnchors } from './state/salon-anchors';
 import { createSpeaker, readPlatformLanguages } from './voice/voice';
 
@@ -124,6 +125,8 @@ export interface Sky3dHandle {
   readonly salons: ReturnType<typeof createSalons>;
   readonly salonAnchors: SalonAnchors;
   readonly sealed: ReturnType<typeof createSealedStore>;
+  // ── Reading scars ── the reader's trail, in the product's own format.
+  readonly readScars: ReadScars;
   readonly guards: ReturnType<typeof createGuards>;
   readonly post: ReturnType<typeof createPost>;
   readonly mode: 'demo' | 'live';
@@ -245,7 +248,14 @@ async function boot(): Promise<void> {
     const echo = sealedToEcho(row);
     if (!echoes.some((known) => known.id === echo.id)) echoes.push(echo);
   }
+  // ── Reading scars ── The reader's trail (read_scar_controller.dart):
+  // the device's store under `kenos.read_scars`, in the product's own
+  // format (D5) — local only, contentless, fading with the ether's thirty
+  // days. The sky paints what it holds, nothing of its own.
+  const readScars = openReadScars(storage);
   const sky = new Sky({ ether: skyEther, flatCourts: options.flatCourts, renderer, epochMs });
+  sky.setScars(readScars.all());
+  // ── End of the reading scars ──
   scene.add(sky.group);
 
   // The frame goes through a composer: the sky, then its bloom. The
@@ -603,6 +613,13 @@ async function boot(): Promise<void> {
     // The echo leaves the sky for good: read to its end, or intercepted
     // elsewhere. The ether stops returning it, the page stops painting it.
     onForget: (id) => sync.forget(id),
+    // ── Reading scars ── the reading leaves its mark: the trail grows by
+    // one place, and the sky paints it at once.
+    onScar: (mark) => {
+      readScars.record(mark);
+      sky.setScars(readScars.all());
+    },
+    // ── End of the reading scars ──
     // The signal of a reception: seeing it is not burning it — BRÛLER is,
     // PLUS TARD leaves the star pulsing (reception_sheet.dart).
     onViewSignal: (echo) =>
@@ -1172,6 +1189,7 @@ async function boot(): Promise<void> {
       salons,
       salonAnchors,
       sealed,
+      readScars,
       guards,
       post,
       mode: live ? 'live' : 'demo',

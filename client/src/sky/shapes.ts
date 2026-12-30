@@ -10,6 +10,9 @@ export const SHAPE = Object.freeze({
   horizon: 6,
   soft: 7,
   beacon: 8,
+  // The reading scar: the fractional part carries the tick's angle in
+  // turns — `SHAPE.scar + angle / TAU`.
+  scar: 10,
 });
 
 export type ShapeName = keyof typeof SHAPE;

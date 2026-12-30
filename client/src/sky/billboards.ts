@@ -15,6 +15,7 @@ varying vec2 vQuad;
 varying vec3 vColor;
 varying float vAlpha;
 varying float vShape;
+varying float vSize;
 
 void main() {
   // A camera-facing quad offset in clip space. iSize is a RADIUS in CSS
@@ -28,12 +29,14 @@ void main() {
   vColor = iColor;
   vAlpha = iAlpha;
   vShape = iShape;
+  vSize = iSize;
 }
 `;
 
 // Shapes: 0 glow (star), 1 hollow ring, 2 disc, 3 diamond (vestige),
 // 4 crescent, 5 beacon flare, 6 event horizon, 7 soft halo (no core),
-// 8 the beacon (heart, six spikes, breathing corona).
+// 8 the beacon (heart, six spikes, breathing corona), 10 the reading scar
+// (its fraction carries the tick's angle, in turns — shapes.ts).
 const FRAGMENT_SHADER = /* glsl */ `
 precision highp float;
 
@@ -44,6 +47,7 @@ varying vec2 vQuad;
 varying vec3 vColor;
 varying float vAlpha;
 varying float vShape;
+varying float vSize;
 
 void main() {
   float r = length(vQuad);
@@ -76,7 +80,7 @@ void main() {
   } else if (vShape < 7.5) {
     // A soft halo with no core — presence before detail.
     a = pow(max(0.0, 1.0 - r), 2.0);
-  } else {
+  } else if (vShape < 9.5) {
     // The beacon: a white heart, six spikes, a corona that breathes.
     float ang = atan(vQuad.y, vQuad.x);
     float sector = 1.04719755;
@@ -87,6 +91,19 @@ void main() {
     float spikes = (exp(-off * 52.0) * exp(-r * 3.4) * 0.8 + exp(-off * 110.0) * exp(-r * 1.9) * 0.45) * shimmer;
     a = core * 1.15 + corona + spikes;
     c = mix(vColor, vec3(1.0), core * 0.8);
+  } else {
+    // The reading scar (scar_field_painter.dart): a hollow point of 1.6 px
+    // and a hairline tick from 3 to 5.5 px, at the angle the echo signed —
+    // the shape's fraction carries it, in turns. In CSS pixels: a mark,
+    // never a light.
+    float turn = fract(vShape - 10.0);
+    vec2 dir = vec2(cos(6.2831853 * turn), sin(6.2831853 * turn));
+    float unit = 1.0 / vSize;
+    float along = dot(vQuad, dir);
+    float across = abs(dot(vQuad, vec2(-dir.y, dir.x)));
+    float point = smoothstep(1.0 * unit, 0.0, abs(r - 1.6 * unit) - 0.5 * unit);
+    float tick = smoothstep(2.5 * unit, 3.0 * unit, along) * smoothstep(6.0 * unit, 5.5 * unit, along) * smoothstep(0.5 * unit, 0.0, across);
+    a = max(point, tick);
   }
   // The solid cloud writes depth: a transparent corner must not swallow
   // the lights behind it.

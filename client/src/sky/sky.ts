@@ -25,6 +25,7 @@ import {
   type Vec2,
 } from './laws';
 import type { Echo, Vestige } from '../ether/echo';
+import { SCAR_CULL_MARGIN_PX, SCAR_TICK_TO_PX, scarIsVisible, scarOpacity, scarTickAngle, type ReadScar } from '../state/read-scars';
 
 // ── The laws the proof ADDS to go 3D (everything else is ported) ──────
 // Court inclination: each bound echo's ellipse is tilted around its body
@@ -45,7 +46,9 @@ const BACKDROP_COUNT = 420;
 // pass close to the camera and slide fast — the depth is felt, not told.
 const NEAR_MOTE_COUNT = 64;
 const NEAR_MOTE_BOX = 1.3;
-const SCAR_CAP = 80; // CLAUDE.md: cicatrices, cap 80
+// scar_field_painter.dart: the mark's quad holds the tick whole, a hair of
+// stroke beyond it — a fixed count of CSS pixels, as the Dart's painter.
+const SCAR_QUAD_PX = SCAR_TICK_TO_PX + 1;
 // V3.11b — the figure emerges at the golden angle, station after station.
 const GOLDEN_ANGLE = (137.5 * Math.PI) / 180;
 const STATION_RADIUS_BASE = 0.016;
@@ -81,7 +84,6 @@ const COLOR = {
   ember: new THREE.Color(PALETTE.ember),
   rose: new THREE.Color(PALETTE.rose),
   roseText: new THREE.Color(PALETTE.roseText),
-  scar: new THREE.Color(0x8f98ab),
   dust: new THREE.Color(0xc9cfdd),
   warm: new THREE.Color(0xf3ddba),
   // The ether holding the note: the void's own colour, a breath of teal.
@@ -98,6 +100,7 @@ const _screen = new THREE.Vector3();
 const _from = new THREE.Vector3();
 const _to = new THREE.Vector3();
 const _color = new THREE.Color();
+const _scarSpot: ScreenSpot = { onScreen: false, sx: 0, sy: 0 };
 
 // A line of the sky: its geometry and its ink.
 export type SkyLine = THREE.Line<THREE.BufferGeometry, THREE.LineBasicMaterial>;
@@ -539,7 +542,9 @@ export class Sky {
   readonly consumed: Set<string>;
   // Own echoes whose reception waits to be seen: the star pulses ember.
   readonly signalled: Set<string>;
-  scars: WorldPoint[];
+  // The reader's trail (state/read-scars.ts): the sky paints what the
+  // device's store knows — nothing of its own.
+  scars: ReadScar[];
   bursts: Burst[];
   falls: Fall[];
   waves: SymphonyWave[];
@@ -782,9 +787,9 @@ export class Sky {
     this.falls.push({ x: origin.x, y: origin.y, color, startMs: wallMs, rising });
   }
 
-  scar(world: WorldPoint): void {
-    this.scars.push({ x: world.x, y: world.y, z: world.z });
-    if (this.scars.length > SCAR_CAP) this.scars.shift();
+  // The reader's trail, as the device's store holds it (read_scar_controller).
+  setScars(scars: readonly ReadScar[]): void {
+    this.scars = [...scars];
   }
 
   // The Symphonie: a note at a sky position — the wave object is the
@@ -904,7 +909,7 @@ export class Sky {
     this.paintEchoes(nowMs, ctx);
     this.paintResting(nowMs, ctx);
     this.paintConstellations(nowMs, ctx);
-    this.paintScars(ctx);
+    this.paintScars(nowMs, ctx);
     this.paintWaves(wallMs, ctx);
     this.paintMeteors(wallMs, ctx);
     this.paintTransients(wallMs, ctx);
@@ -1156,10 +1161,33 @@ export class Sky {
     }
   }
 
-  // A consumed light leaves a cold hollow point — local, contentless.
-  paintScars(ctx: FrameContext): void {
+  // The reader's trail (scar_field_painter.dart): each consumed echo
+  // leaves a faint HOLLOW point where it dissolved — contentless, local,
+  // fading with the ether's thirty-day horizon. Hollow like the sealed
+  // hearts: what was read is empty now. A hairline tick, id-stable, keeps
+  // each scar from reading as a star to hold — marks, not lights. In CSS
+  // pixels, on the sky's square, at the plane.
+  paintScars(nowMs: number, ctx: FrameContext): void {
+    const { width, height } = ctx;
     for (const scar of this.scars) {
-      this.glow.push(scar.x, scar.y, scar.z, 7 * ctx.dScale, COLOR.scar, 0.35, SHAPE.ring);
+      if (!scarIsVisible(scar, nowMs)) continue;
+      const x = scar.worldX - 0.5;
+      const z = scar.worldY - 0.5;
+      toScreen(x, 0.002, z, ctx.camera, width, height, _scarSpot);
+      // Eight pixels of air past the frame (the Dart's own cull) — the
+      // camera's one scale projects them, never width against height
+      // (docs/PORT_WEB_V4.md, dérive 8).
+      if (
+        !_scarSpot.onScreen ||
+        _scarSpot.sx < -SCAR_CULL_MARGIN_PX ||
+        _scarSpot.sx > width + SCAR_CULL_MARGIN_PX ||
+        _scarSpot.sy < -SCAR_CULL_MARGIN_PX ||
+        _scarSpot.sy > height + SCAR_CULL_MARGIN_PX
+      ) {
+        continue;
+      }
+      const angle = scarTickAngle(scar.echoId, stableHash);
+      this.glow.push(x, 0.002, z, SCAR_QUAD_PX, COLOR.light, scarOpacity(scar, nowMs), SHAPE.scar + angle / TAU);
     }
   }
 

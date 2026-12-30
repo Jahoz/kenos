@@ -11,6 +11,7 @@ import type { Guards } from '../guards/guards';
 import type { Echo, Vestige } from '../ether/echo';
 import type { ConsumedEcho, EtherRepository, Reception, ReboundInput, SendEchoInput } from '../ether/repository';
 import { EtherError, ETHER_VOICES } from '../ether/wire';
+import type { ReadScar } from '../state/read-scars';
 import { TravelRig } from '../sky/rig';
 import { DURATIONS, THEMES } from '../sky/tokens';
 
@@ -74,7 +75,6 @@ function fakeSky(target: Echo) {
     ether: { echoes: [target], vestiges: [], artifacts: [] },
     pick: () => pick,
     consume: (id) => void consumedIds.push(id),
-    scar: () => {},
     dissolve: () => {},
     feedHole: (_origin, _color, _wallMs, rising = false) => void fed.push({ rising }),
   };
@@ -126,6 +126,7 @@ function rigged(target: Echo, ether: EtherRepository, reduced = false) {
   const sky = fakeSky(target);
   const stage = fakeHud();
   const onForget = vi.fn<(id: string) => void>();
+  const onScar = vi.fn<(scar: ReadScar) => void>();
   const onRebound = vi.fn<(echo: Echo) => boolean>(() => true);
   const onRead = vi.fn<() => void>();
   const onTrace = vi.fn<() => void>();
@@ -146,13 +147,14 @@ function rigged(target: Echo, ether: EtherRepository, reduced = false) {
     onRebound,
     onViewSignal,
     onForget,
+    onScar,
     onRead,
     onTrace,
     onReport,
     guards,
     pulse,
   });
-  return { ritual, ...sky, stage, onForget, onRebound, onRead, onTrace, onReport, onViewSignal, pulse };
+  return { ritual, ...sky, stage, onForget, onScar, onRebound, onRead, onTrace, onReport, onViewSignal, pulse };
 }
 
 // The ether's answer lands a few microtasks later.
@@ -222,16 +224,41 @@ describe('the hold charges, then asks the ether', () => {
   it('whoever came second sees the star fall, and hears it', async () => {
     const { ether, consumeEcho } = fakeEther();
     consumeEcho.mockResolvedValue(null);
-    const { ritual, consumedIds, fed, stage, onRead, onForget, pulse } = rigged(echo, ether);
+    const { ritual, consumedIds, fed, stage, onRead, onForget, onScar, pulse } = rigged(echo, ether);
     await held(ritual);
 
     expect(ritual.phase).toBe('idle');
     expect(onRead).not.toHaveBeenCalled();
+    // Nothing was read here: no scar is left behind.
+    expect(onScar).not.toHaveBeenCalled();
     expect(consumedIds).toEqual(['e-1']);
     expect(onForget).toHaveBeenCalledWith('e-1');
     expect(fed).toEqual([{ rising: false }]);
     expect(pulse).toHaveBeenCalledWith('intercepted');
     expect(stage.whispers).toEqual(["CET ÉCHO S'EST DISSOUS AILLEURS."]);
+  });
+
+  // read_scar_controller.dart, record — called when a consumption
+  // succeeded: "the scar is pinned at the star's last orbital position".
+  it('the reading leaves its scar where the star stood when the ether said yes — contentless, once', async () => {
+    const { ether } = fakeEther();
+    const { ritual, onScar, onForget } = rigged(echo, ether);
+    await held(ritual);
+
+    expect(ritual.phase).toBe('reading');
+    expect(onScar).toHaveBeenCalledOnce();
+    const scar = onScar.mock.calls[0]?.[0];
+    expect(Object.keys(scar ?? {})).toEqual(['echoId', 'worldX', 'worldY', 'readAt']);
+    expect(scar?.echoId).toBe('e-1');
+    expect(scar?.readAt).toBe(START);
+    expect(scar?.worldX).toBeGreaterThanOrEqual(0);
+    expect(scar?.worldX).toBeLessThanOrEqual(1);
+    expect(scar?.worldY).toBeGreaterThanOrEqual(0);
+    expect(scar?.worldY).toBeLessThanOrEqual(1);
+    // The window closes on its ashes: the mark was pinned at the reading, not here.
+    burned(ritual);
+    expect(onScar).toHaveBeenCalledOnce();
+    expect(onForget).not.toHaveBeenCalled();
   });
 
   it('a refused ask leaves the star where it drifted — the hand will come back', async () => {
@@ -407,7 +434,6 @@ describe('a vestige held to its end', () => {
       ether: { echoes: [], vestiges: [shard], artifacts: [] },
       pick: () => pick,
       consume: () => {},
-      scar: () => {},
       dissolve: () => {},
       feedHole: () => {},
     };
