@@ -496,6 +496,53 @@
     </div>
   </section>
 
+  <!-- ── Observatoire ── -->
+  <!-- L'Observatoire (lib/features/observatory): the guardian's threshold,
+       its ledger of shapes and counts over the sky, the Shard Sower —
+       built by src/observatory/sheets.ts, which dresses every word. The
+       session is a second client's, kept in memory only, alive as long as
+       the tab: FERMER LE SEUIL, a withdrawn rank or the tab's death close
+       it; the address bar closes nothing. -->
+  <section id="observatoire" role="dialog" aria-labelledby="observatoire-title" tabindex="-1" hidden>
+    <div class="observatoire-column">
+      <header class="sheet-head observatoire-head">
+        <span class="kicker" id="observatoire-title"></span>
+        <span class="observatoire-actions">
+          <button type="button" id="observatoire-eclats" class="quiet small is-ember" hidden></button>
+          <button type="button" id="observatoire-refresh" class="quiet small" hidden></button>
+          <button type="button" id="observatoire-close" class="door ghost small"></button>
+        </span>
+      </header>
+      <div id="observatoire-body"></div>
+    </div>
+  </section>
+
+  <!-- LE SEMEUR D'ÉCLATS: the same session, the same voice. -->
+  <section id="eclats" role="dialog" aria-labelledby="eclats-title" tabindex="-1" hidden>
+    <div class="observatoire-column">
+      <header class="sheet-head observatoire-head">
+        <span class="kicker" id="eclats-title"></span>
+        <span class="observatoire-actions">
+          <button type="button" id="eclats-refresh" class="quiet small"></button>
+          <button type="button" id="eclats-back" class="door ghost small"></button>
+        </span>
+      </header>
+      <div id="eclats-body"></div>
+    </div>
+  </section>
+
+  <!-- RETRANCHER asks a human first: a destruction wears rose, and a
+       touch outside lets the poem live. -->
+  <section id="observatoire-retract" class="sheet guard" role="alertdialog" aria-labelledby="observatoire-retract-title" hidden>
+    <p id="observatoire-retract-title" class="guard-title is-rose"></p>
+    <p id="observatoire-retract-body" class="guard-body"></p>
+    <div class="sling">
+      <button type="button" id="observatoire-retract-yes" class="door is-rose"></button>
+      <button type="button" id="observatoire-retract-no" class="quiet"></button>
+    </div>
+  </section>
+  <!-- ── End of the observatoire ── -->
+
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

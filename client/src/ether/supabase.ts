@@ -134,6 +134,24 @@ export interface KenosDatabase {
       report_constellation: { Args: { p_constellation_id: string; p_reason_code: ReportReason }; Returns: boolean };
       fetch_invited_constellation: { Args: { p_token: string }; Returns: InvitedRow };
       reseed_salon_key: { Args: { p_constellation_id: string }; Returns: string };
+      // ── Observatoire ── The guardian's seven RPCs
+      // (lib/features/observatory), hand-written from the SQL — the args
+      // as the signatures declare them, the defaults optional. The
+      // answers are jsonb, void or boolean and stay `unknown`/bare: the
+      // Observatory re-reads every row with suspicion
+      // (observatory/metrics.ts). 20260919140000_braise_census.sql,
+      // 20260916120000_artifact_reports.sql,
+      // 20260917140000_vestige_sower.sql, 20260924140000_vestige_spread.sql.
+      admin_fetch_metrics: { Args: { p_days?: number }; Returns: unknown };
+      admin_list_constellation_reports: { Args: Record<never, never>; Returns: unknown };
+      admin_retract_constellation: { Args: { p_constellation_id: string }; Returns: undefined };
+      admin_list_vestige_proposals: { Args: Record<never, never>; Returns: unknown };
+      // p_approve is a boolean and nothing else: the SQL reads null as a
+      // discard, the typing refuses it.
+      admin_decide_vestige_proposal: { Args: { p_proposal_id: string; p_approve: boolean }; Returns: boolean };
+      admin_fetch_vestiges: { Args: { p_locale?: string }; Returns: unknown };
+      admin_set_vestige_live: { Args: { p_id: string; p_locale?: string; p_live?: boolean }; Returns: undefined };
+      // ── End of the observatoire ──
     };
     Enums: Record<string, string>;
     CompositeTypes: Record<string, never>;
