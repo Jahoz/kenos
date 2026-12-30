@@ -142,8 +142,9 @@ describe('the page’s fonts, cut into slices', () => {
     expect(flat.match(/@font-face/g)?.length).toBe(coverage.faces.reduce((sum, face) => sum + face.slices.length, 0));
     expect(flat).not.toMatch(/\.ttf|data:font/);
     for (const face of coverage.faces) {
-      const family = `font-family: "${face.family}"; font-style: ${face.style}; font-weight: ${face.weight}; font-display: swap;`;
+      // The latin slice is awaited (block): a word never changes face; an on-demand slice swaps.
       for (const slice of face.slices) {
+        const family = `font-family: "${face.family}"; font-style: ${face.style}; font-weight: ${face.weight}; font-display: ${slice.name === 'latin' ? 'block' : 'swap'};`;
         expect(flat, `${face.name} ${slice.name}`).toContain(`${family} src: url("./fonts/${slice.file}?no-inline") format("woff2"); unicode-range: ${slice.unicodeRange};`);
       }
       // Latin is declared last: a sign two slices carry is read from the one already on the wire.
