@@ -7,7 +7,10 @@
 // line from one hand is refused; a ring closes by itself at its target,
 // and the ether forgets it — open after a week, closed after a moon. A
 // small choir of ghosts writes so the rings may close: nothing leaves
-// the page.
+// the page. LE SALON (20260905_constellation_salon,
+// 20260917090000_salon_reseed): a ring may be born behind a key — hidden
+// from the map while open, its key demanded at the peek and the line,
+// cut again while nobody wrote; no ghost drifts into a salon by chance.
 //
 // The product's own demo has no rings at all (the feature sleeps there):
 // this one seeds five, at every state a traveller can meet.
@@ -83,6 +86,9 @@ const CONSONANT_STEPS: readonly number[] = Object.freeze([2, 3, -2, 5, -5]);
 
 // A ring as the demo ether holds it: its lines sealed, as the real one
 // keeps them — the ether never sees a line in clear, not even this one.
+// LE SALON: a ring born behind a door carries its key (16 bytes hex, as
+// seed_constellation mints it — the shape the link carries); null = a
+// public ring. Open, it does not exist on the map.
 interface DemoRing {
   readonly id: string;
   readonly seed: Vec2;
@@ -92,6 +98,7 @@ interface DemoRing {
   readonly seededByMe: boolean;
   readonly curatedBy: string | null;
   readonly lines: SealedEchoContent[];
+  inviteToken: string | null;
   state: RingState;
   closedAt: number | null;
 }
@@ -126,6 +133,12 @@ function uuid(): string {
 
 function ringId(n: number): string {
   return `c0ffee00-0000-4000-8000-${String(n).padStart(12, '0')}`;
+}
+
+// A door's key, as seed_constellation cuts it: sixteen random bytes, hex
+// for the URL — the shape the link in circulation carries (`/#/c/<32 hex>`).
+function doorKey(): string {
+  return [...randomBytes(16)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 // A ghost's phrase: two to six notes that continue the song — the next
@@ -201,6 +214,8 @@ export class DemoConstellations implements ConstellationRepository {
   private readonly readRings = new Set<string>();
   private readonly readAt: number[] = [];
   private readonly ghostOrder: number[] = Array.from({ length: GHOST_LINES.length }, (_, i) => i);
+  // The salons whose link left this device: their guests may come.
+  private readonly guestsInvited = new Set<string>();
   private ghostCursor = 0;
   private nextGhostAt: number;
 
@@ -234,6 +249,7 @@ export class DemoConstellations implements ConstellationRepository {
           seededByMe: false,
           curatedBy: null,
           lines: await Promise.all(spec.lines.map((line) => seal(line))),
+          inviteToken: null,
           state: spec.lines.length >= spec.target ? 'CLOSED' : 'OPEN',
           closedAt: spec.lines.length >= spec.target ? nowMs - (spec.ageDays - 1) * DAY_MS : null,
         });
@@ -282,7 +298,9 @@ export class DemoConstellations implements ConstellationRepository {
   }
 
   // seed_constellation, then the seed guard's trigger — in the SQL's order.
-  async seed({ x, y, kind = GENRES.POEM }: SeedInput): Promise<SeededConstellation> {
+  // Invited = LE SALON: the ring is born behind a door, and the key crosses
+  // the wire exactly once, to the sower (p_invited).
+  async seed({ x, y, kind = GENRES.POEM, invited = false }: SeedInput): Promise<SeededConstellation> {
     await this.wait();
     const nowMs = this.now();
     if (x < SEED_EXTENT.min || x > SEED_EXTENT.max || y < SEED_EXTENT.min || y > SEED_EXTENT.max) throw new CorpseRefusal('invalidCoords');
@@ -303,14 +321,22 @@ export class DemoConstellations implements ConstellationRepository {
       seededByMe: true,
       curatedBy: null,
       lines: [],
+      inviteToken: invited ? doorKey() : null,
       state: 'OPEN',
       closedAt: null,
     };
     this.rings.push(ring);
-    return { meta: this.metaOf(ring), inviteToken: null };
+    return { meta: this.metaOf(ring), inviteToken: ring.inviteToken };
   }
 
-  async contribute({ id, text }: ContributeInput): Promise<ContributeResult> {
+  // The door guards the writing (contribute_line): the token check lives
+  // inside the locked read — a missing key and a wrong one raise the SAME
+  // error, the door says nothing about what is behind it.
+  private refusesKey(ring: DemoRing, inviteToken: string | undefined): boolean {
+    return ring.inviteToken !== null && (inviteToken === undefined || inviteToken === '' || inviteToken !== ring.inviteToken);
+  }
+
+  async contribute({ id, text, inviteToken }: ContributeInput): Promise<ContributeResult> {
     // The line is sealed on-device like an echo: the ether's length
     // bounds are the SEALED payload's.
     const sealed = await seal(text);
@@ -320,6 +346,7 @@ export class DemoConstellations implements ConstellationRepository {
     const ring = this.byId(id);
     if (ring === null) throw new CorpseRefusal('notFound');
     if (ring.state !== 'OPEN') throw new CorpseRefusal('closed');
+    if (this.refusesKey(ring, inviteToken)) throw new CorpseRefusal('inviteUnknown');
     const previous = await this.tailOf(ring);
     // One line per stranger: the primary key makes the second
     // contribution a violation the ether translates.
@@ -335,22 +362,52 @@ export class DemoConstellations implements ConstellationRepository {
     return { count, previous };
   }
 
-  async peekPrevious(id: string): Promise<CorpseLine | null> {
+  async peekPrevious(id: string, inviteToken?: string): Promise<CorpseLine | null> {
     await this.wait();
     const ring = this.byId(id);
     if (ring === null) throw new CorpseRefusal('notFound');
     if (ring.state !== 'OPEN') throw new CorpseRefusal('closed');
+    if (this.refusesKey(ring, inviteToken)) throw new CorpseRefusal('inviteUnknown');
     return this.tailOf(ring);
   }
 
+  // fetch_constellations: parity with the ether — an open salon does not
+  // exist on the map; closed, it joins the sky like any artifact.
   async fetchVisible(): Promise<readonly ConstellationMeta[]> {
     await this.wait();
     const nowMs = this.now();
     return this.rings
-      .filter((ring) => ring.createdAt > nowMs - FETCH_WINDOW_MS)
+      .filter((ring) => ring.createdAt > nowMs - FETCH_WINDOW_MS && (ring.inviteToken === null || ring.state === 'CLOSED'))
       .sort((a, b) => b.createdAt - a.createdAt)
       .slice(0, FETCH_LIMIT)
       .map((ring) => this.metaOf(ring));
+  }
+
+  // fetch_invited_constellation: the key resolves the ring's metadata,
+  // blind as the map. A token out of the ether's bounds and a key the
+  // door does not know raise the same word.
+  async fetchInvited(token: string): Promise<ConstellationMeta> {
+    await this.wait();
+    if (token.length < 16 || token.length > 128) throw new CorpseRefusal('inviteUnknown');
+    const ring = this.rings.find((candidate) => candidate.inviteToken === token);
+    if (ring === undefined) throw new CorpseRefusal('inviteUnknown');
+    return this.metaOf(ring);
+  }
+
+  // reseed_salon_key (20260917090000): the sower cuts a fresh key for an
+  // OPEN, UNTOUCHED door. Absent, public and not-this-hand's rings all
+  // answer KENOS_NOT_FOUND — the door's silence; a closed ring keeps its
+  // last key; one line and the door is locked forever. The ring's
+  // seven-day life is untouched.
+  async reseedKey(id: string): Promise<string> {
+    await this.wait();
+    const ring = this.byId(id);
+    if (ring === null || ring.inviteToken === null || !ring.seededByMe) throw new CorpseRefusal('notFound');
+    if (ring.state !== 'OPEN') throw new CorpseRefusal('closed');
+    if (ring.lines.length > 0) throw new CorpseRefusal('linesExist');
+    const fresh = doorKey();
+    ring.inviteToken = fresh;
+    return fresh;
   }
 
   // Every refusal reads as "no reading" — never an error surface, as the
@@ -394,6 +451,14 @@ export class DemoConstellations implements ConstellationRepository {
     return true;
   }
 
+  // LE SALON, the demo's guests: the link left this device (« J'AI
+  // PARTAGÉ ») — from here on the strangers it reached may knock. On the
+  // real ether they are the people the sower chose; here the choir plays
+  // them, at the ghosts' own pace, behind the door.
+  inviteGuests(id: string): void {
+    this.guestsInvited.add(id);
+  }
+
   // Whether the ether's clock owes a change this frame: a purge, a ghost.
   dueNow(): boolean {
     const nowMs = this.now();
@@ -418,8 +483,11 @@ export class DemoConstellations implements ConstellationRepository {
     }
     if (nowMs >= this.nextGhostAt) {
       this.nextGhostAt = nowMs + GHOST_EVERY_MIN_MS + this.rng.next() * GHOST_EVERY_SPAN_MS;
+      // A salon is behind its door: nobody drifts into it by chance — the
+      // guests come once its link left the device (inviteGuests).
       const open = this.rings.filter((ring) => {
         if (ring.state !== 'OPEN' || this.held(ring.id)) return false;
+        if (ring.inviteToken !== null && !this.guestsInvited.has(ring.id)) return false;
         return !(ring.seededByMe && nowMs - ring.createdAt < SEEDER_GRACE_MS);
       });
       const ring = open[Math.floor(this.rng.next() * open.length)];

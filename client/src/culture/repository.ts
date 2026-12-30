@@ -4,12 +4,12 @@
 // speak to this interface alone; the sky learns the rings through the
 // sync (sync.ts).
 //
-// LE SALON (V3.19) has its place here: a seed may be born behind a door
-// (`invited`, and the key crosses the wire once, to the seeder), and a
-// line or a peek may present that key. The door itself — resolving a
-// key into a ring (`fetch_invited_constellation`), cutting a fresh one
-// (`reseed_salon_key`), the claim screen, the anchor — is the next
-// chantier's: it adds two methods here and nothing else moves.
+// LE SALON (V3.19) lives here: a seed may be born behind a door (`invited`,
+// and the key crosses the wire once, to the seeder), a line or a peek may
+// present that key, a key resolves its ring (`fetchInvited`) and an
+// untouched door may be cut again (`reseedKey`). The claim screen and the
+// anchor (salon-claim.ts, salon-share.ts, salons.ts, state/salon-anchors.ts)
+// speak to this interface alone.
 
 import type { ReportReason } from '../guards/report';
 import type { Genre } from './corpse';
@@ -26,7 +26,7 @@ export interface SeedInput {
   readonly x: number;
   readonly y: number;
   readonly kind?: Genre | undefined;
-  // LE SALON: the ring is born hidden, behind a key — the next chantier's door.
+  // LE SALON: the ring is born hidden, behind a key.
   readonly invited?: boolean | undefined;
 }
 
@@ -59,7 +59,11 @@ export interface ConstellationRepository {
   contribute(input: ContributeInput): Promise<ContributeResult>;
   /** The tail of an OPEN poem — exactly ONE line (the last), opened on this device; null when the poem has not started. The peek is the door's truth: a KENOS_* refusal propagates — the caller must never offer to write into a ring the ether will refuse. */
   peekPrevious(id: string, inviteToken?: string | undefined): Promise<CorpseLine | null>;
-  /** The map's rings — metadata only. */
+  /** LE SALON: the link's key resolves the ring's metadata — enough for the claim screen to speak, blind as the map. Refuses with KENOS_INVITE_UNKNOWN when the key opens nothing (wrong or expired — alike, by design). An unreachable ether throws. */
+  fetchInvited(token: string): Promise<ConstellationMeta>;
+  /** V3.53 — the second key: the sower cuts a fresh key for an OPEN, UNTOUCHED salon ring (zero lines — nobody is replaced). The previous key dies in the same transaction; the new one crosses the wire exactly once, like the drop. Refuses with KENOS_NOT_FOUND (absent, public, or not this hand's — the door's silence), KENOS_CLOSED, KENOS_LINES_EXIST. */
+  reseedKey(id: string): Promise<string>;
+  /** The map's rings — metadata only. An open salon does not exist on the map (fetch_constellations hides it); closed, it joins the sky like any artifact. */
   fetchVisible(): Promise<readonly ConstellationMeta[]>;
   /** Reads a CLOSED ring whole — an artifact: no destruction, readable again and again. Null when the ring is not finished or is gone with the ether's thirty-day horizon. An unreachable ether throws. */
   read(id: string): Promise<readonly CorpseLine[] | null>;

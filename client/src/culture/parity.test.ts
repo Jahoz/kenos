@@ -8,7 +8,7 @@ import { createDemoConstellations, type DemoConstellations } from './demo';
 import type { ConstellationRepository } from './repository';
 import { SupabaseConstellations, type Answer, type ConstellationWire } from './supabase';
 import { contributeRefusalMessage, reportRefusalMessage, seedRefusalMessage } from './wire';
-import type { SealedLine } from './wire';
+import type { InvitedRow, SealedLine } from './wire';
 
 const MINUTE = 60 * 1000;
 const GHOST_TICK_MS = 45_000;
@@ -88,6 +88,16 @@ function sqlWire(clock: Clock): { wire: ConstellationWire; strangers: (id: strin
       if (reported.has(id)) return ok(false);
       reported.add(id);
       return ok(true);
+    },
+    // The salon's two doors (the salons have their own parity —
+    // salon-parity.test.ts): no ring of this wire is born behind a key, so
+    // every key opens nothing and nothing can be cut.
+    async invited({ p_token }) {
+      if (p_token.length < 16 || p_token.length > 128) return no<InvitedRow>('KENOS_INVITE_UNKNOWN');
+      return no<InvitedRow>('KENOS_INVITE_UNKNOWN');
+    },
+    async reseed() {
+      return no<string>('KENOS_NOT_FOUND');
     },
   };
   // Strangers fill a ring: one line each, the clock advancing as the

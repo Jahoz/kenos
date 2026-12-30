@@ -21,6 +21,8 @@ function aWire() {
     read: vi.fn<ConstellationWire['read']>(),
     hasContributed: vi.fn<ConstellationWire['hasContributed']>(),
     report: vi.fn<ConstellationWire['report']>(),
+    invited: vi.fn<ConstellationWire['invited']>(),
+    reseed: vi.fn<ConstellationWire['reseed']>(),
   };
 }
 
@@ -78,12 +80,16 @@ describe('a seed', () => {
     });
   });
 
-  it('born behind a door carries its key once, to the seeder', async () => {
+  it('born behind a door carries its key once, to the seeder — and its truth comes back through the door', async () => {
     const wire = aWire();
     wire.seed.mockResolvedValue(ok([{ id: 'salon', invite_token: '0123456789abcdef0123456789abcdef' }]));
+    // An open salon never shows in the sky: the server's target (4–7) is read by the key itself.
+    wire.invited.mockResolvedValue(ok({ id: 'salon', seed_x: 0.5, seed_y: 0.5, kind: 'POEM', state: 'OPEN', line_count: 0, target: 6 }));
     const seeded = await new SupabaseConstellations(wire).seed({ x: 0.5, y: 0.5, invited: true });
     expect(wire.seed).toHaveBeenCalledWith({ p_seed_x: 0.5, p_seed_y: 0.5, p_kind: 'POEM', p_invited: true });
+    expect(wire.invited).toHaveBeenCalledWith({ p_token: '0123456789abcdef0123456789abcdef' });
     expect(seeded.inviteToken).toBe('0123456789abcdef0123456789abcdef');
+    expect(seeded.meta).toMatchObject({ id: 'salon', state: 'OPEN', target: 6, lineCount: 0 });
   });
 
   it('the two guards cross untouched, with their word', async () => {
