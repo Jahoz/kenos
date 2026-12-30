@@ -61,6 +61,9 @@ function rig() {
     fetchReceptions: async () => [],
     burnReception,
     fetchDoorPreview: async () => null,
+    // LA BRAISE: the author neither forges nor claims — the contract grew.
+    forgePassage: async () => 'ab'.repeat(16),
+    claimPassage: async () => {},
   };
   const onReception = vi.fn();
   const author = createAuthor({ sky, hud, audio, ether, mirrorSide, onReception });

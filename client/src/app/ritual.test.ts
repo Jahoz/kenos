@@ -58,6 +58,9 @@ function fakeEther() {
     fetchReceptions: async (): Promise<Reception[]> => [],
     burnReception: async () => {},
     fetchDoorPreview: async () => null,
+    // LA BRAISE: the ritual neither forges nor claims — the contract grew.
+    forgePassage: async () => 'ab'.repeat(16),
+    claimPassage: async () => {},
   };
   return { ether, consumeEcho, reboundEcho, leaveTrace, reportEcho };
 }
