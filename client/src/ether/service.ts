@@ -7,7 +7,7 @@
 
 import type { DemoEther as DemoSky } from './demo';
 import type { DemoEther, DemoSkyOptions } from './demo-service';
-import type { EtherRepository } from './repository';
+import type { SupabaseEther } from './supabase';
 
 export interface EtherEnv {
   readonly url: string;
@@ -23,8 +23,10 @@ export type BootedEther =
   // The demo: its sky is seeded whole — the confidences sealed, the
   // shards and the poems at rest.
   | { readonly mode: 'demo'; readonly repository: DemoEther; readonly sky: DemoSky }
-  // The production ether: the sky arrives through the sync.
-  | { readonly mode: 'live'; readonly repository: EtherRepository };
+  // The production ether: the sky arrives through the sync. The concrete
+  // repository — its typed client is the door every other domain of the
+  // ether speaks through (the constellations, later the Braise).
+  | { readonly mode: 'live'; readonly repository: SupabaseEther };
 
 /** The two values, when both are present — else null: the demo's turn. */
 export function readEtherEnv(env: EtherEnvironment = import.meta.env): EtherEnv | null {
