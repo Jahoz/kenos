@@ -20,6 +20,25 @@
   pas. three.js et le client Supabase sont des morceaux à part, mesurés
   comme tels ; le traceur de code QR ne se charge qu'à la forge de la
   Braise.
+- **Les polices en tranches WOFF2** (`src/fonts.css`, généré, et
+  `src/fonts/` — dix fichiers) : Playfair Display et Space Mono ne
+  voyagent plus entières. `tool/subset-fonts.mjs` les coupe depuis les
+  TTF de `assets/fonts/` : une tranche `latin` par face, préchargée par
+  la page — en démo, 131 528 octets pour trois tranches, contre 315 237
+  pour les trois TTF compressés sur la prévisualisation (153 040 contre
+  362 278 quand la grasse de Space Mono est demandée) ; `latin-ext` et
+  `cyrillic` ne viennent que si un texte en demande un signe
+  (`unicode-range`). Même dessin qu'avec les
+  TTF, prouvé au pixel (1 536 dessins comparés) ; un test tient la
+  parité union des tranches = police entière (`slices.test.ts`). Les
+  deux licences OFL sont à côté des TTF (`assets/fonts/OFL-*.txt`) ;
+  Playfair Display y garde son nom réservé.
+- **La page comme une application** (PWA sans service worker — décision
+  du 30/12 : pas de version périmée possible) : un manifeste complet
+  (`lang`, `dir`, quatre captures d'installation ; lu par Chrome
+  lui-même, 0 erreur), iOS tenu pour une application (icône tactile
+  180 px, barre d'état noire, le nom sur l'écran d'accueil), un favicon
+  de 48 px sous 3 Ko, une carte de partage qui dit ce qu'elle montre.
 - **Le ciel V4** (`sky/`) : les lois (`laws.ts`, prouvées contre la sonde
   Dart — les valeurs dans `dart-parity.fixture.ts`), les mondes, le
   gouffre, la nébuleuse, le bloom, le voyage (`rig.ts`), les gestes
@@ -119,6 +138,8 @@ pnpm install --frozen-lockfile
 pnpm dev          # Vite en local — l'éther de démo sans configuration
 pnpm check        # lint · typecheck · test · build · budget — la CI, en local (hors `pnpm audit --audit-level=high`)
 pnpm preview      # sert dist/ — la page construite, comme en prod
+pnpm fonts:build  # recoupe les polices en tranches (src/fonts.css et src/fonts/)
+pnpm fonts:check  # les tranches et la feuille sont bien celles que l'outil écrirait
 ```
 
 Depuis la racine du dépôt : `make client-install`, `make client-dev`,
@@ -144,9 +165,12 @@ ouvert.
 
 ```
 client/
-  index.html            la page : le canvas, les feuilles, le HUD, la coquille
+  index.html            la page : tête (polices, iOS, manifeste), canvas, feuilles, HUD, coquille
   src/
     main.ts             l'amorçage : un cycle, l'éther, les synchros, les routes, les feuilles
+    styles.css          les couleurs, les piles de polices, les feuilles
+    fonts.css           les @font-face des tranches — généré par tool/subset-fonts.mjs, jamais à la main
+    fonts/              les dix tranches WOFF2 et coverage.json (ce que chacune porte et déclare)
     law/                le tampon de loi du ciel
     sky/                le ciel : lois, mondes, gouffre, nébuleuse, rendu, voyage, gestes, plaque
     ether/              l'éther : contrat, production, démo, scellement, synchro, auteur, média
@@ -160,7 +184,8 @@ client/
     stats/              le registre du voyageur et la liste de ses clés
     state/              le magasin de clés au format Flutter, les scellés, la mémoire d'artefacts, les ancres
     voice/              la voix (français canonique, anglais du premier parcours)
-  public/               manifest PWA, icônes, vignette de partage
+  public/               manifeste PWA, icônes, favicon, captures d'installation, vignette de partage
+  tool/subset-fonts.mjs coupe les polices en tranches (fontkit + subset-font)
   scripts/check-budget.mjs
   budget.json           le plafond
   vite.config.ts        base relative, morceaux, cible ES2022

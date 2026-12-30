@@ -661,6 +661,29 @@ cette phase attend le oui d'Hugo** (déploiement ; suppression à part).
 > (`app/no-html-sinks.test.ts`), et des scans sans conclusion
 > (`scanner_enobufs`). Jamais « le projet est sûr » : l'audit profond de
 > fin de phase en dit l'état.
+>
+> **La PWA, le 30/12** (chantier « PWA au top du top »). Les polices
+> voyagent en tranches WOFF2 (`client/tool/subset-fonts.mjs` : dix
+> fichiers, 457 044 octets, contre 777 000 pour les quatre TTF) — une
+> tranche `latin` par face au premier voyage, les autres à la demande
+> (`unicode-range`) ; 1 536 dessins comparés au pixel entre le build TTF
+> et le build WOFF2, tous identiques. Le favicon passe de 29 035 à
+> 2 825 octets ; la page dit à iOS de la tenir pour une application
+> (icône tactile 180 px, barre d'état noire, son nom) ; le manifeste dit
+> sa langue (`fr`, `ltr`) et montre quatre captures d'installation — lu
+> par Chrome : 0 erreur, critères tenus ; la carte de partage a son
+> texte alternatif. Mesuré sur la ligne du harnais (Slow 4G, CPU ×4 ; les
+> deux builds locaux l'un contre l'autre, non compressés) : visite froide
+> 1 676,9 → 1 124,9 Ko transférés, le Seuil visible à 9 348 → 6 850 ms
+> (trois passes, de 6 793 à 6 931) ; visite chaude 69,9 → 45,1 Ko. Aucun
+> service worker (décision du 30/12 : le risque d'une version périmée
+> l'emporte). Trois écarts mesurés restent ouverts, hors du chantier : le
+> navigateur redemande le favicon quand le routeur réécrit l'adresse
+> (deux requêtes, 5,6 Ko) ; un signe que Space Mono ne porte pas (le « ─ »
+> du bouton du son) fait charger sa tranche `latin-ext` (27,5 Ko) ; et le
+> mot de l'écran de marque passe encore de la police de repli à la
+> sienne quand elle arrive. Preuves :
+> `docs/assets/phase4-2026-12-30-pwa-*.jpg`.
 
 > **La bascule, en commandes — chaque geste attend le oui d'Hugo.**
 > 1. Les fusions, dans l'ordre : portfolio-os #4, puis kenos #38, #39,
@@ -685,8 +708,10 @@ cette phase attend le oui d'Hugo** (déploiement ; suppression à part).
 >    que par le V4. Sa suppression est un mot à part.
 >
 > **Les portes d'une app Android, par rapidité** : (1) la PWA — le V4
-> est installable tel quel (manifest, plein écran, portrait, icônes ;
-> Chrome n'exige plus de service worker pour l'installation) ; (2) une
+> est installable tel quel (manifest, plein écran, portrait, icônes —
+> et, depuis le 30/12, langue, captures d'installation, icône tactile
+> pour iOS ; Chrome n'exige plus de service worker pour l'installation) ;
+> (2) une
 > TWA sur le Play Store — la même PWA emballée, quelques heures, par
 > Digital Asset Links ; (3) l'APK Flutter natif (`flutter build apk`) —
 > il sait ce que le Flutter sait, rien de ce que le V4 ajoute après la
