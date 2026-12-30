@@ -211,8 +211,19 @@ export interface ReadingState {
   skyY: number;
   endMs: number;
   readAtMs: number;
+  // When the countdown arms (reveal_sheet.dart: 700 ms after the sheet opened).
+  armedAtMs: number;
   color: THREE.Color;
   pan: number;
+}
+
+/**
+ * reveal_sheet.dart, _buildReading — the seconds left, to the tenth:
+ * `(10 * (1 - _burn.value))`. Before the arming the whole window shows;
+ * the burn reads the wall from the moment it armed.
+ */
+export function burnSecondsLeft(endMs: number, armedAtMs: number, nowMs: number): number {
+  return Math.max(0, endMs - Math.max(nowMs, armedAtMs)) / 1000;
 }
 
 // What createRitual takes — the sky's hands, the ether and the ledger's
@@ -291,6 +302,10 @@ const SENT_MS = 1600;
 // V3.86 — the celestial event waits for the curtain: fed once the sheet
 // has left (styles.css: the sheet takes 550 ms to go).
 const CURTAIN_MS = 550;
+// reveal_sheet.dart, initState: "Let the decryption breathe before arming
+// the countdown" — the window arms 700 ms after the sheet opens, then
+// burns for its whole ten seconds.
+export const COUNTDOWN_ARM_MS = 700;
 // mindful_hold_star.dart, _startBeats: a slow heartbeat while the hold
 // charges — the friction has a pulse.
 const HOLD_BEAT_MS = 600;
@@ -499,13 +514,15 @@ export function createRitual({
       momentum: content.momentum,
       origin: content.origin ?? '',
     };
+    const openedAtMs = performance.now();
     reading = {
       echo: read,
       world,
       skyX: world.x + 0.5,
       skyY: world.z + 0.5,
-      endMs: performance.now() + DURATIONS.burnWindowMs,
+      endMs: openedAtMs + COUNTDOWN_ARM_MS + DURATIONS.burnWindowMs,
       readAtMs: 0,
+      armedAtMs: openedAtMs + COUNTDOWN_ARM_MS,
       color: new THREE.Color(echo.theme.halo),
       pan,
     };
@@ -775,10 +792,13 @@ export function createRitual({
   }
 
   // A care moment, or the report's question, beside the reading holds
-  // the window open: the time it stood is given back, the ten seconds
-  // wait while the lines listen.
+  // the window open: the time it stood is given back — the burn and its
+  // arming alike — and the ten seconds wait while the lines listen.
   function extendReading(ms: number): void {
-    if (phase === 'reading' && reading !== null) reading.endMs += ms;
+    if (phase === 'reading' && reading !== null) {
+      reading.endMs += ms;
+      reading.armedAtMs += ms;
+    }
   }
 
   function holdEnd(): void {
@@ -820,7 +840,7 @@ export function createRitual({
       if (guards !== undefined && guards.open) return;
       if (reading === null) return;
       const remaining = reading.endMs - wallMs;
-      hud.setCountdown(Math.max(0, Math.ceil(remaining / 1000)));
+      hud.setCountdown(burnSecondsLeft(reading.endMs, reading.armedAtMs, wallMs));
       if (remaining <= 0) endReading(wallMs);
     }
   }

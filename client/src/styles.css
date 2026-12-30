@@ -3987,3 +3987,47 @@ body.is-reduced #reveal.is-slinging {
   transition: none;
 }
 /* ── End of the sling ── */
+
+/* The reading's end (reveal_sheet.dart, _buildReading): « DESTRUCTION
+   IMMINENTE », the seconds to the tenth, the bar of the window — all in
+   rose: destruction owns it, and this is the one place a reader meets it
+   on the text they hold. The bar is 210 px of rose at a whisper, filled
+   by the burn. */
+#reveal-reading {
+  text-align: center;
+}
+
+#reveal-doom {
+  margin: 14px 0 0;
+  font-size: 9px;
+  letter-spacing: 4px;
+  /* AppColors.roseText */
+  color: #fb7185;
+}
+
+#reveal-count {
+  margin: 10px 0 0;
+  font-size: 16px;
+  letter-spacing: 2px;
+  color: #fb7185;
+}
+
+#reveal-burn {
+  width: 210px;
+  max-width: 100%;
+  height: 1.5px;
+  margin: 12px auto 0;
+  background: rgba(244, 63, 94, 0.15);
+}
+
+#reveal-burn-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--rose);
+}
+
+#reveal-reading .foot {
+  margin-top: 12px;
+}
+/* ── End of the reading's end ── */

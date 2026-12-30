@@ -263,6 +263,9 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
   const revealText = byId<HTMLElement>('reveal-text');
   const revealReading = byId<HTMLElement>('reveal-reading');
   const revealCount = byId<HTMLElement>('reveal-count');
+  // ── The reading's end ── the bar of the window (reveal_sheet.dart).
+  const revealBurnFill = byId<HTMLElement>('reveal-burn-fill');
+  // ── End of the reading's end ──
   const revealFate = byId<HTMLElement>('reveal-fate');
   const revealTrace = byId<HTMLElement>('reveal-trace');
   const revealExtra = byId<HTMLElement>('reveal-extra');
@@ -1057,6 +1060,10 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
       show(revealReading, true);
       show(revealFate, false);
       show(revealTrace, false);
+      // ── The reading's end ── a fresh window: the whole ten seconds, the bar empty.
+      revealCount.textContent = '10.0 S';
+      revealBurnFill.style.width = '0%';
+      // ── End of the reading's end ──
       // The reading carries no decision furniture — the text, the
       // countdown, the quiet doors: the care, and SIGNALER (V3.91).
       show(revealReport, true);
@@ -1276,9 +1283,15 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
       reportOpener = callback;
     },
 
+    // ── The reading's end ── reveal_sheet.dart, _buildReading: the seconds
+    // to the tenth over « S », and the bar filling with the window as it
+    // burns — rose, the one colour destruction owns. The ritual hands the
+    // seconds left; the whole window is ten.
     setCountdown(seconds: number): void {
-      revealCount.textContent = `${seconds}`;
+      revealCount.textContent = `${seconds.toFixed(1)} S`;
+      revealBurnFill.style.width = `${(clamp01(1 - seconds / (DURATIONS.burnWindowMs / 1000), 0, 1) * 100).toFixed(2)}%`;
     },
+    // ── End of the reading's end ──
 
     // The fate moment (V3.91): two hands — RELANCER, REPOSER — the sling
     // (swipe up relaunches, down lets it rest) and the quiet exit.

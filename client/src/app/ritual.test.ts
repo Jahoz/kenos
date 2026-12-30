@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VerdictOptions } from './hud';
 import type { KenosPulse } from './haptics';
-import { createRitual, type Ritual, type RitualHud, type RitualPick, type RitualSky } from './ritual';
+import { COUNTDOWN_ARM_MS, burnSecondsLeft, createRitual, type Ritual, type RitualHud, type RitualPick, type RitualSky } from './ritual';
 import type { Guards } from '../guards/guards';
 import type { Echo, Vestige } from '../ether/echo';
 import type { ConsumedEcho, EtherRepository, Reception, ReboundInput, SendEchoInput } from '../ether/repository';
@@ -89,6 +89,7 @@ function fakeHud() {
   const revealed: { text: string; attachments: unknown }[] = [];
   let fate: ((verdict: boolean | null) => void) | null = null;
   let trace: ((text: string | null) => void) | null = null;
+  const setCountdown = vi.fn<RitualHud['setCountdown']>();
   const closeReveal = vi.fn<RitualHud['closeReveal']>();
   const hud: RitualHud = {
     openLecture: () => {},
@@ -100,7 +101,7 @@ function fakeHud() {
     showVerdict: (spec) => void verdicts.push(spec),
     machineWhisper: (text) => void whispers.push(text),
     holdRing: () => {},
-    setCountdown: () => {},
+    setCountdown,
     hideFate: () => {},
     hideTrace: () => {},
     closeReveal,
@@ -115,6 +116,7 @@ function fakeHud() {
     metas,
     revealed,
     closeReveal,
+    setCountdown,
     decideFate: (verdict: boolean | null): void => fate?.(verdict),
     decideTrace: (text: string | null): void => trace?.(text),
   };
@@ -170,12 +172,16 @@ async function held(ritual: Ritual): Promise<void> {
   await settled();
 }
 
-// The reading window closes: the fate is asked.
+// The reading window closes: the fate is asked. The sheet's clock is the
+// test's: opened at 0, armed at 700, burned at 10 700 (reveal_sheet.dart).
 function burned(ritual: Ritual): void {
   expect(ritual.phase).toBe('reading');
-  ritual.update(DURATIONS.burnWindowMs + 1);
+  ritual.update(DURATIONS.burnWindowMs + COUNTDOWN_ARM_MS + 1);
   expect(ritual.phase).toBe('fate');
 }
+
+// The seconds the sheet was handed so far, to the tenth as the HUD writes them.
+const tenths = (stage: ReturnType<typeof fakeHud>): number[] => stage.setCountdown.mock.calls.map(([seconds]) => Number(seconds.toFixed(1)));
 
 const beats = (pulse: { mock: { calls: unknown[][] } }): number => pulse.mock.calls.filter(([name]) => name === 'holdBeat').length;
 
@@ -296,6 +302,55 @@ describe('the fate, on the ashes', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
+  });
+
+  // reveal_sheet.dart, initState: "Let the decryption breathe before
+  // arming the countdown" — 700 ms after the sheet opens; then the window
+  // burns for its whole ten seconds.
+  it('the countdown arms 700 ms after the sheet opened — the whole window shows until then', async () => {
+    const { ether } = fakeEther();
+    const { ritual, stage } = rigged(echo, ether);
+    await held(ritual);
+    ritual.update(100);
+    ritual.update(699);
+    ritual.update(700);
+    expect(tenths(stage)).toEqual([10, 10, 10]);
+    // One second after the arming: a tenth a frame, as the Dart writes it.
+    ritual.update(1700);
+    expect(tenths(stage).at(-1)).toBe(9);
+    ritual.update(1700 + 4321);
+    expect(tenths(stage).at(-1)).toBe(4.7);
+    // Ten seconds after the sheet opened, the window still holds its breath.
+    ritual.update(DURATIONS.burnWindowMs);
+    expect(ritual.phase).toBe('reading');
+    expect(tenths(stage).at(-1)).toBeCloseTo(0.7, 5);
+    ritual.update(DURATIONS.burnWindowMs + COUNTDOWN_ARM_MS - 1);
+    expect(ritual.phase).toBe('reading');
+    ritual.update(DURATIONS.burnWindowMs + COUNTDOWN_ARM_MS);
+    expect(ritual.phase).toBe('fate');
+    expect(tenths(stage).at(-1)).toBe(0);
+  });
+
+  it('a window held open gives its time back to the burn and to its arming alike', async () => {
+    const { ether } = fakeEther();
+    const { ritual, stage } = rigged(echo, ether);
+    await held(ritual);
+    ritual.update(1700);
+    expect(tenths(stage).at(-1)).toBe(9);
+    // The lines listened for two seconds.
+    ritual.extendReading(2000);
+    ritual.update(3700);
+    expect(tenths(stage).at(-1)).toBe(9);
+    expect(ritual.phase).toBe('reading');
+  });
+
+  it('the seconds left are a pure law: before the arming, the whole window', () => {
+    expect(burnSecondsLeft(10_700, 700, 0)).toBe(10);
+    expect(burnSecondsLeft(10_700, 700, 699)).toBe(10);
+    expect(burnSecondsLeft(10_700, 700, 700)).toBe(10);
+    expect(burnSecondsLeft(10_700, 700, 5700)).toBe(5);
+    expect(burnSecondsLeft(10_700, 700, 10_700)).toBe(0);
+    expect(burnSecondsLeft(10_700, 700, 99_999)).toBe(0);
   });
 
   it('the ledger hears the report the ether recorded', async () => {
