@@ -4405,3 +4405,77 @@ body.is-reduced #reveal.is-slinging {
   letter-spacing: 4px;
 }
 /* ── End of the rings' guide ── */
+
+/* The Seuil (onboarding_screen.dart): the three rules speak in the serif
+   italic — 15.5 at 1.65, the light at 0.85 —, their index ten pixels in a
+   thirty-four column. The column fills the height as the Dart's spacers
+   share it: three parts above the name, two from the motto to the rules,
+   two from the rules to the lesson, one to the door — thirty-four on each
+   side, eighteen under the door. */
+#seuil {
+  align-items: stretch;
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+  overflow-y: auto;
+}
+
+.seuil-inner {
+  display: grid;
+  grid-template-rows: 3fr auto auto 2fr auto 2fr auto 1fr auto;
+  justify-items: center;
+  padding: 0 34px 18px;
+}
+
+.seuil-name {
+  grid-row: 2;
+}
+
+.seuil-motto {
+  grid-row: 3;
+  margin-top: 14px;
+}
+
+.seuil-rules {
+  grid-row: 5;
+  justify-self: stretch;
+  margin: 0;
+}
+
+.seuil-teach {
+  grid-row: 7;
+  margin: 0;
+}
+
+#enter {
+  grid-row: 9;
+}
+
+.seuil-rules li {
+  gap: 0;
+  margin-top: 0;
+  padding: 14px 0;
+  font-size: 15.5px;
+  font-style: italic;
+  line-height: 1.65;
+  color: rgba(244, 244, 246, 0.85);
+}
+
+.seuil-rules .index {
+  flex: none;
+  width: 34px;
+  font-size: 10px;
+  color: rgba(20, 184, 166, 0.8);
+}
+/* ── End of the Seuil ── */
+
+/* The key line of the Mirror (mirror_screen.dart, _attachSection): the
+   serif italic at 12.5, one and a half, the light at half — the voice of
+   the body, never the machine's. */
+.attach-line {
+  font-family: var(--serif);
+  font-size: 12.5px;
+  font-style: italic;
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: rgba(244, 244, 246, 0.5);
+}
+/* ── End of the Mirror's key line ── */
