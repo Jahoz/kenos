@@ -4,6 +4,11 @@
 // The measure is told before the hand writes: nobody seals a corpse, it
 // fills, it closes. The guards of the Mirror stand here too (poem lines
 // only — a song is notes, anonymous by construction).
+//
+// The ether is the repository's (repository.ts), and every door asks its
+// truth before the hand moves: the peek says whether a ring still takes
+// a line, the ether says whether these hands already gave, the reading
+// opens on this device what the ether hands back sealed.
 
 import { PENTATONIC, type AudioEngine } from '../audio/audio';
 import type { KenosPulse } from '../app/haptics';
@@ -14,24 +19,24 @@ import {
   LINE_MAX,
   PHRASE_MAX_NOTES,
   HOLD_DEFAULT_MS,
-  REFUSAL,
-  contributeRefusalMessage,
   encodePhrase,
   noteForY,
   parsePhrase,
-  reportRefusalMessage,
-  seedRefusalMessage,
   starAt,
-  type ContributeResult,
-  type CorpseLine,
+  ringOf,
   type CorpseRing,
-  type CorpseStore,
   type Genre,
   type ParsedPhrase,
+  type RingStore,
 } from './corpse';
+import { contributeRefusalMessage, isCorpseRefusal, reportRefusalMessage, seedRefusalMessage } from './wire';
+import type { ContributeResult, ConstellationRepository, CorpseLine } from './repository';
+import type { ConstellationSync } from './sync';
+import { ETHER_VOICES } from '../ether/wire';
 import { liftOf } from '../audio/symphony';
+import { resolveResting } from '../sky/laws';
 import { PALETTE } from '../sky/tokens';
-import { reportReasons, reportWords } from '../guards/report';
+import { REPORT_REASONS, reportReasons, reportWords } from '../guards/report';
 import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
 import type { Guards } from '../guards/guards';
 import type { Hud } from '../app/hud';
@@ -40,6 +45,10 @@ import type { WaveVoice } from '../audio/instruments';
 
 const DAY_MS = 24 * 3600 * 1000;
 const OPEN_TTL_DAYS = 7;
+// corpse_screen.dart, _drop: the seed wanders ±0.06 around the eye, in
+// the widened sky's country.
+const SEED_WANDER = 0.12;
+const SEED_FIELD = 0.55;
 // The composer's pad: a touch is heard at once, held a moment.
 const PAD_TAP_HOLD_MS = 700;
 // The reading: the poem emerges over 2400 ms; a song waits 700 ms, then
@@ -85,7 +94,7 @@ export const CORPSE_WORDS: CorpseWords = Object.freeze({
   footSong: 'UNE CHANSON D\'ÉTRANGERS — ELLE RESTE, REFERMÉE',
   // V3.45 — a corpse these hands helped write has closed: told once.
   closureTitle: 'UN POÈME DE TA MAIN S\'EST REFERMÉ',
-  closureLine: 'Refermé, il t\'attend — lisible autant de fois que tu voudras.\nL\'orbite ember le garde, le souffle en connaît le chemin.',
+  closureLine: 'Refermé, il t’attend — lisible autant de fois que tu voudras.\nL’orbite ember le garde, le souffle en connaît le chemin.',
 });
 
 // The words as the speaker says them (constellation_sheets.dart): the
@@ -111,11 +120,24 @@ export function corpseWords(speak: Speaker = FRENCH_SPEAKER): CorpseWords {
 const byId = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 const clamp = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, value));
 
-// What the sheets take from the page: the ether's store, the device's
-// storage, the sound and the guards, the hud and the rig, the hand's
-// haptics and motion wish — and what a given line answers with.
+// What a line given to a ring answers, as the sheet reads it.
+export interface GivenLine {
+  readonly count: number;
+  // The ether closed the ring with this line: count reached the target
+  // (constellation_sheets.dart, _acknowledge).
+  readonly closed: boolean;
+}
+
+// What the sheets take from the page: the ether's repository and the
+// rings the page holds, the device's storage, the sound and the guards,
+// the hud and the rig, the hand's haptics and motion wish — and what a
+// given line answers with.
 export interface CorpseSheetsOptions {
-  readonly store: CorpseStore;
+  readonly repository: ConstellationRepository;
+  readonly store: RingStore;
+  // The breath that lands the ether's truth: asked again after a drop
+  // and after a line, as the Dart reloads its rings.
+  readonly sync: ConstellationSync;
   readonly storage: Storage;
   readonly audio: AudioEngine;
   readonly guards: Guards;
@@ -130,7 +152,7 @@ export interface CorpseSheetsOptions {
   // The sowing and the blind line keep the canonical French (the Dart
   // forces it there).
   readonly speak?: Speaker | undefined;
-  readonly onGiven?: ((ring: CorpseRing, result: ContributeResult) => void) | undefined;
+  readonly onGiven?: ((ring: CorpseRing, given: GivenLine) => void) | undefined;
 }
 
 // One touch on the composer's pad: its note, its instant, where it fell.
@@ -146,8 +168,10 @@ export interface PadTap {
 export interface CorpseSheets {
   openSeed(): void;
   openContribute(target: CorpseRing): void;
-  openReading(target: CorpseRing): void;
-  touch(target: CorpseRing): void;
+  openReading(target: CorpseRing): Promise<void>;
+  // A tap on a ring: closed, it is read; open, it takes a line — unless
+  // these hands already gave.
+  touch(target: CorpseRing): Promise<void>;
   close(): void;
   showGuide(): Promise<void>;
   hasSeenGuide(): boolean;
@@ -164,7 +188,7 @@ function givenWord(song: boolean, closed: boolean): string {
 // The ring's true state, in the product's own tongue (V3.29, V3.47): a
 // virgin ring says what it is — planted, waiting for a first hand.
 function stateText(ring: CorpseRing): string {
-  const count = ring.lines.length;
+  const count = ring.lineCount;
   if (count === 0) {
     return ring.kind === GENRES.MELODY
       ? 'Cet anneau a été planté vide dans l\'éther.\nLa première phrase est à toi — elle ouvrira\nla chanson.'
@@ -211,7 +235,7 @@ const hueOf = (x: number): number => clamp(Math.floor(x * 4), 0, 3);
 
 export function createCorpseSheets(
   root: HTMLElement,
-  { store, storage, audio, guards, hud, rig, pulse, wantsReducedMotion, speak = FRENCH_SPEAKER, onGiven }: CorpseSheetsOptions,
+  { repository, store, sync, storage, audio, guards, hud, rig, pulse, wantsReducedMotion, speak = FRENCH_SPEAKER, onGiven }: CorpseSheetsOptions,
 ): CorpseSheets {
   // The reading's voice: the artifact's words (constellation_sheets.dart)
   // and the report's.
@@ -266,7 +290,12 @@ export function createCorpseSheets(
 
   let which: 'sow' | 'write' | 'read' | null = null;
   let ring: CorpseRing | null = null;
+  // The lines of the artifact being read — opened on this device.
+  let readLines: readonly CorpseLine[] = [];
+  // The tail the peek showed, and whether the door has spoken yet.
   let previous: CorpseLine | null = null;
+  let peeked = false;
+  let deadText = '';
   let sowing = false;
   let sending = false;
   let reporting = false;
@@ -319,6 +348,7 @@ export function createCorpseSheets(
     root.classList.remove('is-corpse');
     which = null;
     ring = null;
+    readLines = [];
     previous = null;
     taps = [];
     clockStartMs = 0;
@@ -391,11 +421,26 @@ export function createCorpseSheets(
     // The seed is sealed, then it leaves (corpse_screen.dart, _drop).
     pulse('seal');
     try {
-      const seeded = store.seed({ x: rig.x, y: rig.y, kind });
+      // Serene real estate (V3.12c): the corpse never rests upon the
+      // throat, the lanes, the beacon — nor on another corpse already
+      // drifting out there. V3.77: seeds may fall past the old square.
+      const at = resolveResting(
+        {
+          x: clamp(rig.x + (Math.random() - 0.5) * SEED_WANDER, -SEED_FIELD, 1 + SEED_FIELD),
+          y: clamp(rig.y + (Math.random() - 0.5) * SEED_WANDER, -SEED_FIELD, 1 + SEED_FIELD),
+        },
+        store.shown().map((other) => other.seed),
+      );
+      const seeded = await repository.seed({ x: at.x, y: at.y, kind });
+      store.markSown(seeded.meta.id);
       audio.bell('send');
       pulse('launch');
-      // The contribution sheet opens just after the seed (map_screen.dart).
-      openContribute(seeded);
+      // The ether's whole truth about the fresh ring (the server picks a
+      // random target): it comes back with the landing — then the
+      // contribution sheet opens, just after the seed (map_screen.dart).
+      const landed = await sync.refresh();
+      const fresh = landed === null ? null : store.ringById(seeded.meta.id);
+      openContribute(fresh ?? ringOf(seeded.meta, at, true));
     } catch (error) {
       // The ether's reason, not a shrug: both guards have a remedy.
       hud.machineWhisper(seedRefusalMessage(error));
@@ -408,8 +453,8 @@ export function createCorpseSheets(
     }
   }
 
-  sowPoem.onclick = () => drop(GENRES.POEM);
-  sowSong.onclick = () => drop(GENRES.MELODY);
+  sowPoem.onclick = () => void drop(GENRES.POEM);
+  sowSong.onclick = () => void drop(GENRES.MELODY);
   byId('sow-renounce').onclick = close;
 
   // ── The composer's pad ───────────────────────────────────────────────
@@ -467,6 +512,9 @@ export function createCorpseSheets(
     const y = clamp((event.clientY - box.top) / box.height, 0, 1);
     const note = noteForY(y);
     taps.push({ note, atMs: performance.now() - clockStartMs, x, y });
+    // A note chosen is a choice: the hand feels it (kenos_haptics.dart,
+    // themePick — selectionClick), as it does for a ring on the sky.
+    pulse('themePick');
     // A re-listening ends the phrase before it: one phrase at a time.
     still();
     sound(note, PAD_TAP_HOLD_MS, { x: 0, z: 0, loudness: 1, timbre: HUE_TIMBRE[hueOf(x)]! });
@@ -489,7 +537,7 @@ export function createCorpseSheets(
     if (which !== 'write' || ring === null) return;
     const empty = isSong() ? taps.length === 0 : lineInput.value.trim() === '';
     // The void gives nothing to the void: an empty line never leaves.
-    giveButton.disabled = sending || empty;
+    giveButton.disabled = sending || empty || deadText !== '';
     giveButton.textContent = sending ? 'Don…' : isSong() ? 'Donner la phrase' : 'Donner la ligne';
   }
 
@@ -497,19 +545,50 @@ export function createCorpseSheets(
 
   // ── Giving a line, to the blind ──────────────────────────────────────
 
+  // What the door says once the ether has spoken (constellation_sheets.
+  // dart, build): the tail, or the first line's invitation — or the
+  // truth instead of a keyboard, when the ring is gone, closed or locked.
+  function renderDoor(): void {
+    const song = isSong();
+    dead.hidden = deadText === '';
+    deadReason.textContent = deadText;
+    live.hidden = deadText !== '';
+    silenceButton.hidden = deadText !== '';
+    const hasPrevious = previous !== null;
+    previousLabel.hidden = !hasPrevious;
+    previousText.hidden = !hasPrevious || song;
+    listenButton.hidden = !hasPrevious || !song;
+    firstLine.hidden = hasPrevious || deadText !== '' || !peeked;
+    if (hasPrevious) {
+      previousLabel.textContent = song ? 'LA PHRASE QUI PRÉCÈDE' : 'LA LIGNE QUI PRÉCÈDE';
+      if (!song) previousText.textContent = `«${previous?.text}»`;
+    } else if (deadText === '' && peeked) {
+      firstLine.textContent = song
+        ? 'TU OUVRES LA CHANSON — LA PREMIÈRE PHRASE EST À TOI.'
+        : 'TU OUVRES LE POÈME — LA PREMIÈRE LIGNE EST À TOI.';
+    }
+    pad.hidden = !song;
+    phraseActs.hidden = !song;
+    lineInput.hidden = song;
+    refreshGive();
+  }
+
   function openContribute(target: CorpseRing): void {
     close();
     which = 'write';
     ring = target;
-    // While the sheet stands, the ghosts keep away: the tail shown
+    // While the sheet stands, the demo's ghosts keep away: the tail shown
     // must still be the last when the line is given.
     store.hold(ring.id);
     identityOk = false;
     careOk = false;
     sending = false;
+    previous = null;
+    peeked = false;
+    deadText = '';
     const song = isSong();
     const t = Math.max(2, Math.min(7, ring.target));
-    const drawn = Math.max(0, Math.min(ring.lines.length, t));
+    const drawn = Math.max(0, Math.min(ring.lineCount, t));
     // The measure (V3.46): where the poem stands, where it ends.
     measure.replaceChildren();
     for (let i = 0; i < t; i += 1) {
@@ -523,44 +602,40 @@ export function createCorpseSheets(
       : `LIGNE ${drawn + 1} SUR ${t} — LA DERNIÈRE REFERME LE POÈME`;
     stateLine.textContent = stateText(ring);
     countdown.textContent = ring.state === 'OPEN' ? countdownText(ring.createdAt, Date.now()) : '';
-    // The door's own truth (peek): a ring that went back to the void
-    // never shows a keyboard.
-    let deadText = '';
-    try {
-      previous = store.peek(ring.id);
-      if (ring.state !== 'OPEN') previous = null;
-    } catch (error) {
-      previous = null;
-      deadText = contributeRefusalMessage(error);
-    }
-    if (ring.state !== 'OPEN' && deadText === '') deadText = 'LE POÈME S\'EST REFERMÉ AILLEURS.';
-    dead.hidden = deadText === '';
-    deadReason.textContent = deadText;
-    live.hidden = deadText !== '';
-    silenceButton.hidden = deadText !== '';
-    const hasPrevious = previous !== null;
-    previousLabel.hidden = !hasPrevious;
-    previousText.hidden = !hasPrevious || song;
-    listenButton.hidden = !hasPrevious || !song;
-    firstLine.hidden = hasPrevious || deadText !== '';
-    if (hasPrevious) {
-      previousLabel.textContent = song ? 'LA PHRASE QUI PRÉCÈDE' : 'LA LIGNE QUI PRÉCÈDE';
-      if (!song) previousText.textContent = `«${previous?.text}»`;
-    } else if (deadText === '') {
-      firstLine.textContent = song
-        ? 'TU OUVRES LA CHANSON — LA PREMIÈRE PHRASE EST À TOI.'
-        : 'TU OUVRES LE POÈME — LA PREMIÈRE LIGNE EST À TOI.';
-    }
-    pad.hidden = !song;
-    phraseActs.hidden = !song;
-    lineInput.hidden = song;
     taps = [];
     clockStartMs = 0;
     lineInput.value = '';
     renderPad();
-    refreshGive();
+    renderDoor();
     show(write);
-    if (!song && deadText === '') requestAnimationFrame(() => lineInput.focus());
+    if (!song) requestAnimationFrame(() => lineInput.focus());
+    void peek();
+  }
+
+  // The classic rule, sonorous or written: one CONTINUES. The tail of
+  // the poem shows itself before the line is given — never the whole.
+  // The same ask is the door's truth: a KENOS_* refusal kills the offer
+  // honestly (the ring is dead, closed or locked); anything else is the
+  // sky being far — fail-open, the send will say its own truth.
+  async function peek(): Promise<void> {
+    const asked = ring;
+    if (asked === null) return;
+    let line: CorpseLine | null = null;
+    let refused = '';
+    try {
+      line = await repository.peekPrevious(asked.id);
+      if (asked.state !== 'OPEN') line = null;
+    } catch (error) {
+      if (isCorpseRefusal(error)) refused = contributeRefusalMessage(error);
+    }
+    // The sheet moved on while the ether answered.
+    if (ring !== asked || which !== 'write') return;
+    previous = line;
+    peeked = true;
+    if (refused === '' && asked.state !== 'OPEN') refused = 'LE POÈME S\'EST REFERMÉ AILLEURS.';
+    deadText = refused;
+    if (refused !== '') void sync.refresh();
+    renderDoor();
   }
 
   listenButton.onclick = () => {
@@ -572,7 +647,7 @@ export function createCorpseSheets(
   };
 
   async function give(): Promise<void> {
-    if (sending || ring === null) return;
+    if (sending || ring === null || deadText !== '') return;
     const song = isSong();
     const made = draft();
     const payload = song ? (made === null ? null : encodePhrase(made.notes, made.holds)) : lineInput.value.trim();
@@ -608,33 +683,46 @@ export function createCorpseSheets(
     refreshGive();
     const given = ring;
     try {
-      const result = store.contribute(given.id, payload);
+      const result: ContributeResult = await repository.contribute({ id: given.id, text: payload });
       close();
       // A line given is a seal (constellation_sheets.dart).
       pulse('seal');
-      hud.machineWhisper(givenWord(song, result.closed));
-      if (onGiven !== undefined) onGiven(given, result);
+      // One line per stranger per corpse, remembered: the sky will never
+      // again OFFER composition to hands that already gave.
+      if (store.memory !== null) store.memory.markContributed(given.id);
+      const closed = result.count >= given.target;
+      hud.machineWhisper(givenWord(song, closed));
+      if (onGiven !== undefined) onGiven(given, { count: result.count, closed });
+      // The ether's truth settles on the sky (map_screen.dart).
+      void sync.refresh();
     } catch (error) {
       sending = false;
       refreshGive();
-      // The ether's truth becomes ours: when it says these hands already
-      // gave, the memory learns it — the offer never returns.
-      if ((error as Error).message === REFUSAL.alreadyContributed && store.memory !== null) store.memory.markContributed(given.id);
-      // The writer deserves the ether's actual reason, never a shrug.
-      hud.machineWhisper(contributeRefusalMessage(error));
-      if ((error as Error).message === REFUSAL.closed || (error as Error).message === REFUSAL.notFound) {
-        openContribute(store.ringById(given.id) ?? given);
+      if (isCorpseRefusal(error)) {
+        // The ether's truth becomes ours: when it says these hands already
+        // gave, the memory learns it — the offer never returns.
+        if (error.code === 'alreadyContributed' && store.memory !== null) store.memory.markContributed(given.id);
+        // The writer deserves the ether's actual reason, never a shrug.
+        hud.machineWhisper(contributeRefusalMessage(error));
+        if (error.code === 'closed' || error.code === 'notFound') {
+          void sync.refresh();
+          openContribute(store.ringById(given.id) ?? given);
+        }
+      } else {
+        // The sky is far: nothing was refused — said so, and the line
+        // stays with its author.
+        hud.machineWhisper(contributeRefusalMessage(error));
       }
     }
   }
 
-  giveButton.onclick = give;
+  giveButton.onclick = () => void give();
   silenceButton.onclick = close;
   deadBack.onclick = close;
   lineInput.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') {
       event.preventDefault();
-      give();
+      void give();
     }
   });
 
@@ -652,8 +740,8 @@ export function createCorpseSheets(
       figure.height = size;
     }
     context.clearRect(0, 0, size, size);
-    const lines = store.read(current.id);
-    if (lines === null) return;
+    const lines = readLines;
+    if (lines.length === 0) return;
     const centre = size / 2;
     const radius = size / 2 - 4 * FIGURE_DPR;
     const stars = lines.map((_, k) => starAt(k, lines.length, current.id));
@@ -720,23 +808,57 @@ export function createCorpseSheets(
     }, atMs);
   }
 
-  function phrasesOf(target: CorpseRing): ParsedPhrase[] | null {
-    const lines = store.read(target.id);
-    if (lines === null) return null;
-    // A song is known by its first line: a sealed note phrase, not text.
+  // A song is known by its first line: a sealed note phrase, not text.
+  function phrasesOf(lines: readonly CorpseLine[]): ParsedPhrase[] | null {
     const parsed = lines.map((line) => parsePhrase(line.text));
     return parsed.length > 0 && parsed.every((phrase) => phrase !== null) ? parsed : null;
   }
 
-  function openReading(target: CorpseRing): void {
-    // Gone with the moon — unless THIS traveller kept it: the reliquaire
-    // re-reads locally (store.read merges the kept ones).
-    const lines = store.read(target.id);
-    if (lines === null) return;
+  // The artifact's lines, opened on this device. A kept relic re-reads
+  // from the reliquaire and never asks the ether; gone with the moon, a
+  // ring THIS traveller kept re-reads the same way (map_screen.dart,
+  // _onConstellationTap).
+  async function linesOf(target: CorpseRing): Promise<readonly CorpseLine[] | null> {
+    const kept = store.memory?.keptById(target.id) ?? null;
+    if (target.reliquary === true || kept !== null) {
+      const texts = target.reliquary === true ? target.lines : (kept?.texts ?? []);
+      return texts.map((text, index) => ({ number: index + 1, text }));
+    }
+    return repository.read(target.id);
+  }
+
+  let opening = false;
+  async function openReading(target: CorpseRing): Promise<void> {
+    // The ether is asked once: a second tap while the artifact travels
+    // does not ask it twice.
+    if (opening) return;
+    opening = true;
+    try {
+      await readArtifact(target);
+    } finally {
+      opening = false;
+    }
+  }
+
+  async function readArtifact(target: CorpseRing): Promise<void> {
+    let lines: readonly CorpseLine[] | null = null;
+    try {
+      lines = await linesOf(target);
+    } catch {
+      // Only the sky being far throws: the reading waits, said once.
+      hud.machineWhisper(ETHER_VOICES.unreachable);
+      return;
+    }
+    if (lines === null || lines.length === 0) {
+      // Gone with the moon: the sky tells the truth again.
+      void sync.refresh();
+      return;
+    }
     close();
     which = 'read';
     ring = target;
-    const phrases = phrasesOf(target);
+    readLines = lines;
+    const phrases = phrasesOf(lines);
     const song = phrases !== null;
     const instant = wantsReducedMotion();
     readName.textContent = song ? words.closedSong : words.closedPoem;
@@ -761,15 +883,20 @@ export function createCorpseSheets(
         fadeTimers.add(timer);
       });
     }
-    foot.textContent = song ? words.footSong : words.footPoem;
+    // A curated ring NAMES the poet: it never pretends strangers wrote
+    // public-domain poetry (V3.14b).
+    foot.textContent = target.curatedBy !== null
+      ? `— ${target.curatedBy} —`
+      : song ? words.footSong : words.footPoem;
     replayButton.hidden = !song;
     songState.hidden = true;
     songState.classList.remove('is-singing');
     // A live-ether reading may be flagged for the guardian (V3.51); a
     // kept relic re-read from the reliquaire may not.
-    reportButton.hidden = !store.reportable(target.id);
+    const relic = target.reliquary === true;
+    reportButton.hidden = relic;
     reportButton.textContent = reports.poemDoor;
-    keepButton.hidden = store.memory === null || store.memory.isKept(target.id);
+    keepButton.hidden = store.memory === null || relic || store.memory.isKept(target.id);
     keepAck.hidden = true;
     keepAck.textContent = '';
     // The read outlives the session — a memory, not a burn.
@@ -785,7 +912,7 @@ export function createCorpseSheets(
 
   replayButton.onclick = () => {
     if (ring === null) return;
-    const phrases = phrasesOf(ring);
+    const phrases = phrasesOf(readLines);
     if (phrases === null) return;
     // The song in the air dies first; the replay lets its tail go.
     still();
@@ -796,8 +923,8 @@ export function createCorpseSheets(
   // and re-read it locally, long after the moon takes the original back.
   keepButton.onclick = () => {
     if (ring === null || store.memory === null) return;
-    const lines = store.read(ring.id);
-    if (lines === null) return;
+    const lines = readLines;
+    if (lines.length === 0) return;
     const released = store.keep({
       id: ring.id,
       kind: 'constellation',
@@ -806,7 +933,7 @@ export function createCorpseSheets(
       texts: lines.map((line) => line.text),
       target: lines.length,
       keptAt: Date.now(),
-      curatedBy: null,
+      curatedBy: ring.curatedBy,
     });
     keepButton.hidden = true;
     keepAck.hidden = false;
@@ -818,12 +945,12 @@ export function createCorpseSheets(
   // SIGNALER CE POÈME (constellation_sheets.dart, _reportArtifact): the
   // quiet civic gesture — the closed poem is the only user content the
   // ether shows in clear to everyone; the guardian reads it, never a
-  // name. One report per hand.
+  // name. One report per hand, a reason code, never a text.
   reportButton.onclick = async () => {
     if (ring === null || reporting || which !== 'read') return;
     reporting = true;
     reportButton.textContent = reports.sending;
-    const reason = await guards.choose({
+    const chosen = await guards.choose({
       title: reports.poemTitle,
       body: reports.poemBody,
       choices: reportReasons(speak),
@@ -832,29 +959,37 @@ export function createCorpseSheets(
     reporting = false;
     reportButton.textContent = reports.poemDoor;
     // The reading may have left while the question stood.
-    if (which !== 'read' || ring === null) return;
-    if (typeof reason !== 'string') return;
-    let recorded: boolean;
+    if (which !== 'read' || ring === null || typeof chosen !== 'string') return;
+    const reason = REPORT_REASONS.find((candidate) => candidate.value === chosen)?.value;
+    if (reason === undefined) return;
     try {
-      recorded = store.report(ring.id);
+      const recorded = await repository.report(ring.id, reason);
+      hud.machineWhisper(recorded ? reports.poemFiled : reports.poemAlready);
     } catch (error) {
       hud.machineWhisper(reportRefusalMessage(error));
-      return;
     }
-    hud.machineWhisper(recorded ? reports.poemFiled : reports.poemAlready);
   };
 
   // A tap on a ring: closed, it is read — an artifact, by anyone, again
   // and again; open, it takes a line (map_screen.dart, _onConstellationTap
   // — whose single pulse, themePick, the ritual's tap already gave).
-  function touch(target: CorpseRing): void {
+  async function touch(target: CorpseRing): Promise<void> {
     if (target.state === 'CLOSED') {
-      openReading(target);
+      await openReading(target);
       return;
     }
     // One line per stranger per corpse — and the OFFER never comes for
-    // hands that already gave.
-    if (store.memory !== null && store.memory.contributedTo(target.id)) {
+    // hands that already gave. Two truths, in order: the device's memory
+    // first (instant), then the ether itself (the only truth across
+    // devices and sessions).
+    const memory = store.memory;
+    if (memory !== null && memory.contributedTo(target.id)) {
+      hud.machineWhisper(words.already);
+      return;
+    }
+    const etherSays = await repository.hasContributed(target.id);
+    if (etherSays === true) {
+      memory?.markContributed(target.id);
       hud.machineWhisper(words.already);
       return;
     }

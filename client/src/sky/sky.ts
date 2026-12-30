@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { BillboardCloud } from './billboards';
 import { createBodies, type Bodies, type WorldSight } from './bodies';
 import { createBlackHole, type BlackHole } from './blackhole';
-import { GENRES, starAt, type CorpseRing, type CorpseStore } from '../culture/corpse';
+import { GENRES, starAt, type CorpseRing, type RingStore } from '../culture/corpse';
 import { createNebula, type Nebula } from './nebula';
 import { liftOf, PHRASE_MAX, WAVE_FADE_MS } from '../audio/symphony';
 import { SHAPE } from './shapes';
@@ -573,7 +573,7 @@ export class Sky {
   readonly stations: ArtifactStation[];
   readonly artifactLines: SkyLine[];
 
-  corpses: CorpseStore | null;
+  corpses: RingStore | null;
   ringVersion: number;
   ringDraws: RingDraw[];
 
@@ -681,7 +681,7 @@ export class Sky {
 
   // The Exquisite Corpse: the sky draws what the store knows — nothing
   // of its own. The version is the store's; a change rebuilds the lines.
-  setConstellations(store: CorpseStore): void {
+  setConstellations(store: RingStore): void {
     this.corpses = store;
     this.ringVersion = -1;
   }
@@ -1114,7 +1114,7 @@ export class Sky {
       const color = closed ? COLOR.indigo : ring.kind === GENRES.MELODY ? COLOR.cyan : COLOR.light;
       const ink = kept ? COLOR.ember : color;
       const t = Math.max(2, Math.min(7, ring.target));
-      const drawn = Math.max(0, Math.min(ring.lines.length, t));
+      const drawn = Math.max(0, Math.min(ring.lineCount, t));
       toScreen(x, 0, z, camera, ctx.width, ctx.height, draw.sight);
       draw.sight.reach = (RING_BOX_PX / 2) * scale;
       draw.sight.color = color.getHex();

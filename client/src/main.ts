@@ -11,8 +11,12 @@ import { carriesRpc, createSupabaseWaves } from './audio/waves-ether';
 import { createAuthor, type Author } from './ether/author';
 import { breathLine, headline, silentSegments, BOOT_LABEL, LIVE_LABEL } from './app/breath';
 import { CARE_MOMENT, helpLines, readerCare } from './guards/care';
-import { createCorpseStore, type CorpseRing } from './culture/corpse';
+import { createRingStore, untoldClosure, type CorpseRing } from './culture/corpse';
 import { CORPSE_WORDS, createCorpseSheets } from './culture/corpse-sheets';
+import { createDemoConstellations, DemoConstellations } from './culture/demo';
+import type { ConstellationRepository } from './culture/repository';
+import { SupabaseConstellations, wireOf } from './culture/supabase';
+import { createConstellationSync } from './culture/sync';
 import { createCursor } from './app/cursor';
 import { createSkyClock } from './sky/clock';
 import { createStarKeys } from './app/focus';
@@ -106,7 +110,7 @@ export interface Sky3dHandle {
   readonly ritual: Ritual;
   readonly author: Author;
   readonly symphony: ReturnType<typeof createSymphony>;
-  readonly corpses: ReturnType<typeof createCorpseStore>;
+  readonly rings: ReturnType<typeof createRingStore>;
   readonly corpse: ReturnType<typeof createCorpseSheets>;
   readonly sealed: ReturnType<typeof createSealedStore>;
   readonly guards: ReturnType<typeof createGuards>;
@@ -195,12 +199,12 @@ async function boot(): Promise<void> {
   // breath. The shards' sheets: the panel the ritual opens — the
   // reliquaire's door — and the library a long press on CARTE opens.
   const vestigeRepository = createVestigeRepository(live ? vestigeClientOf(booted.repository.client) : null);
-  const vestiges = createVestiges({ repository: vestigeRepository, storage, memory: () => corpses.memory, now: Date.now });
+  const vestiges = createVestiges({ repository: vestigeRepository, storage, memory: () => rings.memory, now: Date.now });
   const carteGate = document.querySelector<HTMLElement>('[data-gate="map"]');
   if (carteGate === null) throw new Error('The page lacks the CARTE door.');
   const vestigeSheets = createVestigeSheets({
     vestiges,
-    memory: () => corpses.memory,
+    memory: () => rings.memory,
     rig,
     pulse,
     // A shard read or kept: the day is laid again — the sky's marks, the HUD's count.
@@ -232,17 +236,6 @@ async function boot(): Promise<void> {
   }
   const sky = new Sky({ ether: skyEther, flatCourts: options.flatCourts, renderer, epochMs });
   scene.add(sky.group);
-
-  // The Exquisite Corpse: its rings rest in serene real estate, laid after
-  // the vestiges and the artifacts — never stacked on another body. On the
-  // production ether the rings are the ether's (phase 3): the demo's five
-  // are not passed off as strangers' poems.
-  const corpses = createCorpseStore({
-    storage,
-    demoSeeds: !live,
-    occupied: [...skyEther.vestiges, ...skyEther.artifacts].map((body) => body.at),
-  });
-  sky.setConstellations(corpses);
 
   // The frame goes through a composer: the sky, then its bloom. The
   // counters read the whole pipeline, not the last pass.
@@ -398,6 +391,9 @@ async function boot(): Promise<void> {
       await repository.ensureSession();
       sessionReady = true;
       await sync.refreshViewport(visibleRect());
+      // The rings ride the first gaze (the Constellations block below):
+      // the session is the ether's door for them too.
+      await ringSync.refresh();
     } catch (cause) {
       hud.machineWhisper(ETHER_VOICES[etherFailure(cause).code]);
     }
@@ -416,6 +412,82 @@ async function boot(): Promise<void> {
   // The guards' dialog, and the Mirror's side: what travels with the
   // thought, and the origin line.
   const guards = createGuards(document.body);
+
+  // ── Constellations (real ether) ──────────────────────────────────────
+  // The Exquisite Corpse behind one contract (culture/repository.ts): the
+  // production ether or the demo, whichever the page opened — the same
+  // law. The page holds what the sync lands (culture/sync.ts), and the sky
+  // paints that and nothing else: on the production ether the rings are
+  // strangers' own, never a bundled poem.
+  const rings = createRingStore({
+    storage,
+    occupied: [...skyEther.vestiges, ...skyEther.artifacts].map((body) => body.at),
+  });
+  const culture: ConstellationRepository = booted.mode === 'live'
+    ? new SupabaseConstellations(wireOf(booted.repository.client))
+    : await createDemoConstellations({ held: (id) => rings.isHeld(id) });
+  // The demo's choir of ghosts (null on the production ether: there, the
+  // strangers are real).
+  const ghosts = culture instanceof DemoConstellations ? culture : null;
+
+  // V3.45 — a corpse these hands helped write has closed: told ONCE, then
+  // the ember orbit and the souffle carry it. A poem already lived with
+  // (read, kept) is remembered without a word.
+  function tellClosure(closed: CorpseRing | null): void {
+    if (closed === null) return;
+    const memory = rings.memory;
+    if (memory === null || !memory.contributedTo(closed.id) || memory.closureTold(closed.id)) return;
+    memory.markClosureTold(closed.id);
+    if (memory.isRead(closed.id) || memory.isKept(closed.id)) return;
+    hud.territoryWhisper(CORPSE_WORDS.closureTitle, CORPSE_WORDS.closureLine);
+  }
+  // After every landing — the breath, the return to the sky, a line given
+  // — a ring of these hands that closed meanwhile is told: one poem at a
+  // time, the next landing tells the next (map_screen.dart, _tellClosedPoems).
+  function tellClosedPoems(): void {
+    tellClosure(untoldClosure(rings.rings, rings.memory));
+  }
+  const ringSync = createConstellationSync({ repository: culture, store: rings, onLanded: tellClosedPoems });
+  sky.setConstellations(rings);
+
+  // The rings' sheets: sowing, the blind line, the reading of what closed.
+  const corpse = createCorpseSheets(document.body, {
+    repository: culture,
+    store: rings,
+    sync: ringSync,
+    storage,
+    audio,
+    guards,
+    hud,
+    rig,
+    pulse,
+    speak,
+    wantsReducedMotion,
+    // A line accepted: one constellation touched — and a closure of these
+    // hands is told at once.
+    onGiven: (ring, given) => {
+      ledger.recordConstellationTouched();
+      if (given.closed) tellClosure(ring);
+    },
+  });
+
+  // The demo ether's clock — the purge, the ghosts' lines — lands as the
+  // ether's truth; a closure of these hands is told as it lands.
+  async function settleGhosts(): Promise<void> {
+    if (ghosts === null || !ghosts.dueNow()) return;
+    if ((await ghosts.tick()).length === 0) return;
+    await ringSync.refresh();
+  }
+  // The sky breathes every ninety seconds, and back from the background
+  // the ether has written meanwhile (map_screen.dart, _skyBreath and
+  // didChangeAppLifecycleState). On the production ether the first ask
+  // rides the first gaze, once the session stands (reachEther).
+  ringSync.start();
+  if (!live) void ringSync.refresh();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && sessionReady) void ringSync.refresh();
+  });
+  // ── End of the Constellations block ──────────────────────────────────
   const mirrorSide = createMirrorSide(document.body, {
     onWord: (text) => hud.mirrorWord(text),
     onAttached: (attached) => hud.setMirrorAttached(attached),
@@ -485,8 +557,8 @@ async function boot(): Promise<void> {
     onTrace: () => ledger.recordTraceLeft(),
     // A tap on a ring of the Exquisite Corpse opens it.
     onConstellation: (ring) => {
-      const held = corpses.ringById(ring.id);
-      if (held !== null) corpse.touch(held);
+      const held = rings.ringById(ring.id);
+      if (held !== null) void corpse.touch(held);
     },
     // The plaque of a world (celestial_plaque.dart): its words; for an
     // anchor, what orbits it — the loaded echoes of its intention, never
@@ -537,8 +609,8 @@ async function boot(): Promise<void> {
         hud.machineWhisper("LE GOUFFRE S'EST NOURRI.");
       }
     },
-    // A vestige held to its end: the page's panel — it marks the read,
-    // and carries the reliquaire's door (showVestigeSheet).
+    // A vestige opened — held or tapped: the page's panel — it marks the
+    // read, and carries the reliquaire's door (showVestigeSheet).
     openVestige: (vestige) => vestigeSheets.openPanel(vestige),
     guards,
   });
@@ -561,37 +633,6 @@ async function boot(): Promise<void> {
       wavePlayed: () => void ledger.recordWave('played'),
       waveJoined: () => void ledger.recordWave('joined'),
       answerHeld: () => void ledger.recordWave('answer'),
-    },
-  });
-
-  // V3.45 — a corpse these hands helped write has closed: told ONCE, then
-  // the ember orbit and the souffle carry it. A poem already lived with
-  // (read, kept) is remembered without a word.
-  function tellClosure(ring: CorpseRing | null): void {
-    if (ring === null) return;
-    const memory = corpses.memory;
-    if (memory === null || !memory.contributedTo(ring.id) || memory.closureTold(ring.id)) return;
-    memory.markClosureTold(ring.id);
-    if (memory.isRead(ring.id) || memory.isKept(ring.id)) return;
-    hud.territoryWhisper(CORPSE_WORDS.closureTitle, CORPSE_WORDS.closureLine);
-  }
-
-  // The rings' sheets: sowing, the blind line, the reading of what closed.
-  const corpse = createCorpseSheets(document.body, {
-    store: corpses,
-    storage,
-    audio,
-    guards,
-    hud,
-    rig,
-    pulse,
-    speak,
-    wantsReducedMotion,
-    // A line accepted: one constellation touched — and a closure of these
-    // hands is told at once.
-    onGiven: (ring, result) => {
-      ledger.recordConstellationTouched();
-      if (result.closed) tellClosure(ring);
     },
   });
 
@@ -1004,7 +1045,7 @@ async function boot(): Promise<void> {
       ritual,
       author: pen,
       symphony,
-      corpses,
+      rings,
       corpse,
       sealed,
       guards,
@@ -1060,11 +1101,9 @@ async function boot(): Promise<void> {
       }
       updateMeteors(wallMs);
     }
-    // The ether's clock: the purge, and the ghosts' lines — a corpse these
-    // hands helped write that just closed is told, once.
-    for (const event of corpses.tick()) {
-      if (event.type === 'line' && event.closed) tellClosure(event.ring);
-    }
+    // The demo ether's clock: the purge, and the ghosts' lines — landed as
+    // the ether's truth, a closure of these hands told as it lands.
+    void settleGhosts();
     // The drone thins as the eye leaves the heart (audio_controller.dart).
     audio.setDroneDepth(droneFactor(Math.hypot(rig.x - 0.5, rig.y - 0.5)));
     watchTerritory();
@@ -1087,12 +1126,14 @@ async function boot(): Promise<void> {
           drift: rig.driftLabel,
           territory: TERRITORIES[rig.territory].hud,
           sealed: mine,
-          constellations: corpses.shown().length,
+          // The ether's rings alone are counted (map_screen.dart:
+          // _constellations.length) — a kept relic is not a ring in the sky.
+          constellations: rings.rings.length,
           vestiges: vestiges.unread(),
           breath: breathLine({
             echoes,
-            rings: corpses.shown(),
-            memory: corpses.memory,
+            rings: rings.shown(),
+            memory: rings.memory,
             eye: { x: rig.x, y: rig.y },
             nowMs: skyNowMs(),
             echoPosition,
