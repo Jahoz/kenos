@@ -2632,8 +2632,10 @@ body.is-corpse #hint {
   margin-top: 12px;
 }
 
-/* The guide to the rings: once, over the sky — the Aube's own stage. */
-#guide {
+/* The guides — the rings' and the Symphonie's: once, over the sky, the
+   Aube's own stage. */
+#guide,
+#symphony-guide {
   position: fixed;
   inset: 0;
   z-index: 11;
@@ -2650,6 +2652,10 @@ body.is-corpse #hint {
   color: rgba(99, 102, 241, 0.85);
 }
 
+.aube-name.is-teal {
+  color: rgba(20, 184, 166, 0.85);
+}
+
 .guide-body {
   margin: 22px 0 0;
   font-family: var(--serif);
@@ -2659,7 +2665,13 @@ body.is-corpse #hint {
   color: rgba(244, 244, 246, 0.7);
 }
 
-#guide-enter {
+/* The Symphonie's veil: the strangers' lines in teal, as the product drew them. */
+.guide-body.is-teal {
+  color: rgba(20, 184, 166, 0.75);
+}
+
+#guide-enter,
+#symphony-guide-enter {
   margin-top: 30px;
 }
 

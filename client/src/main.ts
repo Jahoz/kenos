@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { createAudio } from './audio/audio';
 import { createSymphony } from './audio/symphony';
+import { carriesRpc, createSupabaseWaves } from './audio/waves-ether';
 import { createAuthor, type Author } from './ether/author';
 import { breathLine, headline, silentSegments, BOOT_LABEL, LIVE_LABEL } from './app/breath';
 import { CARE_MOMENT, helpLines, readerCare } from './guards/care';
@@ -509,7 +510,19 @@ async function boot(): Promise<void> {
   });
   const skymap = createSkyMap({ canvas: hud.mapCanvas(), sky, rig, wantsReducedMotion });
   // The Symphonie Collective: the sky as an instrument, heard in space.
-  const symphony = createSymphony({ sky, audio, hud, rig, camera, pulse });
+  // On the production ether the others are real — the instrument speaks
+  // through the client the page already holds (never a ghost passing
+  // for a stranger); the demo keeps its choir, and pays for none of it.
+  const rpcDoor = 'client' in repository ? repository.client : null;
+  const symphony = createSymphony({
+    sky,
+    audio,
+    hud,
+    rig,
+    camera,
+    pulse,
+    ether: live && carriesRpc(rpcDoor) ? createSupabaseWaves(rpcDoor) : undefined,
+  });
 
   // V3.45 — a corpse these hands helped write has closed: told ONCE, then
   // the ember orbit and the souffle carry it. A poem already lived with
@@ -667,9 +680,15 @@ async function boot(): Promise<void> {
   landings.set('mirror', landDoor(() => author?.open()));
   landings.set('cadavre', landDoor(() => corpse.openSeed()));
   landings.set('impact', landDoor(() => hud.openImpact(ledger.stats)));
-  landings.set('frequencies', landDoor(() => {
-    if (!symphonyFailed) symphony.setOpen(true);
-  }));
+  // The Symphonie opens — the first time, it explains itself
+  // (frequencies_screen.dart): the veil takes the touch that dismisses
+  // it, never a note.
+  function openSymphony(): void {
+    if (symphonyFailed) return;
+    symphony.setOpen(true);
+    if (!ledger.hasSeenSymphonyGuide()) hud.showSymphonyGuide(() => ledger.markSymphonyGuideSeen());
+  }
+  landings.set('frequencies', landDoor(openSymphony));
   // A place in the void (V3.49): the eye lands where a stranger stood —
   // and the HUD says so. Coordinates only: the sky's own public metadata.
   landings.set('ciel', (route) => {

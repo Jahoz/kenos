@@ -18,6 +18,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { clamp } from '../sky/laws';
 import { THEMES } from '../sky/tokens';
+import type { WavePoint } from '../audio/waves-ether';
 import type { ReportReason } from '../guards/report';
 import { base64ToBytes, bytesToBase64, randomBytes } from './bytes';
 import type { Echo, EchoMedia } from './echo';
@@ -25,7 +26,7 @@ import { excerptFromRef, excerptRef, type Excerpt } from './excerpt';
 import type { ConsumedEcho, EtherRepository, ReboundInput, Reception, SendEchoInput } from './repository';
 import { MAX_PER_SECTOR, MAX_TOTAL } from './sector-grid';
 import { openBytes, openOrNull, seal, sealBytesWithKey, sealMediaBytes } from './seal';
-import { EtherError, echoFromRow, etherFailure, parseMoment, type ConsumedBundle, type LaunchedRow, type MapSectorRow, type ReceptionRow, type ReboundRow } from './wire';
+import { EtherError, echoFromRow, etherFailure, parseMoment, type ConsumedBundle, type LaunchedRow, type MapSectorRow, type NearbyWaveRow, type ReceptionRow, type ReboundRow } from './wire';
 
 // The slice of the backend this ether speaks, in supabase-js's own
 // shape — hand-written from the migrations, so every rpc below is typed
@@ -70,6 +71,25 @@ export interface KenosDatabase {
       report_echo: { Args: { p_echo_id: string; p_reason_code: ReportReason }; Returns: boolean };
       fetch_receptions: { Args: Record<never, never>; Returns: ReceptionRow[] };
       burn_reception: { Args: { p_echo_id: string }; Returns: undefined };
+      // The Symphonie (20261230051000): one door each, the three new
+      // arguments defaulting to silence — the Flutter call still crosses.
+      emit_frequency: {
+        Args: {
+          p_x: number;
+          p_y: number;
+          p_note_index: number;
+          p_hue_index: number;
+          p_hold_ms?: number;
+          p_path?: WavePoint[] | null;
+          p_parent_id?: string | null;
+        };
+        // The wave's id — the hand learns which wave is its own.
+        Returns: string;
+      };
+      fetch_nearby_frequencies: {
+        Args: { p_x?: number; p_y?: number; p_radius?: number; p_limit?: number };
+        Returns: NearbyWaveRow[];
+      };
     };
     Enums: Record<string, string>;
     CompositeTypes: Record<string, never>;

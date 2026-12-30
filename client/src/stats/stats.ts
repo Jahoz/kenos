@@ -16,6 +16,9 @@ export const PACT_VERSION = 'pact-1';
 // Corpse keeps on the device — erased with the body.
 const ARTIFACT_MEMORY_KEY = 'kenos.artifact_memory';
 const CORPSE_GUIDE_KEY = 'kenos.corpse_guide';
+// local_echo_store.dart: the Symphonie explained itself once — erased
+// with the body (a re-born body hears it again).
+const FREQ_GUIDE_KEY = 'kenos.freq_guide';
 // local_echo_store.dart: the traveller's own stars, erased with the body.
 const SEALED_KEY = 'kenos.sealed_echoes';
 
@@ -157,6 +160,9 @@ export interface Ledger {
   /** The pact is remembered per version; a re-born body signs again. */
   hasPact(): boolean;
   recordPact(): void;
+  /** The Symphonie's veil (frequencies_screen.dart): shown once per body. */
+  hasSeenSymphonyGuide(): boolean;
+  markSymphonyGuideSeen(): void;
   /** « ÉTEINDRE CE CORPS »: returns how many keys left, for the one who asked. */
   eraseAll(): number;
 }
@@ -285,12 +291,21 @@ export function createLedger(storage: LedgerStorage): Ledger {
       write(PACT_KEY, PACT_VERSION);
     },
 
+    // The Symphonie's veil: once per body, as the product kept it.
+    hasSeenSymphonyGuide(): boolean {
+      return read(FREQ_GUIDE_KEY) === '1';
+    },
+
+    markSymphonyGuideSeen(): void {
+      write(FREQ_GUIDE_KEY, '1');
+    },
+
     // « ÉTEINDRE CE CORPS »: everything this device kept goes — the
     // ledger, the pact, the crossing of the Seuil, the memory of
-    // artifacts and the guide to the rings. Returns how many keys left,
-    // for the one who asked.
+    // artifacts and the two guides. Returns how many keys left, for
+    // the one who asked.
     eraseAll(): number {
-      const keys = [STATS_KEY, PACT_KEY, ONBOARDED_KEY, ARTIFACT_MEMORY_KEY, CORPSE_GUIDE_KEY, SEALED_KEY];
+      const keys = [STATS_KEY, PACT_KEY, ONBOARDED_KEY, ARTIFACT_MEMORY_KEY, CORPSE_GUIDE_KEY, FREQ_GUIDE_KEY, SEALED_KEY];
       const kept = keys.filter((key) => read(key) !== null);
       for (const key of keys) remove(key);
       stats = emptyStats();

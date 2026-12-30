@@ -178,6 +178,8 @@ export interface Hud {
   setGateActive(gate: string, active: boolean): void;
   setSoundMuted(muted: boolean): void;
   setSymphonyOpen(open: boolean): void;
+  /** The Symphonie explains itself once (frequencies_screen.dart): a veil over the sky, gone at the first touch. */
+  showSymphonyGuide(onUnderstood: () => void): void;
   symphonyStatus(count: string, bearing: string): void;
   symphonyDesk(entries: readonly DeskNote[]): void;
   labels(sights: readonly LabelSight[]): void;
@@ -290,6 +292,7 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
   const symphonyStatusLine = byId<HTMLElement>('symphony-status');
   const symphonyBearingLine = byId<HTMLElement>('symphony-bearing');
   const symphonyDeskLine = byId<HTMLElement>('symphony-desk');
+  const symphonyGuide = byId<HTMLElement>('symphony-guide');
   const origin = byId<HTMLButtonElement>('origin');
   const originMotes = origin.querySelector<HTMLElement>('.motes')!;
   const originBead = origin.querySelector<HTMLElement>('.bead')!;
@@ -637,6 +640,17 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     setSymphonyOpen(open: boolean): void {
       symphonyBar.hidden = !open;
       root.classList.toggle('is-symphony', open);
+    },
+
+    // Three lines that make the Symphonie legible, once: the veil
+    // takes the touch that dismisses it — never a note.
+    showSymphonyGuide(onUnderstood: () => void): void {
+      symphonyGuide.hidden = false;
+      symphonyGuide.onclick = () => {
+        symphonyGuide.hidden = true;
+        symphonyGuide.onclick = null;
+        onUnderstood();
+      };
     },
 
     // Two lines: how many waves the ear holds, and where the nearest

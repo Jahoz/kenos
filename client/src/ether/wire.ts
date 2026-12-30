@@ -47,6 +47,19 @@ export interface ReceptionRow {
   readonly reply_text: string | null;
 }
 
+/** One row of `fetch_nearby_frequencies` — loose on purpose: the Symphonie re-reads it with suspicion (audio/waves-ether.ts, hearWave) before it becomes a wave. Never an author. */
+export interface NearbyWaveRow {
+  readonly id: unknown;
+  readonly x_pos: unknown;
+  readonly y_pos: unknown;
+  readonly note_index: unknown;
+  readonly hue_index: unknown;
+  readonly created_at: unknown;
+  readonly hold_ms: unknown;
+  readonly path: unknown;
+  readonly parent_id: unknown;
+}
+
 /** What the Edge `consume-media` hands the single reader. */
 export interface ConsumedBundle {
   readonly ciphertext: string;
