@@ -385,9 +385,11 @@ captures datées. Stop : la parité croisée rouge deux fois de suite.
 >
 > **Éprouvée sur l'éther réel le 30/12 au matin** (stack Supabase locale
 > montée depuis les migrations, `supabase start`, ports 56321–56324 ;
-> `[local_smtp]` remplace `[inbucket]` dans `supabase/config.toml` —
-> CLI ≥ 3.7 refuse l'ancienne section ; pgTAP 325/325 sur une base
-> propre) :
+> pgTAP 325/325 sur une base propre. Le CLI Homebrew local (3.7.0)
+> refuse `[inbucket]` — la section a été renommée le temps du test,
+> **sans être commitée** : la CI épingle `supabase@2.102.0`, qui ne connaît
+> pas `[local_smtp]`, et la migration 3.x du CLI est un chantier à part —
+> `ci.yml`) :
 >
 > - **Mode LIAISON** : les neuf appels réels joués à trois voyageurs —
 >   `signup` anonyme, `fetch_map_sector`, `launch_echo`, `consume-media`,
@@ -528,7 +530,12 @@ et quitte `main`. **Chaque geste de cette phase attend le oui d'Hugo**
     à tirer les images (Docker Hub / public.ecr, anonyme). Infra, pas la
     branche : local pgTAP 325/325 ; passé au second essai sur #38. Deux
     remèdes à toi : des secrets `docker login` sur le dépôt, ou un
-    tireur auto-hébergé.
+    tireur auto-hébergé. Autre fait, même jour : ton CLI Supabase local
+    (Homebrew, 3.7.0) a dérivé de la version épinglée par la CI
+    (`supabase@2.102.0`, qui lit `[inbucket]`) — mon commit
+    `[local_smtp]` a cassé le job, il est revenu (`ef5719d`). En local,
+    `pnpm dlx supabase@2.102.0 start` depuis le dépôt suit la doctrine ;
+    la migration 3.x du CLI reste un chantier à part.
 
 ## 9. Roadmap+ — la Symphonie sur le réseau
 
