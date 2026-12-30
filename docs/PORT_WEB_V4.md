@@ -453,9 +453,10 @@ garde PII, garde douce, signalement, aperçu Spotify, rivage (selon la
 dérive 15). DoD : un écho image et un écho son lancés du V4 se lisent
 dans le Flutter.
 
-> **Rendue et prouvée le 30/12 au matin** (branche locale
-> `port/phase-2-medias`, coupée de `port/phase-1-ciel` ; même stack
-> locale qu'en phase 1) :
+> **Rendue et prouvée le 30/12 au matin** (branche
+> `port/phase-2-medias`, coupée de `port/phase-1-ciel`, poussée le
+> 30/12 — PR #40 en brouillon, empilée sur #39 ; même stack locale
+> qu'en phase 1) :
 >
 > - **Le contrat des média relu à la source** (`reveal_sheet.dart`,
 >   `supabase_echo_repository.dart`, les Edge `consume-media` et
@@ -607,7 +608,8 @@ et quitte `main`. **Chaque geste de cette phase attend le oui d'Hugo**
     `pnpm dlx supabase@2.102.0 start` depuis le dépôt suit la doctrine ;
     la migration 3.x du CLI reste un chantier à part.
 12. **La phase 2** (§7) : branche `port/phase-2-medias`, poussée le
-    30/12 au matin, PR empilée sur Jahoz/kenos#39 — à merger après lui.
+    30/12 au matin, PR #40 en brouillon, empilée sur Jahoz/kenos#39 — à
+    merger après lui.
     Deux mots sur la CSP (`client/vercel.json`), une ligne chacun :
     (a) `media-src https://p.scdn.co` — sans lui l'aperçu Spotify dit
     « LA VOIX S'EST DISSOUTE. » au lieu de sonner (l'hôte des aperçus n'a
