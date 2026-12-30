@@ -53,6 +53,7 @@ import { bootEther, readEtherEnv, type BootedEther } from './ether/service';
 import { ETHER_VOICES, etherFailure } from './ether/wire';
 import { QUIET_BEAT_MS, VIEW_BUDGET, createMapSync, type SkyRect } from './ether/sync';
 import { openKeystore } from './state/keystore';
+import { createEyeGuide, EYE_WHISPER_MS, type EyeGuide } from './state/eye-guide';
 import { openReadScars, type ReadScars } from './state/read-scars';
 import { openSalonAnchors, type SalonAnchors } from './state/salon-anchors';
 import { createSpeaker, readPlatformLanguages } from './voice/voice';
@@ -82,7 +83,6 @@ const exposeHandle = import.meta.env.DEV || params.has('debug');
 const METEOR_MIN_MS = 9000;
 const METEOR_SPAN_MS = 13000;
 const METEOR_FIRST_MS = 9000;
-const HINT_DISMISS_MS = 14000;
 // The fold of the doors of writing (map_screen.dart, V3.70): under the
 // survey zoom plus this breath they kneel into the pebble; the pebble's
 // tap pins them, and a pinch of more than the release (V3.71) un-pins.
@@ -125,8 +125,10 @@ export interface Sky3dHandle {
   readonly salons: ReturnType<typeof createSalons>;
   readonly salonAnchors: SalonAnchors;
   readonly sealed: ReturnType<typeof createSealedStore>;
-  // ── Reading scars ── the reader's trail, in the product's own format.
+  // ── Reading scars ── The reader's trail, in the product's own format.
   readonly readScars: ReadScars;
+  // ── The wheel whisper ── the eye's guide: whether the whisper stands.
+  readonly eyeGuide: EyeGuide;
   readonly guards: ReturnType<typeof createGuards>;
   readonly post: ReturnType<typeof createPost>;
   readonly mode: 'demo' | 'live';
@@ -176,6 +178,13 @@ async function boot(): Promise<void> {
   // app's own format — a traveller crossing keeps everything (D5).
   const storage = await openKeystore(window.localStorage);
   const ledger = createLedger(storage);
+  // ── The wheel whisper ── map_screen.dart, _isDesktopEye: the PWA on a
+  // desktop OS is the only place a wheel exists — the web says it with a
+  // pointer that hovers and is fine. The guide keeps the memory under
+  // `kenos.eye_guide` (state/eye-guide.ts).
+  const desktopEye = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const eyeGuide = createEyeGuide(storage, () => desktopEye.matches);
+  // ── End of the wheel whisper ──
 
   // The 2D sky is canvas-painted with no linear workflow: the client
   // keeps that law — every colour blends as authored.
@@ -739,8 +748,26 @@ async function boot(): Promise<void> {
     // The door's own note: the seal's E5.
     audio.bell('seal');
     hud.closeSeuil();
-    window.setTimeout(() => hud.dismissHint(), HINT_DISMISS_MS);
+    // ── The wheel whisper ── map_screen.dart, _readEyeGuide: when the sky
+    // opens, a desktop eye that never heard it hears it once.
+    speakEyeWhisper();
+    // ── End of the wheel whisper ──
   }
+
+  // ── The wheel whisper ────────────────────────────────────────────────
+  // map_screen.dart: eight seconds, then it goes by itself; or at the
+  // first turn of the wheel — "the eye found the wheel: the whisper has
+  // nothing left to teach". Seen either way: it never speaks twice.
+  function speakEyeWhisper(): void {
+    if (!eyeGuide.read()) return;
+    hud.showEyeWhisper();
+    window.setTimeout(closeEyeWhisper, EYE_WHISPER_MS);
+  }
+  function closeEyeWhisper(): void {
+    if (eyeGuide.dismiss()) hud.dismissHint();
+  }
+  window.addEventListener('wheel', closeEyeWhisper, { passive: true, capture: true });
+  // ── End of the wheel whisper ──
 
   // L'Aube (awakening_sas.dart): what happened during the absence, told
   // once at the threshold — never a notification afterwards; and, for a
@@ -1077,7 +1104,6 @@ async function boot(): Promise<void> {
     panBy(dx: number, dy: number): void {
       if (!skyIsFree()) return;
       rig.panBy(dx, dy);
-      hud.dismissHint();
     },
     // DriftGlide — except under « reduce animations »: the voyage then rides
     // successive taps, never inertia (V3.7's guard). Nor while a sheet
@@ -1190,6 +1216,7 @@ async function boot(): Promise<void> {
       salonAnchors,
       sealed,
       readScars,
+      eyeGuide,
       guards,
       post,
       mode: live ? 'live' : 'demo',
@@ -1368,6 +1395,11 @@ async function boot(): Promise<void> {
     hud.skipSeuil();
     window.addEventListener('pointerdown', () => enter(), { capture: true, once: true });
     window.addEventListener('keydown', () => enter(), { once: true });
+    // ── The wheel whisper ── a returning traveller's sky opens now
+    // (map_screen.dart reads the guide at the map's init): a desktop eye
+    // that never heard it hears it now, not at its first gesture.
+    speakEyeWhisper();
+    // ── End of the wheel whisper ──
     // The Aube waits at the threshold if it has anything to tell; the
     // guide to the rings follows it — or the first gesture, whichever.
     void afterTheAube();

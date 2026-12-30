@@ -211,6 +211,8 @@ export interface Hud {
   machineWhisper(text: string): void;
   territoryWhisper(title: string, line: string): void;
   dismissHint(): void;
+  /** The wheel whisper stands (map_screen.dart, _EyeWhisper) — the guide alone decides when. */
+  showEyeWhisper(): void;
   onEnter(callback: () => void): void;
   closeSeuil(): void;
   skipSeuil(): void;
@@ -900,8 +902,18 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     },
 
     dismissHint(): void {
+      hint.classList.remove('is-on');
       hint.classList.add('is-off');
     },
+
+    // ── The wheel whisper ── (map_screen.dart, _EyeWhisper): the one
+    // breath a desktop eye hears about the zoom — shown by the guide
+    // alone (state/eye-guide.ts), never by the page's own will.
+    showEyeWhisper(): void {
+      hint.classList.remove('is-off');
+      hint.classList.add('is-on');
+    },
+    // ── End of the wheel whisper ──
 
     // ── The Seuil ────────────────────────────────────────────────────
     onEnter(callback: () => void): void {

@@ -4067,3 +4067,28 @@ body.is-reduced #reveal.is-slinging {
   stroke: none;
 }
 /* ── End of the hold ring ── */
+
+/* The wheel whisper (map_screen.dart, _EyeWhisper, V3.17): the name in the
+   machine's voice, teal at 0.7; ten pixels, then the line in the serif,
+   the light at 0.55. It stands only while the eye's guide speaks it
+   (state/eye-guide.ts) — never by itself, never twice. */
+#hint:not(.is-on) {
+  opacity: 0;
+}
+
+#hint .whisper-name {
+  display: block;
+  letter-spacing: 4px;
+  color: rgba(20, 184, 166, 0.7);
+}
+
+#hint .whisper-line {
+  display: block;
+  margin-top: 10px;
+  font-family: var(--serif);
+  font-size: 14px;
+  font-style: italic;
+  letter-spacing: 0;
+  color: rgba(244, 244, 246, 0.55);
+}
+/* ── End of the wheel whisper ── */
