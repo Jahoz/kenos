@@ -2713,3 +2713,198 @@ body.is-corpse #hint {
     transform: scale(1);
   }
 }
+
+/* ── Vestiges (widgets/vestige.dart, vestige_library_sheet.dart) ──────
+   A shard read on the sky: its nature, its text, its credit, the
+   reliquaire's door. LA BIBLIOTHÈQUE DU VIDE: the day's whole field at
+   rest, read at leisure. French only — the vestiges never wore the voice. */
+body.is-library #hint {
+  opacity: 0;
+}
+
+/* A long press is not a tap: no selection, no callout on CARTE. */
+[data-gate="map"] {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#vestige {
+  width: min(520px, calc(100vw - 32px));
+  text-align: center;
+  cursor: pointer;
+}
+
+#vestige-kind {
+  font-size: 9px;
+  letter-spacing: 4px;
+  color: rgba(244, 244, 246, 0.45);
+}
+
+#vestige-text {
+  margin: 30px 0 26px;
+  font-family: var(--serif);
+  font-size: 19px;
+  font-style: italic;
+  line-height: 1.8;
+  white-space: pre-line;
+  color: rgba(244, 244, 246, 0.92);
+}
+
+#vestige-source {
+  margin-bottom: 36px;
+  letter-spacing: 2px;
+  color: rgba(20, 184, 166, 0.55);
+}
+
+#vestige-keep {
+  letter-spacing: 2px;
+}
+
+#vestige-keep-ack {
+  margin-bottom: 16px;
+  font-size: 8.5px;
+}
+
+#vestige-note {
+  margin: 20px 0 0;
+  font-size: 8px;
+  letter-spacing: 3px;
+  color: rgba(244, 244, 246, 0.25);
+}
+
+#vestige-library {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  padding-top: calc(26px + env(safe-area-inset-top, 0px));
+  background: rgba(3, 5, 8, 0.87);
+  font-family: var(--mono);
+  opacity: 1;
+  transition: opacity 450ms ease;
+  outline: none;
+}
+
+#vestige-library[hidden] {
+  display: none;
+}
+
+.library-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 16px;
+}
+
+.library-words {
+  text-align: center;
+}
+
+.library-name {
+  font-size: 10px;
+  letter-spacing: 4px;
+  color: rgba(34, 211, 238, 0.85);
+}
+
+.library-rule {
+  margin-top: 6px;
+  font-size: 8px;
+  letter-spacing: 2px;
+  color: rgba(244, 244, 246, 0.32);
+}
+
+.library-field {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0 8px;
+}
+
+#vestige-field-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.library-shards {
+  position: absolute;
+  inset: 0;
+}
+
+/* One quiet stop per shard: a finger's courtesy box, and the keyboard's. */
+.library-shard {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.library-shard:focus-visible {
+  outline: 1px solid rgba(20, 184, 166, 0.6);
+  outline-offset: 2px;
+}
+
+/* The reading plaque stands in a fixed foot (34 px when empty): the
+   field never jumps when a shard is chosen. */
+.library-plaque {
+  box-sizing: border-box;
+  margin: 0 22px calc(14px + env(safe-area-inset-bottom, 0px));
+  padding: 20px 20px 12px;
+  max-height: 40vh;
+  overflow-y: auto;
+  text-align: center;
+  background: var(--void);
+  border: 1px solid rgba(244, 244, 246, 0.18);
+  border-radius: 10px;
+}
+
+.library-plaque[hidden] {
+  display: block;
+  height: 34px;
+  margin-bottom: 0;
+  padding: 0;
+  overflow: hidden;
+  visibility: hidden;
+  background: none;
+  border: 0;
+}
+
+#vestige-plaque-kind {
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: rgba(20, 184, 166, 0.8);
+}
+
+#vestige-plaque-text {
+  margin: 12px 0 10px;
+  font-family: var(--serif);
+  font-size: 14.5px;
+  font-style: italic;
+  line-height: 1.75;
+  white-space: pre-line;
+  color: rgba(244, 244, 246, 0.88);
+}
+
+#vestige-plaque-source {
+  margin-bottom: 6px;
+  font-size: 8px;
+  letter-spacing: 2px;
+  color: rgba(244, 244, 246, 0.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #vestige-library {
+    transition: none;
+  }
+}
+/* ── End of the vestiges ── */

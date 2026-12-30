@@ -34,8 +34,9 @@ import { createSkyMap } from './app/skymap';
 import { createTilt } from './sky/tilt';
 import { BODIES, PALETTE, STANCE } from './sky/tokens';
 import { StableRandom, TAU, TERRITORIES, clamp, displayScale, droneFactor, echoPosition, etherPresence, parallaxCalm, planetPosition } from './sky/laws';
-import { VESTIGES } from './ether/demo';
-import type { Vestige } from './ether/echo';
+import { createVestigeRepository, vestigeClientOf } from './culture/vestige-repository';
+import { createVestigeSheets } from './culture/vestige-sheets';
+import { createVestiges, VESTIGE_BREATH_MS } from './culture/vestiges';
 import { bootEther, readEtherEnv, type BootedEther } from './ether/service';
 import { ETHER_VOICES, etherFailure } from './ether/wire';
 import { QUIET_BEAT_MS, VIEW_BUDGET, createMapSync, type SkyRect } from './ether/sync';
@@ -136,11 +137,7 @@ function demoScenery(): { image?: ReturnType<typeof makeDemoImage>; audio?: Retu
 }
 
 // Without a backend the shards are the ones the app bundles
-// (assets/vestiges.json), at their bundled positions; the poems arrive
-// with the constellations.
-function bundledVestiges(): Vestige[] {
-  return VESTIGES.map((shard) => ({ ...shard, at: { x: shard.x, y: shard.y } }));
-}
+// (assets/vestiges.json): the Vestiges block below lays them (culture/vestiges.ts).
 
 async function boot(): Promise<void> {
   const canvas = byId<HTMLCanvasElement>('sky');
@@ -187,9 +184,41 @@ async function boot(): Promise<void> {
   });
   const repository = booted.repository;
   const live = booted.mode === 'live';
+  // ── Vestiges ──────────────────────────────────────────────────────────
+  // The curated culture drifting in the void (map_screen.dart:
+  // _loadVestiges, _layRestingBodies, _skyBreath). The repository is the
+  // ether's when the page has one — fetch_vestiges, then the bundle — and
+  // the bundle's otherwise; the day's rotation and the reliquaire are the
+  // page's hand (culture/vestiges.ts). The first lay is the bundle's; the
+  // ether's library arrives with the session (V3.58c) and on the 90 s
+  // breath. The shards' sheets: the panel the ritual opens — the
+  // reliquaire's door — and the library a long press on CARTE opens.
+  const vestigeRepository = createVestigeRepository(live ? vestigeClientOf(booted.repository.client) : null);
+  const vestiges = createVestiges({ repository: vestigeRepository, storage, memory: () => corpses.memory, now: Date.now });
+  const carteGate = document.querySelector<HTMLElement>('[data-gate="map"]');
+  if (carteGate === null) throw new Error('The page lacks the CARTE door.');
+  const vestigeSheets = createVestigeSheets({
+    vestiges,
+    memory: () => corpses.memory,
+    rig,
+    pulse,
+    // A shard read or kept: the day is laid again — the sky's marks, the HUD's count.
+    onChange: () => vestiges.refresh(),
+    // The panel is the ritual's lecture: it closes by the ritual's hand.
+    onClose: () => ritual.closeLecture(),
+    gate: carteGate,
+  });
+  const vestigeBreath = (): void => void vestiges.load();
+  vestigeRepository.onSessionSettled(vestigeBreath);
+  window.setInterval(vestigeBreath, VESTIGE_BREATH_MS);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') vestigeBreath();
+  });
+  vestigeBreath();
+  // ── End of the vestiges ────────────────────────────────────────────────
   const skyEther: SkyEther = live
-    ? { echoes: [], vestiges: bundledVestiges(), artifacts: [] as Artifact[] }
-    : booted.sky;
+    ? { echoes: [], vestiges: vestiges.sky, artifacts: [] as Artifact[] }
+    : { ...booted.sky, vestiges: vestiges.sky };
   const echoes = skyEther.echoes;
 
   // The traveller's own stars come back at every start (LocalEchoStore):
@@ -501,10 +530,9 @@ async function boot(): Promise<void> {
         hud.machineWhisper("LE GOUFFRE S'EST NOURRI.");
       }
     },
-    // A vestige read leaves the count of the HUD (artifact_memory.dart).
-    onVestigeRead: (id) => {
-      if (corpses.memory !== null) corpses.memory.markRead(id);
-    },
+    // A vestige held to its end: the page's panel — it marks the read,
+    // and carries the reliquaire's door (showVestigeSheet).
+    openVestige: (vestige) => vestigeSheets.openPanel(vestige),
     guards,
   });
   const skymap = createSkyMap({ canvas: hud.mapCanvas(), sky, rig, wantsReducedMotion });
@@ -781,7 +809,10 @@ async function boot(): Promise<void> {
   // carrying its event).
   window.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
-    if (guards.open) guards.takeBack();
+    // The library of the void stands over everything: it goes first.
+    if (vestigeSheets.escape()) {
+      // The library closed.
+    } else if (guards.open) guards.takeBack();
     else if (mirrorSide.escape()) {
       // The door's dialog closed empty.
     } else if (author?.mirrorOpen) author.close();
@@ -799,7 +830,7 @@ async function boot(): Promise<void> {
   // ── Gestures ───────────────────────────────────────────────────────────
   // While a sheet speaks — the reading, the Mirror, a ring's — the sky
   // listens but does not travel.
-  const skyIsFree = (): boolean => ritual.phase === 'idle' && !(author?.mirrorOpen ?? false) && !corpse.open;
+  const skyIsFree = (): boolean => ritual.phase === 'idle' && !(author?.mirrorOpen ?? false) && !corpse.open && !vestigeSheets.libraryOpen;
 
   const actions = {
     holdStart(x: number, y: number): boolean {
@@ -1015,7 +1046,7 @@ async function boot(): Promise<void> {
           territory: TERRITORIES[rig.territory].hud,
           sealed: mine,
           constellations: corpses.shown().length,
-          vestiges: skyEther.vestiges.filter((vestige) => corpses.memory === null || !corpses.memory.isRead(vestige.id)).length,
+          vestiges: vestiges.unread(),
           breath: breathLine({
             echoes,
             rings: corpses.shown(),
