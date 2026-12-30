@@ -904,7 +904,18 @@ async function boot(): Promise<void> {
   };
   landings.set('mirror', landDoor(() => author?.open()));
   landings.set('cadavre', landDoor(() => corpse.openSeed()));
-  landings.set('impact', landDoor(() => hud.openImpact(ledger.stats)));
+  // ── One sheet at a time ── The Dart's routes are full screens: once one
+  // stands, nothing beneath it can be reached (router.dart, _fade pages),
+  // so the product never stacks the Impact over the Mirror. The page's
+  // sheets stack in the DOM instead — the router's landing is the law:
+  // leaveDoors closes the Mirror, a ring and the Symphonie first, and the
+  // Impact opens alone. A sheet that will not leave yet (the Mirror
+  // sealing — author.close refuses) keeps the sky to itself: the Dart's
+  // node was out of reach under that route too.
+  landings.set('impact', landDoor(() => {
+    if (!(author?.mirrorOpen ?? false)) hud.openImpact(ledger.stats);
+  }));
+  // ── End of one sheet at a time ──
   // The Symphonie opens — the first time, it explains itself
   // (frequencies_screen.dart): the veil takes the touch that dismisses
   // it, never a note.
@@ -1033,11 +1044,15 @@ async function boot(): Promise<void> {
     if (hud.impactOpen) hud.renderImpact(stats);
   }
   ledger.subscribe(drawLedger);
+  // ── One sheet at a time ── origin_node.dart: the node's tap is
+  // `context.push('/impact')` — a door of the address bar, over a free sky
+  // and never over a sheet. The tap walks the router (as the HUD's IMPACT
+  // door does): its landing closes what stood, then opens the Impact.
   hud.onOriginTap(() => {
-    // A tap on the node is a tap on a door (origin_node.dart).
     pulse('themePick');
-    hud.openImpact(ledger.stats);
+    router.go({ kind: 'impact' });
   });
+  // ── End of one sheet at a time ──
   hud.onImpactClose(() => {
     pulse('themePick');
     hud.closeImpact();
