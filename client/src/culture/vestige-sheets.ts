@@ -131,12 +131,22 @@ export function createVestigeSheets({ vestiges, memory, rig, pulse, onChange, on
   let panelOpen = false;
 
   function closePanel(): void {
+    document.removeEventListener('pointerdown', onOutside, true);
     panel.classList.remove('is-open');
     panelOpen = false;
     shown = null;
   }
 
-  // The panel is its own door: a touch anywhere closes it.
+  // The panel is its own door: a touch anywhere closes it (the Dart's
+  // dialog covers the whole screen — here a touch outside the sheet is
+  // caught before it reaches the sky, and closes just the same).
+  const onOutside = (event: PointerEvent): void => {
+    if (event.target instanceof Node && panel.contains(event.target)) return;
+    event.stopPropagation();
+    event.preventDefault();
+    if (panelOpen) onClose();
+  };
+
   panel.addEventListener('click', () => {
     if (panelOpen) onClose();
   });
@@ -183,6 +193,7 @@ export function createVestigeSheets({ vestiges, memory, rig, pulse, onChange, on
     keepAck.textContent = '';
     panel.classList.add('is-open');
     panelOpen = true;
+    document.addEventListener('pointerdown', onOutside, true);
     return closePanel;
   }
 
@@ -267,6 +278,14 @@ export function createVestigeSheets({ vestiges, memory, rig, pulse, onChange, on
     });
   }
 
+  // The reading plaque stands below the field: when it comes or goes,
+  // the field changes size — the square is drawn again (the Dart's
+  // LayoutBuilder, rebuilt by the AnimatedSwitcher).
+  function showPlaque(shown: boolean): void {
+    plaque.hidden = !shown;
+    paintFrame();
+  }
+
   // Reading here is the same memory as reading adrift: the map's
   // « N VESTIGES » counts what remains.
   function read(index: number): void {
@@ -283,17 +302,15 @@ export function createVestigeSheets({ vestiges, memory, rig, pulse, onChange, on
     plaqueKind.textContent = plaqueHeader(current, now());
     plaqueText.textContent = current.text;
     plaqueSource.textContent = `— ${current.source}`;
-    plaque.hidden = false;
     stops.querySelectorAll<HTMLButtonElement>('button').forEach((button, at) => button.setAttribute('aria-pressed', String(at === index)));
-    paint();
+    showPlaque(true);
   }
 
   plaqueClose.addEventListener('click', (event) => {
     event.stopPropagation();
     selected = null;
-    plaque.hidden = true;
     stops.querySelectorAll<HTMLButtonElement>('button').forEach((button) => button.setAttribute('aria-pressed', 'false'));
-    paint();
+    showPlaque(false);
   });
 
   function paintFrame(): void {
@@ -360,6 +377,11 @@ export function createVestigeSheets({ vestiges, memory, rig, pulse, onChange, on
   let pressTimer = 0;
   let pressX = 0;
   let pressY = 0;
+  // A long press is not a tap: the click that follows ITS OWN press is
+  // swallowed before the door hears it. The flag is reset at each new
+  // press — a click only ever follows the press that began it (seen live:
+  // the library opens under the finger, the click landed elsewhere, and
+  // a stale flag ate the next tap).
   let swallowClick = false;
   const cancelPress = (): void => window.clearTimeout(pressTimer);
   const armPress = (): void => {
@@ -371,6 +393,7 @@ export function createVestigeSheets({ vestiges, memory, rig, pulse, onChange, on
   };
   gate.addEventListener('pointerdown', (event) => {
     if (event.button !== 0) return;
+    swallowClick = false;
     pressX = event.clientX;
     pressY = event.clientY;
     armPress();
@@ -385,13 +408,14 @@ export function createVestigeSheets({ vestiges, memory, rig, pulse, onChange, on
   // The keyboard's long press: ESPACE held on the door.
   gate.addEventListener('keydown', (event) => {
     if (event.key !== ' ' || event.repeat) return;
+    swallowClick = false;
     armPress();
   });
   gate.addEventListener('keyup', (event) => {
     if (event.key === ' ') cancelPress();
   });
-  // A long press is not a tap: the click that follows is swallowed before
-  // the door hears it (the capture phase runs first on the target).
+  // The capture phase runs first on the target: the door's own listener
+  // (hud.ts) never hears the click of a long press.
   gate.addEventListener(
     'click',
     (event) => {

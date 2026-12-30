@@ -203,10 +203,12 @@ describe('the page’s hand over the vestiges', () => {
     expect(live.sky[0]).toMatchObject({ id: shown.id, read: true });
   });
 
-  it('the HUD counts the drifting shards not read — a read leaves the count, a keep does not', () => {
+  it('the HUD counts the drifting shards not read — a read leaves the count, a keep does not', async () => {
     const storage = memoryStorage();
     const memory: ArtifactMemory = openArtifactMemory(storage, () => NOON);
     const vestiges = createVestiges({ repository: repository([BUNDLED_VESTIGES]).repo, storage, memory: () => memory, now: () => NOON });
+    // The boot's breath: from here the memory is the sky's truth.
+    await vestiges.load();
     expect(vestiges.unread()).toBe(8);
     const first = vestiges.drifting()[0]!;
     const last = vestiges.drifting().at(-1)!;
@@ -233,5 +235,26 @@ describe('the page’s hand over the vestiges', () => {
     const vestiges = createVestiges({ repository: repo, storage: null, memory: () => null, now: () => NOON });
     await vestiges.load();
     expect(vestiges.sky).toHaveLength(8);
+  });
+
+  it('the first lay never asks the memory — it does not live yet (the rings are created after the sky)', async () => {
+    // Seen live on the local ether (30/12): the page could not open its
+    // sky — "Cannot access 'corpses' before initialization".
+    let alive = false;
+    const memory = (): ArtifactMemory | null => {
+      if (!alive) throw new ReferenceError('Cannot access corpses before initialization');
+      return null;
+    };
+    const hidden = hiddenToday();
+    const storage = memoryStorage({ 'kenos.artifact_memory': JSON.stringify({ read: {}, kept: [relic(hidden)], contributed: [], closureTold: [] }) });
+    const vestiges = createVestiges({ repository: repository([BUNDLED_VESTIGES]).repo, storage, memory, now: () => NOON });
+    expect(vestiges.sky.at(-1)).toMatchObject({ id: hidden.id, kept: true });
+    expect(vestiges.unread()).toBe(8);
+    const breath = vestiges.load();
+    // The rest of the boot runs before the breath lands: the memory lives by then.
+    alive = true;
+    await breath;
+    // A page whose memory answers nothing keeps the boot's reading.
+    expect(vestiges.sky.at(-1)).toMatchObject({ id: hidden.id, kept: true });
   });
 });

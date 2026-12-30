@@ -117,13 +117,17 @@ export function createVestiges({ repository, storage, memory, now = Date.now }: 
   const sky: Vestige[] = [];
 
   // What the device remembered before the page opened: its reliquaire and
-  // its read markers, read once, directly — the sky's first lay is whole.
+  // its read markers, read once, directly — the sky's first lay is whole,
+  // and asks nothing of the memory's instance (the rings', which does not
+  // live yet: culture/corpse.ts is created after the sky).
   const boot = readBoot(storage, now());
-  const kept = (): readonly KeptArtifact[] => memory()?.kept() ?? boot.kept;
-  const marks = (): VestigeMarks => memory() ?? boot.marks;
+  // From the first breath on, the memory's instance is the sky's truth.
+  let memoryLives = false;
+  const marksNow = (): VestigeMarks => (memoryLives ? (memory() ?? boot.marks) : boot.marks);
+  const keptNow = (): readonly KeptArtifact[] => (memoryLives ? (memory()?.kept() ?? boot.kept) : boot.kept);
 
   function apply(): void {
-    const laid = layTheDay(library, kept(), marks(), now());
+    const laid = layTheDay(library, keptNow(), marksNow(), now());
     drifting = laid.drifting;
     sky.splice(0, sky.length, ...laid.sky);
   }
@@ -140,16 +144,21 @@ export function createVestiges({ repository, storage, memory, now = Date.now }: 
       try {
         library = await repository.fetchAll();
       } catch {
-        // The repository carries its own fallback; a page never blocks on culture.
+        // The repository carries its own fallback; a page never blocks on
+        // culture. Past the await all the same: the memory's truth applies.
+        memoryLives = true;
+        apply();
         return;
       }
+      memoryLives = true;
       apply();
     },
     refresh(): void {
+      memoryLives = true;
       apply();
     },
     unread(): number {
-      const read = marks();
+      const read = marksNow();
       return drifting.reduce((count, shard) => (read.isRead(shard.id) ? count : count + 1), 0);
     },
   };
