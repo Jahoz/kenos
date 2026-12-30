@@ -5,7 +5,7 @@
 // say. The port's law (stats.ts): receptions since the visit, lines
 // given since the visit, a first send never told. Nothing else.
 import { describe, expect, it } from 'vitest';
-import { awakeningLines, emptyStats, hasAwakeningToTell, type UserStats } from './stats';
+import { awakeningLines, emptyStats, hasAwakeningToTell, signalsLine, type UserStats } from './stats';
 
 const withStats = (patch: Partial<UserStats>): UserStats => ({ ...emptyStats(), ...patch });
 
@@ -44,5 +44,23 @@ describe('the Aube opens only for the non-seen (S2)', () => {
     expect(hasAwakeningToTell(firstSend)).toBe(true);
     expect(awakeningLines(firstSend)[0]).toBe('Tes échos dérivent encore, quelque part, intacts.');
     expect(hasAwakeningToTell({ ...firstSend, lastVisitAt: VISITED })).toBe(false);
+  });
+});
+
+describe('the Aube\'s lines and the waiting signals (awakening_sas.dart)', () => {
+  it('the signals are counted where they wait — none, one, several', () => {
+    expect(signalsLine(0)).toBe('');
+    expect(signalsLine(-1)).toBe('');
+    expect(signalsLine(1)).toBe('UN SIGNAL ATTEND — TOUCHE TON ÉTOILE QUI PULSE');
+    expect(signalsLine(3)).toBe('3 SIGNAUX ATTENDENT — TOUCHE TES ÉTOILES QUI PULSENT');
+  });
+
+  it('one echo touched a stranger, then several — and the calm says so', () => {
+    const one = withStats({ lastVisitAt: VISITED, totalReceptionsReceived: 1, seenReceptions: 0 });
+    expect(awakeningLines(one)).toEqual(['Pendant ton absence, un de tes échos a touché un inconnu.', 'Le silence a porté tes mots plus loin que tu ne sais.']);
+    const many = withStats({ lastVisitAt: VISITED, totalReceptionsReceived: 3, seenReceptions: 0 });
+    expect(awakeningLines(many)[0]).toBe('Pendant ton absence, 3 de tes échos ont touché un inconnu.');
+    expect(signalsLine(3)).toBe('3 SIGNAUX ATTENDENT — TOUCHE TES ÉTOILES QUI PULSENT');
+    expect(awakeningLines(withStats({ lastVisitAt: VISITED }))).toEqual(['L\'éther est calme. Commence doucement.']);
   });
 });
