@@ -1179,8 +1179,8 @@ async function boot(): Promise<void> {
   hud.onLectureClose(() => ritual.closeLecture());
 
   // Échap closes what is open — the page, a ring's sheet, the lecture, the
-  // signal, the map, or the sheet of a fate not yet decided (it leaves,
-  // carrying its event).
+  // signal, the map, the reading of an echo or the sheet of a fate not yet
+  // decided (both leave, the second carrying its event).
   window.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     // The library of the void stands over everything: it goes first.

@@ -458,6 +458,27 @@ describe('the fate, on the ashes', () => {
     expect(ritual.phase).toBe('reading');
   });
 
+  // mindful_hold_star.dart: a back press returns the dialog while it reads
+  // — no celestial event plays, and the echo is forgotten all the same.
+  // Seen 30/12: Échap stood for nothing for the whole window.
+  it('Échap during the reading closes the sheet, forgets the echo, and no fall plays', async () => {
+    const { ether } = fakeEther();
+    const { ritual, stage, fed, onForget } = rigged(echo, ether);
+    await held(ritual);
+    ritual.update(1700);
+    expect(ritual.phase).toBe('reading');
+    ritual.leave();
+    expect(stage.closeReveal).toHaveBeenCalledOnce();
+    expect(onForget).toHaveBeenCalledOnce();
+    expect(onForget).toHaveBeenCalledWith(echo.id);
+    expect(fed).toEqual([]);
+    expect(ritual.phase).toBe('idle');
+    // The window's end never comes for a sheet already gone.
+    ritual.update(DURATIONS.burnWindowMs + COUNTDOWN_ARM_MS + 1);
+    expect(ritual.phase).toBe('idle');
+    expect(fed).toEqual([]);
+  });
+
   it('the seconds left are a pure law: before the arming, the whole window', () => {
     expect(burnSecondsLeft(10_700, 700, 0)).toBe(10);
     expect(burnSecondsLeft(10_700, 700, 699)).toBe(10);

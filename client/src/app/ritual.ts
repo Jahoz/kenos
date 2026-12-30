@@ -1003,9 +1003,13 @@ export function createRitual({
       if (phase === 'reception') phase = 'idle';
     },
 
-    // Échap or the system's back: the sheet goes, carrying its event.
+    // Échap or the system's back: the sheet goes, carrying its event. The
+    // reading itself goes the same way (mindful_hold_star.dart: a back
+    // press returns the dialog — no celestial event, the echo forgotten
+    // all the same). Seen 30/12: Échap stood for nothing for the whole
+    // window.
     leave(): void {
-      if (phase === 'fate' || phase === 'trace') closeReveal();
+      if (phase === 'reading' || phase === 'fate' || phase === 'trace') closeReveal();
     },
 
     update,
