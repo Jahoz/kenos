@@ -3,7 +3,7 @@
 // a seal made there must open here — the format is the contract.
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { open, openOrNull, seal, sealBytesWithKey, openBytes } from './seal';
+import { open, openOrNull, seal, sealBytesWithKey, sealMediaBytes, openBytes } from './seal';
 
 const TEXT = 'Je souris toute la journée puis je pleure dans le métro.';
 
@@ -86,5 +86,22 @@ describe('the Ether Seal', () => {
       'spotify:track:4cOdK2wGLETKBW3PvgPWqT',
     );
     expect(await openOrNull(sealed.keyB64, first)).toBe('spotify:track:4cOdK2wGLETKBW3PvgPWqT');
+  });
+
+  it('a fragment goes to the ether as sealed BYTES — what the bucket holds, never their base64 text', async () => {
+    // Seen live on the local stack (30/12): a text blob of 19 732 bytes
+    // stood in the bucket for a 14 Ko fragment — four characters for
+    // three bytes — and no key could ever open it.
+    const sealed = await seal(TEXT);
+    const clear = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    const stored = await sealMediaBytes(clear, sealed.keyB64);
+    // nonce(12) ‖ cipher(as long as the clear) ‖ tag(16): twenty-eight more than the clear.
+    expect(stored.byteLength).toBe(clear.byteLength + 28);
+    expect([...await openBytes(sealed.keyB64, stored)]).toEqual([...clear]);
+    // Not a coat: the base64 text of the same seal would be longer.
+    expect(Math.ceil(stored.byteLength / 3) * 4).toBeGreaterThan(stored.byteLength);
+    // The text form is the same seal under a base64 coat.
+    const coated = base64ToBytes(await sealBytesWithKey(clear, sealed.keyB64));
+    expect(coated.byteLength).toBe(clear.byteLength + 28);
   });
 });

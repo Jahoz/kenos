@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bytesFromDataUrl, mediaDataUrl, playbackAudioMime } from './supabase';
+import { bytesFromDataUrl, fragmentFits, mediaDataUrl, playbackAudioMime } from './supabase';
 
 const EBML = Uint8Array.from([0x1a, 0x45, 0xdf, 0xa3, 0x00, 0x00, 0x00, 0x00, 0x00]);
 const FTPYP = Uint8Array.from([0x00, 0x00, 0x00, 0x20, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]);
@@ -21,5 +21,15 @@ describe('a fragment the winner receives', () => {
     expect(picture.startsWith('data:image/jpeg;base64,')).toBe(true);
     expect([...bytesFromDataUrl(picture)]).toEqual([1, 2, 3]);
     expect(bytesFromDataUrl('pas-une-url')).toHaveLength(0);
+  });
+
+  it('is weighed by the ether as it lies in the bucket — seal included', () => {
+    // consume-media dissolves an object over the limit, once the read is
+    // spent. The limit is on the stored bytes: a clear fragment one byte
+    // under the limit is already over it once sealed (nonce and tag, 28).
+    expect(fragmentFits(1024 * 1024, 'image')).toBe(true);
+    expect(fragmentFits(1024 * 1024 + 1, 'image')).toBe(false);
+    expect(fragmentFits(512 * 1024, 'audio')).toBe(true);
+    expect(fragmentFits(512 * 1024 + 1, 'audio')).toBe(false);
   });
 });
