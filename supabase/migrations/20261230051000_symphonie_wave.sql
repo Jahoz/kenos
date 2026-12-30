@@ -45,18 +45,21 @@ create function public.emit_frequency(
     p_path       jsonb default null,
     p_parent_id  uuid default null
 )
-returns void
+-- The wave's id: the hand learns which wave is its own, and hears the
+-- join that answers it even after its light has left the hand's sky.
+returns uuid
 language plpgsql
 security definer
 set search_path = public
 as $$
 declare
-    uid   uuid := auth.uid();
-    point jsonb;
-    px    double precision;
-    py    double precision;
-    pn    double precision;
-    hold  integer := coalesce(p_hold_ms, 0);
+    uid     uuid := auth.uid();
+    point   jsonb;
+    px      double precision;
+    py      double precision;
+    pn      double precision;
+    hold    integer := coalesce(p_hold_ms, 0);
+    wave_id uuid;
 begin
     if uid is null then
         raise exception 'KENOS_UNAUTHENTICATED';
@@ -127,7 +130,9 @@ begin
     insert into public.kenos_frequencies (
         author_id, x_pos, y_pos, note_index, hue_index, hold_ms, path, parent_id
     )
-    values (uid, p_x, p_y, p_note_index, p_hue_index, hold, p_path, p_parent_id);
+    values (uid, p_x, p_y, p_note_index, p_hue_index, hold, p_path, p_parent_id)
+    returning id into wave_id;
+    return wave_id;
 end;
 $$;
 

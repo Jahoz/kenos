@@ -4,7 +4,7 @@
 -- each. The gates of the traversable void on emit_frequency and
 -- rebound_echo. One door each, no zombie overload (seed_one_law).
 begin;
-select plan(37);
+select plan(38);
 
 create schema if not exists tests;
 grant usage on schema tests to authenticated;
@@ -207,6 +207,14 @@ select throws_ok(
       (select id from tests.sw_waves where label = 'a8-old'))$$,
   'P0001', 'KENOS_INVALID_PARENT',
   'a wave older than fourteen seconds can no longer be joined'
+);
+-- The hand learns its own wave: the ether answers the id, so a join is
+-- heard even after the wave's light has left the hand's sky.
+select is(
+  (select public.emit_frequency(0.3::float8, 0.6::float8, 2::smallint, 1::smallint)::text
+     ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'),
+  true,
+  'emit_frequency answers the wave''s id'
 );
 
 -- ── G. The hearing (b5 — emitted nothing, hears everything) ─────────────
