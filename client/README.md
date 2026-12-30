@@ -1,9 +1,10 @@
 # client/ — le client web V4 de KENOS
 
 > Le client three.js qui remplace l'app Flutter
-> ([`docs/PORT_WEB_V4.md`](../docs/PORT_WEB_V4.md)). Les phases 0 à 4
-> du plan sont posées — le ciel, la boucle, les médias, la culture sur
-> l'éther, la porte de parité ; la bascule (phase 5) n'arrive que sur le
+> ([`docs/PORT_WEB_V4.md`](../docs/PORT_WEB_V4.md)). Les phases 0 à 3
+> du plan sont rendues et prouvées — le ciel, la boucle, les médias, la
+> culture sur l'éther ; la phase 4, la porte de parité, est en cours ;
+> la bascule (phase 5) n'arrive que sur le
 > mot d'Hugo, et l'app Flutter (`web/`, `lib/`) reste en prod jusqu'alors.
 > La maquette [`poc/sky3d/`](../poc/sky3d/) reste la preuve de la loi ;
 > ce dossier en est le port TypeScript, ligne pour ligne.
@@ -54,7 +55,7 @@
   S10 (seule une réponse entière de l'éther dit qu'un anneau est mort,
   et un anneau tenu derrière une porte est caché, jamais mort).
 - **LA BRAISE** (`braise/`) : la forge et son lien `#/pass/<clé>`, le
-  bulletin scellé (jusqu'à huit ancêtres, HKDF — épinglé au vecteur
+  bulletin scellé (jusqu'à huit ancres, HKDF — épinglé au vecteur
   RFC 5869), le code QR dessiné paresseusement, la réclamation en six
   états, l'extinction derrière la barrière rose, la fusion S12 du
   registre. **Une seule route vers l'extinction**, comme dans le Dart
@@ -106,7 +107,8 @@
   l'interdit (`eslint.config.js`). La porte culturelle est toujours
   reconstruite d'une référence strictement analysée (`ether/excerpt.ts`),
   jamais d'une URL reçue.
-- **La CI** (`.github/workflows/client.yml`) : lint, typecheck, test,
+- **La CI** (`.github/workflows/client.yml`) : audit des dépendances
+  (`pnpm audit --audit-level=high`), lint, typecheck, test,
   build, budget — sur les PR qui touchent `client/`, et sur `main`.
 
 ## Lancer
@@ -115,7 +117,7 @@
 cd client
 pnpm install --frozen-lockfile
 pnpm dev          # Vite en local — l'éther de démo sans configuration
-pnpm check        # lint · typecheck · test · build · budget — la CI, en local
+pnpm check        # lint · typecheck · test · build · budget — la CI, en local (hors `pnpm audit --audit-level=high`)
 pnpm preview      # sert dist/ — la page construite, comme en prod
 ```
 
@@ -192,7 +194,8 @@ même origine — voir `docs/PORT_WEB_V4.md` §7.
 - Code, nommage et commentaires en anglais ; commits en anglais
   (Conventional Commits) — le contrat du dépôt. Ce README en français.
 - Aucun secret ici : les clés publiables de Supabase entrent par
-  l'environnement, jamais dans un fichier.
+  l'environnement — au besoin un `.env.local` que git ignore — jamais
+  dans un fichier suivi.
 - Pas de framework d'UI, pas de script tiers (plan §5.2).
 - Pas de `any`, pas de `as unknown as`, pas de `@ts-ignore`, pas de
   `eslint-disable` : ce que le checker refuse se corrige à la source.
