@@ -530,12 +530,14 @@ et quitte `main`. **Chaque geste de cette phase attend le oui d'Hugo**
     Bash *en lecture seule* qui portait `--glob '!*.test.ts'` (lu comme
     une écriture) — contournée par deux commandes plus simples, rien
     d'écrit.
-11. **La CI « migrations + pgTAP » rouge sur les PR kenos** : « error
-    from registry: Data limit exceeded » — le tireur GitHub n'arrive plus
-    à tirer les images (Docker Hub / public.ecr, anonyme). Infra, pas la
-    branche : local pgTAP 325/325 ; passé au second essai sur #38. Deux
-    remèdes à toi : des secrets `docker login` sur le dépôt, ou un
-    tireur auto-hébergé. Autre fait, même jour : ton CLI Supabase local
+11. **La CI « migrations + pgTAP », fragile sur les PR kenos** : « error
+    from registry: Data limit exceeded » puis « Rate exceeded » — le
+    tireur GitHub tire les images en anonyme (Docker Hub / public.ecr) et
+    essuie des refus. Infra, pas la branche : local pgTAP 325/325 ;
+    vert sur #39 après le revert (`f781f80`, 4 jobs sur 4 — les tirages
+    ratés finissent par passer). Ça reste fragile : deux remèdes à toi :
+    des secrets `docker login` sur le dépôt, ou un tireur auto-hébergé.
+    Autre fait, même jour : ton CLI Supabase local
     (Homebrew, 3.7.0) a dérivé de la version épinglée par la CI
     (`supabase@2.102.0`, qui lit `[inbucket]`) — mon commit
     `[local_smtp]` a cassé le job, il est revenu (`ef5719d`). En local,
