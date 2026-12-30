@@ -1923,8 +1923,25 @@ body.is-symphony #hint {
 
 /* ── The impact (impact_screen.dart) ───────────────────────────────── */
 #impact {
-  max-height: calc(100vh - 32px);
+  /* The room a sheet leaves (the shell's bars rule, phase 4): 6vh under,
+     16px above — at every height, the head never climbs out of the sky. */
+  max-height: calc(94vh - 16px - var(--kenos-bar-h, 0px));
   overflow-y: auto;
+  /* The head carries the sheet's breath above it (see below). */
+  padding-top: 0;
+}
+
+/* The Dart's Impact is a Scaffold: its title bar stays while the ledger
+   scrolls. The head holds the top of the scrolling sheet, flush under its
+   border and bleeding to its edges, on the sheet's own ground — the door
+   FERMER stays in reach at the end of the ledger. */
+#impact .sheet-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 -30px;
+  padding: 26px 30px 14px;
+  background: var(--void-deep);
 }
 
 body.is-impact #hint {
@@ -2182,10 +2199,9 @@ body.is-impact #hint {
     bottom: 152px;
   }
 
-  /* The impact scrolls inside the room the stances leave it. */
-  #impact {
-    max-height: calc(100vh - 172px);
-  }
+  /* The impact keeps the one rule above: its room follows the sheet's own
+     foot (the shell's bars rule), not the stances', which wait in the dark
+     while a sheet stands. */
 
   #mirror .sheet-head .serif-sub {
     font-size: 14px;
@@ -4812,11 +4828,13 @@ body.is-reduced #machine-whisper {
 
 /* ── The shell's bars ── The bars declare their height (app/shell.ts:
    --kenos-bar-h); whatever stands at the foot of the sky rises by it —
-   a sheet, the Symphonie's desk — never under a bar. */
+   a sheet, the Symphonie's desk — never under a bar. A sheet keeps 16px
+   of sky above it at every height: a full-height ledger on a tall desk
+   once climbed out of the viewport. */
 .sheet,
 .sheet.corpse {
   bottom: calc(6vh + var(--kenos-bar-h, 0px));
-  max-height: calc(100vh - 48px - var(--kenos-bar-h, 0px));
+  max-height: calc(94vh - 16px - var(--kenos-bar-h, 0px));
 }
 
 /* ── The ring's sheet: the measure and the hands ── The stations say
