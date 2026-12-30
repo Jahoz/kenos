@@ -66,11 +66,12 @@ function fakeEther() {
   return { ether, consumeEcho, reboundEcho, leaveTrace, reportEcho };
 }
 
-// The sky, as the ritual reads it: one star in reach, under the pointer.
-function fakeSky(target: Echo) {
+// The sky, as the ritual reads it: one star under the pointer, in reach
+// or beyond the field.
+function fakeSky(target: Echo, inRange = true) {
   const consumedIds: string[] = [];
   const fed: { rising: boolean }[] = [];
-  const pick: RitualPick = { kind: 'echo', index: 0, echo: target, inRange: true, signalled: target.isMine };
+  const pick: RitualPick = { kind: 'echo', index: 0, echo: target, inRange, signalled: target.isMine };
   const sky: RitualSky = {
     // A star at the surface: the box the Dart gives it is 22 + 42 = 64 (starDiameter).
     sights: [{ alive: true, onScreen: true, sx: 400, sy: 300, radiusPx: 11.5, boxPx: 64, world: { x: 0, y: 0.1, z: 0 } }],
@@ -89,7 +90,7 @@ function fakeSky(target: Echo) {
 function fakeHud() {
   const whispers: string[] = [];
   const verdicts: VerdictOptions[] = [];
-  const metas: string[] = [];
+  const voyages: { origin: string; drift: string; launch: string }[] = [];
   const revealed: { text: string; attachments: unknown }[] = [];
   let fate: ((verdict: boolean | null) => void) | null = null;
   let trace: ((text: string | null) => void) | null = null;
@@ -98,7 +99,7 @@ function fakeHud() {
   const closeReveal = vi.fn<RitualHud['closeReveal']>();
   const hud: RitualHud = {
     openLecture: () => {},
-    openReveal: ({ meta }) => void metas.push(meta),
+    openReveal: ({ voyage }) => void voyages.push(voyage),
     revealText: (text) => void revealed.push({ text, attachments: null }),
     revealAttachments: (echo) => void revealed.push({ text: '', attachments: echo }),
     showFate: ({ onDecide }) => void (fate = onDecide),
@@ -118,7 +119,7 @@ function fakeHud() {
     hud,
     whispers,
     verdicts,
-    metas,
+    voyages,
     revealed,
     closeReveal,
     setCountdown,
@@ -130,8 +131,8 @@ function fakeHud() {
 
 const guards: Guards = { open: false, takeBack: vi.fn(), confirm: vi.fn(), choose: vi.fn() };
 
-function rigged(target: Echo, ether: EtherRepository, reduced = false) {
-  const sky = fakeSky(target);
+function rigged(target: Echo, ether: EtherRepository, reduced = false, inRange = true) {
+  const sky = fakeSky(target, inRange);
   const stage = fakeHud();
   const onForget = vi.fn<(id: string) => void>();
   const onScar = vi.fn<(scar: ReadScar) => void>();
@@ -231,9 +232,12 @@ describe('the hold charges, then asks the ether', () => {
     expect(onForget).not.toHaveBeenCalled();
     // The echo as its reader now holds it — the shore the ether gave.
     expect(stage.revealed[1]?.attachments).toMatchObject({ text: 'Une confidence.', momentum: 2, origin: 'Lille' });
-    expect(stage.metas[0]).toContain('DÉRIVÉ PENDANT');
-    expect(stage.metas[0]).toContain('LANCÉ À 0.30 A.L. DE TON ŒIL');
-    expect(stage.metas[0]).toContain('PARTI DE LILLE');
+    // The voyage in three lines of its own (reveal_sheet.dart, V3.26) —
+    // the intention is never named there.
+    expect(stage.voyages[0]?.drift).toMatch(/^DÉRIVÉ PENDANT /);
+    expect(stage.voyages[0]?.launch).toBe('LANCÉ À 0.30 A.L. DE TON ŒIL');
+    expect(stage.voyages[0]?.origin).toBe('PARTI DE LILLE');
+    expect(Object.values(stage.voyages[0]!).join(' ')).not.toMatch(/APAISER|CONFIER|ÉCLAIRER/);
   });
 
   it('whoever came second sees the star fall, and hears it', async () => {
@@ -332,12 +336,72 @@ describe('the hold charges, then asks the ether', () => {
     expect(ritual.holdStart(400, 300)).toBe(true);
   });
 
-  it('one never relives one’s own thought — only its signal', async () => {
+  // mindful_hold_star.dart: one's own sealed star holds nothing
+  // (_onPointerDown) — the gesture stays a travel toward it; only a
+  // deliberate tap (_onSealedTap) consults the signal, once.
+  it('one never relives one’s own thought — the hold never arms on it', async () => {
     const { ether, consumeEcho } = fakeEther();
     const { ritual, onViewSignal } = rigged({ ...echo, isMine: true }, ether);
-    await held(ritual);
+    expect(ritual.holdStart(400, 300)).toBe(false);
+    expect(ritual.phase).toBe('idle');
+    ritual.update(DURATIONS.mindfulHoldMs);
+    await settled();
     expect(consumeEcho).not.toHaveBeenCalled();
+    expect(onViewSignal).not.toHaveBeenCalled();
+  });
+
+  it('a deliberate tap on one’s own sealed star opens the signal — once', () => {
+    const { ether, consumeEcho } = fakeEther();
+    const { ritual, onViewSignal, pulse } = rigged({ ...echo, isMine: true }, ether);
+    ritual.tap(400, 300);
     expect(onViewSignal).toHaveBeenCalledOnce();
+    expect(ritual.phase).toBe('reception');
+    expect(pulse).toHaveBeenCalledWith('holdStart');
+    expect(consumeEcho).not.toHaveBeenCalled();
+    // While the sheet speaks, the sky does not listen.
+    ritual.tap(400, 300);
+    expect(onViewSignal).toHaveBeenCalledOnce();
+  });
+
+  it('the field does not matter: a sealed star beyond it answers the tap the same', () => {
+    const { ether } = fakeEther();
+    const { ritual, onViewSignal, stage } = rigged({ ...echo, isMine: true }, ether, false, false);
+    expect(ritual.holdStart(400, 300)).toBe(false);
+    ritual.tap(400, 300);
+    expect(onViewSignal).toHaveBeenCalledOnce();
+    expect(ritual.phase).toBe('reception');
+    // The far whisper is for the readable ether, never for one's own stars.
+    expect(stage.whispers).toEqual([]);
+  });
+
+  // Seen on a phone (30/12): the sealed star drifting in front of its own
+  // world's disc — the tap opened the world's plaque. The star's gesture
+  // is opaque (mindful_hold_star.dart): it wins over the disc behind it.
+  it('a sealed star in front of a world’s disc answers the tap before the disc', () => {
+    const { ether } = fakeEther();
+    const stage = fakeHud();
+    const planet = { name: 'LA LUNE', family: 'planet', onScreen: true, sx: 400, sy: 300, reach: 40, disc: 18, x: 0.3, y: 0.3 } as const;
+    const sky: RitualSky = { ...fakeSky({ ...echo, isMine: true }).sky, bodySights: [planet] };
+    const onViewSignal = vi.fn(() => true);
+    const onPlaque = vi.fn();
+    const ritual = createRitual({
+      sky,
+      hud: stage.hud,
+      audio: { bell: vi.fn(), setDronePitch: vi.fn() },
+      ether,
+      rig: new TravelRig(),
+      wantsReducedMotion: () => false,
+      skyNowMs: () => START,
+      onRebound: () => true,
+      onViewSignal,
+      onPlaque,
+      onForget: () => {},
+      guards,
+      pulse: vi.fn<(name: KenosPulse) => void>(),
+    });
+    ritual.tap(400, 300);
+    expect(onViewSignal).toHaveBeenCalledOnce();
+    expect(onPlaque).not.toHaveBeenCalled();
     expect(ritual.phase).toBe('reception');
   });
 });

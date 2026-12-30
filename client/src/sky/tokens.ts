@@ -77,6 +77,9 @@ export const DURATIONS = Object.freeze({
   dissolveMs: 900,
   routeFadeMs: 550,
   scrambleMs: 1400,
+  // reveal_sheet.dart and reception_sheet.dart: the text that is read
+  // once, and the signal's reply, decipher in 1 100 — not the default.
+  readingScrambleMs: 1100,
   // accretion.dart: accretionFall — a world spiral is not rushed.
   accretionFallMs: 3800,
 });

@@ -7,7 +7,7 @@ import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
 import type { Echo } from './echo';
 import type { KenosPulse } from '../app/haptics';
 import type { Guards } from '../guards/guards';
-import type { MirrorBusyOptions, MirrorDraft, ReceptionOptions } from '../app/hud';
+import type { MirrorBusyOptions, MirrorDraft, ReceptionOptions, SignalWaitingOptions } from '../app/hud';
 import type { MirrorSide } from './mirror';
 import type { EtherRepository, Reception } from './repository';
 import { launchFailureMessage } from './wire';
@@ -34,7 +34,7 @@ export interface AuthorSky {
 
 // The sky's bells (audio.ts), as the author rings them.
 export interface AuthorAudio {
-  bell(sound: 'seal' | 'send'): void;
+  bell(sound: 'seal' | 'send' | 'reveal'): void;
 }
 
 // The HUD (hud.ts), as the author drives the Mirror and the signal's sheet.
@@ -48,6 +48,7 @@ export interface AuthorHud {
   restoreMirrorDraft(text: string): void;
   machineWhisper(text: string): void;
   openReception(options: ReceptionOptions): void;
+  openSignalWaiting(options: SignalWaitingOptions): void;
 }
 
 // The author's wiring: the sky, the HUD, the bells, the Mirror's side,
@@ -250,10 +251,17 @@ export function createAuthor({ sky, hud, audio, ether, mirrorSide, guards, onLau
 
     // Touching one's pulsing sealed star: the signal shows. Seeing it is
     // not burning it — BRÛLER is, and PLUS TARD leaves the star pulsing
-    // (reception_sheet.dart).
+    // (reception_sheet.dart). Before anyone read the echo, the same sheet
+    // says it still drifts: the tap's bell rings either way
+    // (mindful_hold_star.dart, _onSealedTap), the sheet's own bell only
+    // when a signal came back (reception_sheet.dart, initState).
     viewSignal(echo: Echo, { onBurn, onLater, onCare }: SignalOptions): boolean {
+      audio.bell('seal');
       const reception = receptions.get(echo.id);
-      if (reception === undefined) return false;
+      if (reception === undefined) {
+        hud.openSignalWaiting({ createdAtMs: echo.createdAt, onBack: onLater });
+        return true;
+      }
       // The signal's two measures (reception.dart): the drift in hours and
       // minutes, and the distance the thought travelled at the speed of
       // the void — kilometres, then astronomical units when it gets huge.
@@ -266,7 +274,7 @@ export function createAuthor({ sky, hud, audio, ether, mirrorSide, guards, onLau
         onLater,
         onCare,
       });
-      audio.bell('seal');
+      audio.bell('reveal');
       return true;
     },
 

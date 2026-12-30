@@ -174,7 +174,9 @@ export interface RitualSky {
 // The HUD the ritual speaks through — hud.ts owns the whole one.
 export interface RitualHud {
   openLecture(spec: { readonly kind: string; readonly text: string; readonly source: string; readonly note: string }): void;
-  openReveal(spec: { readonly meta: string }): void;
+  // The voyage in lines of its own (reveal_sheet.dart, V3.26): each
+  // already speaks the page's voice; empty when there is nothing to say.
+  openReveal(spec: { readonly voyage: { readonly origin: string; readonly drift: string; readonly launch: string } }): void;
   revealText(text: string, instant: boolean): void;
   revealAttachments(echo: ReadEcho, spec: { readonly instant: boolean }): void;
   showFate(spec: { readonly onDecide: (verdict: boolean | null) => void }): void;
@@ -406,11 +408,16 @@ export function createRitual({
   }
 
   // Only what the eye reaches arms the hold — and never a ring of the
-  // Exquisite Corpse: a tap opens it (map_screen.dart).
+  // Exquisite Corpse: a tap opens it (map_screen.dart). One's own sealed
+  // star holds nothing (mindful_hold_star.dart, _onPointerDown): the
+  // gesture stays a travel toward it, and only a deliberate tap consults
+  // the signal — one never relives one's own thought.
   function holdStart(x: number, y: number): boolean {
     if (phase !== 'idle') return false;
     const target = sky.pick(x, y, touchScale());
-    if (target === null || !target.inRange || target.kind === 'constellation') return false;
+    if (target === null || target.kind === 'constellation') return false;
+    if (target.kind === 'echo' && target.echo.isMine) return false;
+    if (!target.inRange) return false;
     armHold(target, x, y);
     return true;
   }
@@ -471,11 +478,6 @@ export function createRitual({
       return;
     }
     const { echo } = target;
-    if (echo.isMine) {
-      // One never relives one's own thought — only its signal, once.
-      if (target.signalled && onViewSignal(echo)) phase = 'reception';
-      return;
-    }
     pulse('holdComplete');
     const sight = sky.sights[target.index]!;
     const world: RitualWorld = { ...sight.world };
@@ -537,17 +539,19 @@ export function createRitual({
       color: new THREE.Color(echo.theme.halo),
       pan,
     };
-    // V3.26 — the drift as the ether counts it, where it was launched, and
-    // where it set out from when its author chose to say (origin_whisper).
+    // V3.26 — the drift as the ether counts it, where it set out from when
+    // its author chose to say (origin_whisper), and where it was launched
+    // from the eye's own place. Three lines in the Dart's order
+    // (reveal_sheet.dart, _buildReading); the intention is not among them.
     const ageSeconds = Math.max(0, (skyNowMs() - echo.createdAt) / 1000);
     const launchDistance = Math.hypot(echo.coordX - rig.x, echo.coordY - rig.y);
-    const meta = `${echo.theme.intention} · ${speak.pick(`DÉRIVÉ PENDANT ${driftLabel(ageSeconds)}`, `DRIFTED FOR ${driftLabel(ageSeconds)}`)}`;
-    const voyage =
+    const drift = speak.pick(`DÉRIVÉ PENDANT ${driftLabel(ageSeconds)}`, `DRIFTED FOR ${driftLabel(ageSeconds)}`);
+    const launch =
       launchDistance > 0.01
-        ? ` · ${speak.pick(`LANCÉ À ${launchDistance.toFixed(2)} A.L. DE TON ŒIL`, `LAUNCHED ${launchDistance.toFixed(2)} LY FROM YOUR EYE`)}`
+        ? speak.pick(`LANCÉ À ${launchDistance.toFixed(2)} A.L. DE TON ŒIL`, `LAUNCHED ${launchDistance.toFixed(2)} LY FROM YOUR EYE`)
         : '';
-    const origin = read.origin ? ` · ${speak.pick(`PARTI DE ${read.origin.toUpperCase()}`, `SET OUT FROM ${read.origin.toUpperCase()}`)}` : '';
-    hud.openReveal({ meta: `${meta}${voyage}${origin}` });
+    const origin = read.origin ? speak.pick(`PARTI DE ${read.origin.toUpperCase()}`, `SET OUT FROM ${read.origin.toUpperCase()}`) : '';
+    hud.openReveal({ voyage: { origin, drift, launch } });
     hud.revealText(read.text, wantsReducedMotion());
     // What travelled with it — image, voice, door — stays SIGNAL BROUILLÉ
     // for 3 500 ms (reveal_sheet.dart).
@@ -900,16 +904,29 @@ export function createRitual({
 
     // A tap on a light beyond the field says so, once. A tap on a ring
     // of the Exquisite Corpse opens it — open, it takes a line; closed,
-    // it is read.
+    // it is read. A tap on one's own sealed star opens the signal, the
+    // field notwithstanding.
     tap(x: number, y: number): void {
       if (phase !== 'idle') return;
+      // One's own sealed star answers a deliberate tap — a quick release
+      // in place, whatever the ether said since, and before the world's
+      // disc it drifts in front of: its gesture is opaque, the sky
+      // behind it hears nothing (mindful_hold_star.dart, _onSealedTap).
+      // A pan that starts on it opens nothing. The haptic is the hold's
+      // own start; the bell is the author's.
+      const picked = sky.pick(x, y, touchScale());
+      if (picked !== null && picked.kind === 'echo' && picked.echo.isMine) {
+        pulse('holdStart');
+        if (onViewSignal(picked.echo)) phase = 'reception';
+        return;
+      }
       // A world's disc wins over whatever drifts behind it.
       const world = bodyAt(x, y, true);
       if (world !== null) {
         openPlaque(world);
         return;
       }
-      const target = sky.pick(x, y, touchScale());
+      const target = picked;
       if (target === null) {
         openPlaque(bodyAt(x, y, false));
         return;
@@ -925,7 +942,7 @@ export function createRitual({
         openLecture(target);
         return;
       }
-      if (target.kind === 'echo' && !target.inRange && !farWhispered) {
+      if (!target.inRange && !farWhispered) {
         farWhispered = true;
         hud.machineWhisper('TROP LOIN. RAPPROCHE-TOI.');
       }

@@ -150,14 +150,22 @@
     <div class="line"></div>
   </div>
 
-  <!-- The reading, then its fate, then the trace. -->
+  <!-- The reading, then its fate, then the trace. The reading's order is
+       the Dart's (_buildReading): the title, the text, what travelled
+       with it, the voyage, the end, the quiet doors. At the fate and the
+       trace the page moves the first line back above the text
+       (app/hud.ts). -->
   <section id="reveal" class="sheet" role="dialog" aria-live="polite">
-    <div id="reveal-meta"></div>
+    <!-- The reading's title (reveal_sheet.dart, _buildReading): the
+         machine's voice in teal — it stands for the reading alone. -->
+    <p id="reveal-title" class="reveal-title" hidden></p>
     <p id="reveal-text"></p>
     <!-- What travelled with the thought: a veiled image, a voice
          fragment, a cultural door — SIGNAL BROUILLÉ until the clarity. -->
     <div id="reveal-extra"></div>
-    <button type="button" id="reveal-care" class="quiet small" hidden>Si ces mots pèsent — un soutien existe</button>
+    <!-- The voyage in lines of its own: where it set out from, how long
+         it drifted, how far from the eye it was launched (V3.26). -->
+    <div id="reveal-meta"></div>
     <!-- The reading's end (reveal_sheet.dart, _buildReading): the word in
          rose — destruction owns rose —, the seconds to the tenth, the bar
          of the window. The word is never translated: the Dart speaks it
@@ -167,12 +175,11 @@
       <p id="reveal-doom">DESTRUCTION IMMINENTE</p>
       <p id="reveal-count" aria-live="off">10.0 S</p>
       <div id="reveal-burn" aria-hidden="true"><span id="reveal-burn-fill"></span></div>
-      <div class="foot">
-        <span id="reveal-note">LECTURE UNIQUE — CE QUE TU LIS SE DISSOUT</span>
-      </div>
     </div>
-    <!-- The reader's civic gesture, muted by design (reveal_sheet.dart):
-         a duty available, never a suggestion. -->
+    <!-- The reader's quiet doors (reveal_sheet.dart): the care line only
+         when the words carried weight; the civic gesture, muted by
+         design — a duty available, never a suggestion. -->
+    <button type="button" id="reveal-care" class="quiet small" hidden>Si ces mots pèsent — un soutien existe</button>
     <button type="button" id="reveal-report" class="quiet small is-muted" hidden>Signaler</button>
     <div id="reveal-fate" hidden>
       <div class="sling">
@@ -182,9 +189,13 @@
       <p class="mono-hint" id="fate-hint">GLISSE VERS LE HAUT POUR RELANCER — VERS LE BAS POUR REPOSER</p>
       <button type="button" id="fate-leave" class="quiet small">Repartir sans rien</button>
     </div>
+    <!-- The trace: the field carries no border, the count of the allotted
+         length stands under it, at the right (reveal_sheet.dart,
+         _buildTrace: counterStyle). -->
     <div id="reveal-trace" hidden>
       <p class="mono-hint" id="trace-hint">LAISSE UNE TRACE — UNE LIGNE, SANS RÉPONSE POSSIBLE.<br>CELUI QUI A LANCÉ CET ÉCHO NE SAURA JAMAIS QUI TU ES.</p>
-      <input id="trace-input" maxlength="140" placeholder="une ligne, puis le vide" autocomplete="off">
+      <input id="trace-input" maxlength="140" placeholder="une ligne, puis le vide" autocomplete="off" aria-describedby="trace-count">
+      <p id="trace-count" class="trace-count" aria-hidden="true">0/140</p>
       <button type="button" id="trace-send" class="door">Envoyer la trace</button>
       <button type="button" id="trace-skip" class="quiet small">Repartir sans rien</button>
     </div>
@@ -253,18 +264,20 @@
   </section>
 
   <!-- The signal: two ways out (reception_sheet.dart) — BRÛLER, or PLUS
-       TARD: the star keeps pulsing. -->
+       TARD: the star keeps pulsing. The trace stands first, then its
+       name in rose UNDER it. Before anyone reads it, the same sheet says
+       the star still drifts, with its live measures. -->
   <section id="reception" class="sheet" role="dialog">
-    <div class="kicker">TON ÉCHO A ÉTÉ LU</div>
+    <div id="reception-kicker" class="kicker">TON ÉCHO A ÉTÉ LU</div>
     <p id="reception-tale" class="serif-sub">Un inconnu l’a intercepté quelque part dans le vide.<br>L’écho n’existe plus — ce signal est tout ce qui revient.</p>
     <div id="reception-meta"></div>
-    <p class="mono-hint">TRACE — LECTURE UNIQUE</p>
     <p id="reception-trace"></p>
+    <p class="mono-hint" id="reception-label">TRACE — LECTURE UNIQUE</p>
     <!-- The author's quiet door (V3.88): a stranger's line can land on
          a wound — offered only when the words carried weight. -->
     <button type="button" id="reception-care" class="quiet small" hidden>Si ces mots pèsent — un soutien existe</button>
     <button type="button" id="reception-burn" class="door">Brûler le signal</button>
-    <div class="foot"><span>LE SIGNAL N’EXISTE QU’UNE FOIS — LE BRÛLER, C’EST LE LAISSER PARTIR POUR DE BON.</span></div>
+    <div class="foot" id="reception-foot"><span>Le signal n’existe qu’une fois — le brûler, c’est le laisser partir pour de bon.</span></div>
     <button type="button" id="reception-later" class="quiet">Plus tard — l’étoile continuera de pulser</button>
   </section>
 

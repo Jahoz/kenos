@@ -100,6 +100,17 @@ export function createCursor(root: HTMLElement, { wantsReducedMotion, probe }: C
     node.style.setProperty('--ring-hue', hue);
   }
 
+  // Under the reading's veil the hand seeks: the veil hides the sky, and
+  // the hand does not see through it (the reading and the signal are the
+  // two sheets that veil the whole page).
+  function veiled(): boolean {
+    for (const id of ['reveal', 'reception']) {
+      const sheet = document.getElementById(id);
+      if (sheet !== null && sheet.classList.contains('is-open')) return true;
+    }
+    return false;
+  }
+
   function classify(event: PointerEvent): void {
     const target = event.target instanceof Element ? event.target : null;
     if (target !== null && target.closest(TEXT) !== null) return enter('text');
@@ -107,7 +118,7 @@ export function createCursor(root: HTMLElement, { wantsReducedMotion, probe }: C
     if (control !== null) return enter((control as HTMLButtonElement).disabled ? 'void' : 'act');
     // The sky answers only where nothing stands over it — and only
     // while the page is free to travel.
-    if ((target === canvas || target === document.body) && !hold) {
+    if ((target === canvas || target === document.body) && !hold && !veiled()) {
       const hit = probe(event.clientX, event.clientY);
       if (hit !== null) return enter(hit.inRange ? 'star' : 'far', hit);
     }

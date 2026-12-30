@@ -1226,46 +1226,8 @@ body.is-symphony #hint {
   min-width: 220px;
 }
 
-/* The signal: two doors of its own (BRÛLER, PLUS TARD) — the sheet
-   itself is not one. */
-#reception .foot {
-  margin-top: 6px;
-}
-
-#reception-later {
-  margin-top: 4px;
-}
-
-#reception-tale {
-  margin: 14px 0 14px;
-  font-size: 16px;
-  line-height: 1.5;
-}
-
-#reception-meta {
-  font-size: 9px;
-  letter-spacing: 2.5px;
-  line-height: 1.8;
-  color: rgba(245, 158, 11, 0.8);
-}
-
-#reception .mono-hint {
-  margin-top: 18px;
-}
-
-#reception-trace {
-  margin: 8px 0 4px;
-  font-family: var(--serif);
-  font-size: 20px;
-  font-style: italic;
-  color: var(--light);
-}
-
-#reception-burn {
-  display: block;
-  width: 100%;
-  margin-top: 14px;
-}
+/* The signal (reception_sheet.dart) lives with the reading, under the
+   whole veil — at the end of this file. */
 
 /* The Mirror. */
 #mirror {
@@ -4771,29 +4733,22 @@ body.is-reduced #reveal.is-slinging {
 /* ── The quiet sky ── The Dart's sheets are dialogs of the root
    navigator (showGeneralDialog): a barrier of void over the whole sky —
    nothing of the HUD reads through, and the sky's furniture waits in the
-   dark until the sheet goes. Two of them veil at 54 % instead
-   (reveal_sheet.dart, reception_sheet.dart: Colors.black54): the reading
-   and the reception keep their glass and the sky dimmed behind them.
-   One rule for every sheet — never sheet by sheet. */
+   dark until the sheet goes. The reading and the reception are routes of
+   their own, veiled whole (the block at the foot of this sheet): their
+   furniture waits like every other's. One rule for every sheet — never
+   sheet by sheet. */
 .sheet {
   background: var(--void-deep);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
 
-#reveal,
-#reception {
-  background: rgba(7, 9, 15, 0.82);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-}
-
-body:has(.sheet.is-open):not(:has(#reveal.is-open, #reception.is-open)) #hud,
-body:has(.sheet.is-open):not(:has(#reveal.is-open, #reception.is-open)) #stances,
-body:has(.sheet.is-open):not(:has(#reveal.is-open, #reception.is-open)) #fold,
-body:has(.sheet.is-open):not(:has(#reveal.is-open, #reception.is-open)) #origin,
-body:has(.sheet.is-open):not(:has(#reveal.is-open, #reception.is-open)) #labels,
-body:has(.sheet.is-open):not(:has(#reveal.is-open, #reception.is-open)) #hint {
+body:has(.sheet.is-open) #hud,
+body:has(.sheet.is-open) #stances,
+body:has(.sheet.is-open) #fold,
+body:has(.sheet.is-open) #origin,
+body:has(.sheet.is-open) #labels,
+body:has(.sheet.is-open) #hint {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -5423,3 +5378,346 @@ body.is-reduced #symphony-legend .timbre::before {
   transition: none;
 }
 /* ── End of the Symphonie's desk ── */
+
+/* ── THE READING AND THE SIGNAL: THE WHOLE VEIL (visual audit, round 2,
+   30/12) ── reveal_sheet.dart and reception_sheet.dart are routes of
+   their own: a Scaffold laid over a blur of fourteen and the void at
+   72 %, themselves behind a barrier of black at 54 %. Nothing of the
+   sky's furniture stands there, and what burns brightest in the sky —
+   the gouffre — never burns behind a text that is read once. The panel
+   is the Dart's: 460 at most, centred, every line centred, speaking
+   straight on the veiled void — no card, no glass. Read from here down. */
+
+/* The veil stands over the sky and its furniture (z 0–3), under the
+   panel (z 5), the ether's word (z 8) and the shell's bars. It is the
+   route: a touch outside the panel reaches nothing of the sky. Its
+   darkness is the Dart's two layers together — a barrier of black at
+   54 % under the void at 72 %: one minus the product of what each
+   lets through, 0.46 × 0.28. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  background: rgba(3, 5, 8, 0.87);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 550ms ease, visibility 0s linear 550ms;
+}
+
+body:has(#reveal.is-open, #reception.is-open)::before {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 550ms ease, visibility 0s;
+}
+
+body.is-reduced::before {
+  transition: none;
+}
+
+#reveal,
+#reception {
+  top: calc((100vh - var(--kenos-bar-h, 0px)) / 2);
+  bottom: auto;
+  width: min(460px, 100vw);
+  max-height: calc(94vh - 16px - var(--kenos-bar-h, 0px));
+  padding: 26px 30px 22px;
+  overflow-y: auto;
+  text-align: center;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transform: translate(-50%, calc(-50% + 16px));
+}
+
+#reveal.is-open,
+#reception.is-open {
+  transform: translate(-50%, -50%);
+}
+
+/* reception_sheet.dart breathes twenty above and below its column, the
+   reading (reveal_sheet.dart) twenty-six and twenty-two. */
+#reception {
+  padding-top: 20px;
+  padding-bottom: 20px;
+}
+
+#reveal.is-slinging {
+  transform: translate(-50%, calc(-50% + var(--sling, 0px)));
+}
+
+/* The title (_buildReading): the machine's voice in teal, then thirty-
+   four before the text. Shown for the reading alone. */
+#reveal-title {
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: rgba(20, 184, 166, 0.9);
+}
+
+/* The text: thirty-four under the title, twenty under it — and the
+   voyage forty under the text when nothing travelled, twenty under
+   what did (the Dart's own breaths). */
+#reveal-text {
+  margin: 34px 0 20px;
+  text-align: center;
+}
+
+#reveal-text.is-italic {
+  margin: 20px 0 30px;
+  font-size: 22px;
+  color: rgba(244, 244, 246, 0.92);
+}
+
+#reveal-extra:not(:empty) {
+  margin: 0 0 20px;
+}
+
+#reveal-extra:empty + #reveal-meta {
+  margin-top: 20px;
+}
+
+/* The voyage, told in its own lines (V3.26): where it set out from, in
+   teal, when the author chose to say; how long it drifted, in the light
+   at six tenths; how far from the eye it was launched, in cyan. Twenty-
+   eight under it all before the end. The intention is not named here:
+   the Dart does not name it. At the fate and the trace the same node
+   carries the panel's first line — the word in the light at four
+   tenths, nine of voice, four apart. */
+#reveal-meta {
+  margin: 0;
+  font-size: 9px;
+  letter-spacing: 4px;
+  text-align: center;
+  color: rgba(244, 244, 246, 0.4);
+}
+
+#reveal-meta p {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 3px;
+  line-height: 1.6;
+}
+
+.reveal-origin {
+  padding-bottom: 10px;
+  color: rgba(20, 184, 166, 0.75);
+}
+
+.reveal-drift {
+  color: rgba(244, 244, 246, 0.6);
+}
+
+.reveal-launch {
+  padding-top: 8px;
+  color: rgba(34, 211, 238, 0.7);
+}
+
+#reveal-reading {
+  margin-top: 28px;
+}
+
+/* The fate (V3.91, _buildFate): the word in the light at four tenths,
+   then thirty, then the line of the serif in italics. */
+#reveal-fate {
+  margin-top: 30px;
+}
+
+/* The rail (_SlingRail): RELANCER outlined in teal at four tenths, nine
+   of voice, the arrow in teal; REPOSER a text under it, eight of voice,
+   the arrow in the light at six tenths. */
+#fate-relaunch {
+  min-width: 0;
+  padding: 10px 18px;
+  font-size: 9px;
+  color: var(--light);
+  background: transparent;
+  border: 1px solid rgba(20, 184, 166, 0.4);
+}
+
+#fate-relaunch:hover:not(:disabled) {
+  background: rgba(20, 184, 166, 0.08);
+}
+
+#fate-rest {
+  font-size: 8px;
+  color: rgba(244, 244, 246, 0.6);
+}
+
+#fate-hint {
+  margin: 10px 0 14px;
+  font-size: 7.5px;
+  letter-spacing: 1.5px;
+  color: rgba(244, 244, 246, 0.28);
+}
+
+/* The trace (_buildTrace): two lines in the light at 45 hundredths, then
+   the field without a border — the line centred in the serif, its
+   placeholder in italics at a fifth —, the count of the allotted length
+   at a third of the light under it, the door, then the quiet exit. */
+#trace-hint {
+  margin: 0;
+  font-size: 9.5px;
+  letter-spacing: 1px;
+  line-height: 1.9;
+  color: rgba(244, 244, 246, 0.45);
+}
+
+/* The trace's order (reveal_sheet.dart, _buildTrace): twenty-six above
+   the question, fourteen under it, the two lines, eighteen, the door
+   the echo carried — it stands until the panel closes —, twenty-six,
+   the line to write; sixteen under the last hand. */
+#reveal.is-trace {
+  padding-bottom: 16px;
+}
+
+#reveal.is-trace #reveal-text.is-italic {
+  margin: 0 0 14px;
+}
+
+#reveal.is-trace #reveal-extra:not(:empty) {
+  margin: 18px 0 0;
+}
+
+#trace-input {
+  margin-top: 26px;
+  padding: 8px 0;
+  font-family: var(--serif);
+  font-size: 16px;
+  letter-spacing: 0;
+  text-align: center;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  caret-color: var(--teal);
+}
+
+#trace-input:focus {
+  border-color: transparent;
+}
+
+#trace-input::placeholder {
+  font-style: italic;
+  color: rgba(244, 244, 246, 0.2);
+}
+
+#trace-count {
+  margin: 4px 0 0;
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-align: right;
+  color: rgba(244, 244, 246, 0.33);
+}
+
+#reveal-trace .door {
+  margin-top: 22px;
+}
+
+#trace-skip {
+  margin-top: 10px;
+}
+
+/* The signal (reception_sheet.dart): its title in the mono, ten over
+   three — teal at nine tenths once the echo was read, the light at four
+   tenths while nobody has (« TON ÉCHO DÉRIVE ENCORE »); the tale in the
+   light at six tenths, sixteen and a half over one and three quarters;
+   the drift in the light at 65 hundredths and the distance in cyan,
+   eight between them; thirty-four, the trace deciphered in the serif
+   (secretStyle: nineteen over one and three quarters, the light); then
+   — UNDER it, thirty lower — the word in rose, destruction's own, eight
+   of voice, four apart; the care door fourteen under it, when it stands;
+   thirty-six, the burn — the theme's own door, wide as the panel; six,
+   the foot; eight, PLUS TARD. */
+#reception-kicker {
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: rgba(20, 184, 166, 0.9);
+}
+
+#reception.is-waiting #reception-kicker {
+  color: rgba(244, 244, 246, 0.4);
+}
+
+#reception-tale {
+  margin: 26px 0 30px;
+  font-size: 16.5px;
+  line-height: 1.75;
+  color: rgba(244, 244, 246, 0.6);
+}
+
+#reception-meta {
+  font-size: 11px;
+  letter-spacing: 3px;
+  line-height: 1.6;
+  color: rgba(244, 244, 246, 0.65);
+}
+
+#reception-meta .reception-distance {
+  margin-top: 8px;
+  color: rgba(34, 211, 238, 0.7);
+}
+
+#reception-trace {
+  margin: 34px 0 0;
+  font-family: var(--serif);
+  font-size: 19px;
+  font-style: italic;
+  line-height: 1.75;
+  color: var(--light);
+}
+
+/* No line came back: the silence is also an answer — seventeen, in the
+   light at five tenths, nothing to decipher. */
+#reception-trace.is-silence {
+  font-size: 17px;
+  line-height: 1.3;
+  color: rgba(244, 244, 246, 0.5);
+}
+
+#reception-label {
+  margin: 30px 0 0;
+  font-size: 8px;
+  letter-spacing: 4px;
+  line-height: 1.3;
+  /* AppColors.roseText */
+  color: #fb7185;
+}
+
+#reception-care {
+  margin-top: 14px;
+  letter-spacing: 2px;
+  color: rgba(20, 184, 166, 0.55);
+}
+
+#reception .foot {
+  margin-top: 6px;
+}
+
+#reception .foot span {
+  font-size: 8px;
+  letter-spacing: 1.5px;
+  line-height: 1.8;
+  color: rgba(244, 244, 246, 0.35);
+}
+
+#reception-burn {
+  display: block;
+  width: 100%;
+  margin-top: 36px;
+}
+
+#reception-later {
+  margin-top: 8px;
+}
+
+/* The quiet hands speak as the Dart writes them — in capitals. */
+.quiet {
+  text-transform: uppercase;
+}
+/* ── End of the reading and the signal ── */

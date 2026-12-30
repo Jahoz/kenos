@@ -1,6 +1,7 @@
 import { careThemes } from '../guards/care';
 import { EXCERPT_LABELS, doorUrl } from '../ether/excerpt';
 import { mediaWords, playAudio, stopPlayback } from '../ether/media';
+import { distanceLabel, receptionDriftLabel } from '../ether/reception-words';
 import { PLAQUE_LINES } from '../sky/plaque';
 import { DURATIONS, THEMES, type ThemeWire } from '../sky/tokens';
 import { resonanceMessage, type UserStats } from '../stats/stats';
@@ -22,7 +23,9 @@ const CLARITY_MS = 3500;
 const VEIL_SEED = 7919;
 const VEIL_STEP_PX = 14;
 const VEIL_JITTER_PX = 5;
-const SCRAMBLE_GLYPHS = '▪▫◦∙·:⋅—/\\|<>0123456789ABCDEFΔΣΩ';
+// scramble_text.dart: the machine's glyphs — blocks, signs, strokes —
+// never a letter or a digit of ours.
+const SCRAMBLE_GLYPHS = '█▓▒░#%&@*<>~^/\\|=+';
 const SCRAMBLE_FRAME_MS = 40;
 // origin_node.dart: nine motes at most, the warmth of the ember.
 const MAX_MOTES = 9;
@@ -85,9 +88,19 @@ export interface MirrorDraft {
   readonly theme: ThemeWire;
 }
 
-// The reading's header line.
+// The reading's voyage, in lines of its own (reveal_sheet.dart, V3.26):
+// where the light set out from — empty when its author said nothing —,
+// how long it drifted, and how far from the eye it was launched — empty
+// when it stood closer than a hundredth. Each line already speaks the
+// page's voice.
+export interface ReadingVoyage {
+  readonly origin: string;
+  readonly drift: string;
+  readonly launch: string;
+}
+
 export interface RevealOptions {
-  readonly meta: string;
+  readonly voyage: ReadingVoyage;
 }
 
 // Whether the attachments skip the clarity wait.
@@ -147,6 +160,13 @@ export interface ReceptionOptions {
   readonly onBurn: () => void;
   readonly onLater: () => void;
   readonly onCare: () => void;
+}
+
+// The signal before anyone read the echo (reception_sheet.dart,
+// reception == null): when the star was sealed, and the way back.
+export interface SignalWaitingOptions {
+  readonly createdAtMs: number;
+  readonly onBack: () => void;
 }
 
 // A note on the Symphonie's desk (symphony.ts): an answer glyph, or a
@@ -275,6 +295,7 @@ export interface Hud {
   openPlaque(options: PlaqueOptions): void;
   closePlaque(): void;
   openReception(options: ReceptionOptions): void;
+  openSignalWaiting(options: SignalWaitingOptions): void;
   closeReception(): void;
   setMapVisible(visible: boolean): void;
   mapCanvas(): HTMLCanvasElement;
@@ -324,6 +345,7 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
   const territoryWhisper = byId<HTMLElement>('territory-whisper');
   const seuil = byId<HTMLElement>('seuil');
   const reveal = byId<HTMLElement>('reveal');
+  const revealTitle = byId<HTMLElement>('reveal-title');
   const revealMeta = byId<HTMLElement>('reveal-meta');
   const revealText = byId<HTMLElement>('reveal-text');
   const revealReading = byId<HTMLElement>('reveal-reading');
@@ -337,6 +359,7 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
   const revealCare = byId<HTMLButtonElement>('reveal-care');
   const revealReport = byId<HTMLButtonElement>('reveal-report');
   const traceInput = byId<HTMLInputElement>('trace-input');
+  const traceCount = byId<HTMLElement>('trace-count');
   const lecture = byId<HTMLElement>('lecture');
   const plaque = byId<HTMLElement>('plaque');
   const plaqueKind = byId<HTMLElement>('plaque-kind');
@@ -349,6 +372,14 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
   const plaqueTravel = byId<HTMLButtonElement>('plaque-travel');
   const plaqueShare = byId<HTMLButtonElement>('plaque-share');
   const reception = byId<HTMLElement>('reception');
+  const receptionKicker = byId<HTMLElement>('reception-kicker');
+  const receptionTale = byId<HTMLElement>('reception-tale');
+  const receptionMeta = byId<HTMLElement>('reception-meta');
+  const receptionTrace = byId<HTMLElement>('reception-trace');
+  const receptionLabel = byId<HTMLElement>('reception-label');
+  const receptionBurn = byId<HTMLButtonElement>('reception-burn');
+  const receptionFoot = byId<HTMLElement>('reception-foot');
+  const receptionLater = byId<HTMLButtonElement>('reception-later');
   const receptionCare = byId<HTMLButtonElement>('reception-care');
   const mirror = byId<HTMLElement>('mirror');
   const mirrorText = byId<HTMLTextAreaElement>('mirror-text');
@@ -518,6 +549,7 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     );
 
     // The reading's furniture (reveal_sheet.dart).
+    revealTitle.textContent = speak.pick('ÉCHO INTERCEPTÉ — LECTURE UNIQUE', 'ECHO INTERCEPTED — ONE SINGLE READING');
     revealCare.textContent = speak.pick('Si ces mots pèsent — un soutien existe', 'IF THESE WORDS WEIGH — SUPPORT EXISTS');
     revealReport.textContent = speak.pick('Signaler', 'REPORT');
     byId<HTMLButtonElement>('fate-relaunch').textContent = `↗ ${speak.pick('Relancer — un autre la lira', 'RELAUNCH — ANOTHER WILL READ IT')}`;
@@ -621,6 +653,10 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     cancelAnimationFrame(veilFrame);
     clearTimeout(timers.get(revealExtra));
     stopPlayback();
+    // The trace had the door between its lines and its field: the block
+    // goes back where the reading wants it.
+    reveal.classList.remove('is-trace');
+    reveal.insertBefore(revealExtra, revealReading);
     revealExtra.replaceChildren();
     revealExtra.classList.remove('is-clear', 'is-instant', 'is-fate', 'is-burned');
     delete revealExtra.dataset.echo;
@@ -732,6 +768,52 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     timbreChips.forEach((chip, index) => chip.classList.toggle('is-lit', index === timbre));
   }
   // ── End of LA CHANSON ET LES ONDES ─────────────────────────────────
+
+  // ── The signal's sheet helpers (reception_sheet.dart) ──────────────
+  // Two measures, two lines: the drift in the light at 65 hundredths,
+  // the distance travelled — kilometres, then astronomical units
+  // (reception.dart) — in cyan, eight under it. The tale: lines of the
+  // serif, one under the other.
+  function paintReceptionMeasures(drift: string, distance: string): void {
+    receptionMeta.replaceChildren();
+    const drifted = document.createElement('p');
+    drifted.className = 'reception-drift';
+    drifted.textContent = `DÉRIVÉ PENDANT ${drift}`;
+    const travelled = document.createElement('p');
+    travelled.className = 'reception-distance';
+    travelled.textContent = `DISTANCE PARCOURUE ≈ ${distance}`;
+    receptionMeta.append(drifted, travelled);
+  }
+
+  function receptionTaleLines(lines: readonly string[]): void {
+    receptionTale.replaceChildren();
+    lines.forEach((line, index) => {
+      if (index > 0) receptionTale.appendChild(document.createElement('br'));
+      receptionTale.appendChild(document.createTextNode(line));
+    });
+  }
+
+  // The veil is a way out too (reception_sheet.dart:
+  // barrierDismissible — a tap outside lets the sheet go the way PLUS
+  // TARD does, nothing burnt; the reading's veil is not one,
+  // reveal_sheet.dart). The tap that opened the sheet ends in a click
+  // of its own: its press began before the sheet — it never closes it.
+  let veilWay: (() => void) | null = null;
+  let veilOpenedAtMs = -Infinity;
+  let veilPressAtMs = -Infinity;
+  window.addEventListener(
+    'pointerdown',
+    (event) => {
+      veilPressAtMs = event.timeStamp;
+    },
+    { capture: true, passive: true },
+  );
+  document.addEventListener('click', (event) => {
+    if (veilWay === null || veilPressAtMs < veilOpenedAtMs) return;
+    if (event.target instanceof Node && reception.contains(event.target)) return;
+    veilWay();
+  });
+  // ── End of the signal's sheet helpers ──────────────────────────────
 
   return {
     // ── The HUD's two lines (map_screen.dart) ───────────────────────
@@ -1234,9 +1316,21 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     },
 
     // ── The reveal: reading, then fate, then the trace ───────────────
-    openReveal({ meta }: RevealOptions): void {
+    openReveal({ voyage }: RevealOptions): void {
       clearRevealExtra();
-      revealMeta.textContent = meta;
+      // The voyage in the Dart's order, a line each (reveal_sheet.dart,
+      // _buildReading): under the text and what travelled with it, over
+      // the end. The title in teal stands for the reading alone.
+      reveal.insertBefore(revealMeta, revealReading);
+      revealMeta.replaceChildren();
+      for (const [className, words] of [['reveal-origin', voyage.origin], ['reveal-drift', voyage.drift], ['reveal-launch', voyage.launch]] as const) {
+        if (words === '') continue;
+        const line = document.createElement('p');
+        line.className = className;
+        line.textContent = words;
+        revealMeta.appendChild(line);
+      }
+      show(revealTitle, true);
       // A fresh reading: the page forgets the last fate's italics.
       revealText.className = '';
       show(revealReading, true);
@@ -1256,7 +1350,7 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
 
     revealText(text: string, instant: boolean): Promise<void> {
       revealText.dataset.instant = instant ? 'yes' : 'no';
-      return scramble(revealText, text, 'in');
+      return scramble(revealText, text, 'in', DURATIONS.readingScrambleMs);
     },
 
     // What travelled with the thought (reveal_sheet.dart): the veiled
@@ -1478,6 +1572,10 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     // The fate moment (V3.91): two hands — RELANCER, REPOSER — the sling
     // (swipe up relaunches, down lets it rest) and the quiet exit.
     showFate({ onDecide }: FateOptions): void {
+      show(revealTitle, false);
+      // The Dart's fate panel (_buildFate) opens with the word: the line
+      // goes back above the text for the fate and stays there for the trace.
+      reveal.insertBefore(revealMeta, revealText);
       revealMeta.textContent = speak.pick('L’ÉCHO S’EST DISSOUS.', 'THE ECHO HAS DISSOLVED.');
       revealText.className = 'is-italic';
       revealText.textContent = speak.pick('son destin t\'appartient', 'its fate is yours now');
@@ -1555,13 +1653,26 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     },
 
     showTrace({ onDecide }: TraceOptions): void {
+      show(revealTitle, false);
       revealMeta.textContent = '';
       revealText.className = 'is-italic';
       revealText.textContent = speak.pick('As-tu été touché ?', 'Were you touched?');
       show(revealFate, false);
       show(revealTrace, true);
       revealExtra.classList.remove('is-fate');
+      // The Dart's trace (reveal_sheet.dart, _buildTrace): the question,
+      // fourteen, the two lines, eighteen, the door the echo carried — it
+      // stands until the panel closes —, twenty-six, the line to write.
+      reveal.classList.add('is-trace');
+      revealTrace.insertBefore(revealExtra, traceInput);
       traceInput.value = '';
+      // The count of the allotted length (reveal_sheet.dart, maxLength's
+      // counter): under the field, at the right, out of the ear's way.
+      const countTrace = (): void => {
+        traceCount.textContent = `${traceInput.value.length}/${traceInput.maxLength}`;
+      };
+      countTrace();
+      traceInput.oninput = countTrace;
       byId<HTMLButtonElement>('trace-send').onclick = () => onDecide(traceInput.value.trim());
       byId<HTMLButtonElement>('trace-skip').onclick = () => onDecide(null);
       traceInput.onkeydown = (event) => {
@@ -1571,12 +1682,14 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
 
     hideTrace(): void {
       show(revealTrace, false);
+      traceInput.oninput = null;
       if (document.activeElement === traceInput) traceInput.blur();
     },
 
     // The verdict of a gesture — the phoenix, a refusal, a trace — stays
     // a moment, then the sheet leaves.
     showVerdict({ text, tone }: VerdictOptions): Promise<void> {
+      show(revealTitle, false);
       revealMeta.textContent = '';
       show(revealReading, false);
       show(revealFate, false);
@@ -1645,22 +1758,64 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     // two ways out — BRÛLER by the hand, or PLUS TARD (the star keeps
     // pulsing). V3.88 — the author's quiet door: a stranger's line can
     // land on a wound; it stands only when the words carried weight,
-    // never in the face of the trace.
+    // never in the face of the trace. The sheet speaks French to
+    // everyone, as the Dart writes it: none of its words are picked. Its
+    // measures, its tale's lines and its veil's tap are dressed above,
+    // among the sheet's helpers.
     openReception({ drift, distance, trace, hasTrace, onBurn, onLater, onCare }: ReceptionOptions): void {
-      // reception_sheet.dart: « DÉRIVÉ PENDANT », then the distance
-      // travelled — kilometres, then astronomical units (reception.dart).
-      byId('reception-meta').textContent = `DÉRIVÉ PENDANT ${drift} · DISTANCE PARCOURUE ≈ ${distance}`;
-      byId('reception-trace').textContent = trace;
-      byId<HTMLButtonElement>('reception-burn').onclick = onBurn;
-      byId<HTMLButtonElement>('reception-later').onclick = onLater;
+      reception.classList.remove('is-waiting');
+      veilOpenedAtMs = performance.now();
+      veilWay = onLater;
+      receptionKicker.textContent = 'TON ÉCHO A ÉTÉ LU';
+      receptionTaleLines(['Un inconnu l’a intercepté quelque part dans le vide.', 'L’écho n’existe plus — ce signal est tout ce qui revient.']);
+      paintReceptionMeasures(drift, distance);
+      // The stranger's line deciphering (ScrambleText, 1 100 ms), and
+      // its name under it — both only when a line came back.
+      const reply = receptionTrace;
+      reply.textContent = trace;
+      reply.classList.toggle('is-silence', !hasTrace);
+      show(reply, true);
+      receptionLabel.hidden = !hasTrace;
+      if (hasTrace) void scramble(reply, trace, 'in', DURATIONS.readingScrambleMs);
+      receptionBurn.textContent = 'Brûler le signal';
+      receptionBurn.onclick = onBurn;
+      show(receptionBurn, true);
+      show(receptionFoot, true);
+      receptionLater.onclick = onLater;
+      show(receptionLater, true);
       const carries = hasTrace && careThemes(trace).length > 0;
       show(receptionCare, carries);
       receptionCare.onclick = carries ? onCare : null;
       reception.classList.add('is-open');
     },
 
+    // The same sheet before anyone reads the echo (reception_sheet.dart,
+    // reception == null): the star still drifts — nobody read it, it
+    // floats intact —, its measures read live at this very moment, and
+    // one door back to the void. The Dart reads them once, at its build.
+    openSignalWaiting({ createdAtMs, onBack }: SignalWaitingOptions): void {
+      reception.classList.add('is-waiting');
+      veilOpenedAtMs = performance.now();
+      veilWay = onBack;
+      receptionKicker.textContent = 'TON ÉCHO DÉRIVE ENCORE';
+      receptionTaleLines(['Personne ne l’a lu. Il flotte,', 'quelque part, intact.']);
+      const seconds = Math.max(0, (Date.now() - createdAtMs) / 1000);
+      paintReceptionMeasures(receptionDriftLabel(seconds), distanceLabel(seconds));
+      show(receptionTrace, false);
+      show(receptionLabel, false);
+      show(receptionCare, false);
+      receptionCare.onclick = null;
+      receptionBurn.textContent = 'Revenir au vide';
+      receptionBurn.onclick = onBack;
+      show(receptionBurn, true);
+      show(receptionFoot, false);
+      show(receptionLater, false);
+      reception.classList.add('is-open');
+    },
+
     closeReception(): void {
       reception.classList.remove('is-open');
+      veilWay = null;
       show(receptionCare, false);
       receptionCare.onclick = null;
     },
