@@ -218,6 +218,8 @@ recommandation sauf refus.
 | 20 | **Sous le voile portrait, le Flutter continue de peindre le ciel.** | Le V4 n'y dessine rien (0 appel de rendu sous le voile, prouvé le 30/12) : la page tient debout ou se tait. |
 | 21 | **La coquille du Flutter tient en deux scripts inline** (écran de marque, barre d'installation), que la CSP interdit. | Portée en module et en feuille (`app/shell.ts`) : même mots, mêmes délais, jamais une ligne inline. |
 | 22 | **Le tampon de loi** dit « V3.94 » dans le Dart. | Le V4 pose « V4 » (`law/stamp.ts`). |
+| 23 | **La voix décidait sur toute la liste des langues.** Le client tournait en anglais dès que l'anglais figurait quelque part dans `navigator.languages` (`some`) : un navigateur « français, puis anglais » rencontrait ENTER, MIRROR, RENOUNCE, SEAL & RELEASE dès son premier voyage (reproduit le 30/12). Le Dart n'écoute qu'une locale (`platformDispatcher.locale`, `kenos_voice.dart`) : mesuré le même jour sur le build Flutter local, il dit ENTRER à ce navigateur. — Régression contre la prod, trouvée par Hugo (« des boutons non traduits »). | La première langue seule décide (`70d6ddc`, test « a French platform that carries English second stays French ») ; une plateforme anglaise garde son premier voyage en anglais, comme la prod. Un choix visible FR · EN sur le Seuil : §8. |
+| 24 | **La grille du gardien ne lisait que le carré** (S15). Depuis « au-delà du carré » (`20260925120000`) une pensée se sème dans [-0,6 ; 1,6]² ; les colonnes générées `sector_x` / `sector_y` (`0004_sector_culling.sql`) n'ont pas de plancher : une pensée à l'ouest ou au nord tombait sur un indice négatif et la grille la jetait — le bord du ciel était invisible au gardien, et toute la face lointaine se repliait dans une case. | Les secteurs lus sur les coordonnées, pliés aux deux bords (`20261230130000_heatmap_floor` : `admin_fetch_metrics` rédéclarée en entier, pgTAP `heatmap_floor.sql`). Les colonnes générées ne sont pas touchées : changer leur expression réécrirait la table de l'éther (ACCESS EXCLUSIVE, chaque ligne recalculée) pour une colonne que l'écrémage lit assez bien. Découpe répétée à sec le 30/12 : 3 gestes, 0 égaré. |
 
 Les dérives de la couche statistiques ont leur table à part : §10.3.
 
@@ -611,6 +613,67 @@ régression : l'arbre Flutter part en `archive/flutter-client-v3.94`
 et quitte `main`. **Chaque geste de cette phase attend le oui d'Hugo**
 (déploiement, puis suppression).
 
+> **Phase 4, le 30/12 (en cours).** La parité fine (P1–P15) est
+> fusionnée (`89677c6`) : la fin de la lecture telle que le Dart la dit
+> (« DESTRUCTION IMMINENTE », la seconde au dixième, la barre rose), la
+> feuille du destin qui suit la main (la fronde), les noms au survol, le
+> murmure de la molette, les anneaux (cicatrices lues, guide de l'œil,
+> compte à rebours, anneau de tenue), les mots du pacte et d'ENTRER sous
+> test, une seule loi de lune, le diamètre de l'étoile, le miroir du
+> foyer, mouvement réduit à 0,15 ; l'éther : dérive 24. La voix : dérive
+> 23 (`70d6ddc`). Sur l'arbre fusionné : lint et types propres, 69
+> fichiers / 575 tests, premier chargement 311,4 Ko gz ; Braise 32/32,
+> couture 11/11, parcours des salons entier, Observatoire 53/53 (le
+> décompte final est posé à la clôture de la phase).
+>
+> Un **audit visuel** écran par écran — le Flutter (build local, HUD à
+> LIAISON) contre le V4, seize écrans, 79 captures aux mêmes dimensions,
+> lues à la résolution réelle — classe : neuf écrans en parité au
+> caractère (le semis et ses deux publics, la plaque, la Braise,
+> l'Observatoire, le pacte, le pli des portes, le paysage) ; trois
+> régressions — le guide des anneaux a perdu « Pour en semer une :
+> SEMER UNE CONSTELLATION, au pied du miroir. », le Miroir reste ouvert
+> après SCELLER & LANCER et l'Impact s'empile dessus, la CARTE DU CIEL
+> est un médaillon d'angle au lieu de la feuille plein écran — ; des
+> écarts de mesure (le trou noir ~1,6× à même zoom, l'italique de
+> l'éveil perdu, les portes en pilules, les feuilles translucides, les
+> titres qui chevauchent à 390 px, les icônes de l'Impact, la braise de
+> l'Aube) et de mot (« TOUCHER » pour « TOUCHE »). Les corrections se
+> font en chantiers : le visuel, puis la chanson et les ondes (l'interface
+> de composition qu'Hugo a demandé de soigner), puis la CARTE et le
+> trou noir. Ce que le V4 apporte en plus, à garder : les étiquettes
+> d'astres, la lune texturée, les postures VUE OBLIQUE / VUE DU CIEL, le
+> lensing, la cadence racontée, les territoires nommés, les ondes visibles,
+> le murmure post-scellement, des voiles propres.
+>
+> Mimosa, sur les commits de la phase : deux avis « moyen » de taint
+> inter-fichiers sur `client/src/main.ts` (la synchro de la carte et les
+> arrêts du clavier — le contenu de l'éther vers des `textContent`), un
+> avis « haut » sur un test qui interdit `eval` par son nom
+> (`app/no-html-sinks.test.ts`), et des scans sans conclusion
+> (`scanner_enobufs`). Jamais « le projet est sûr » : l'audit profond de
+> fin de phase en dit l'état.
+
+> **La bascule, en commandes — chaque geste attend le oui d'Hugo.**
+> 1. Les fusions, dans l'ordre : portfolio-os #4, puis kenos #38, #39,
+>    #40, puis la PR de la phase 3–4.
+> 2. L'éther : pour chaque migration nouvelle (`20261230051000`,
+>    `20261230060000`, `20261230120000`, `20261230130000`) la répétition
+>    `PROD_ADMIN_DRY=1 bash scripts/prod_admin.sh filemulti <fichier>`,
+>    puis l'application `PROD_ADMIN_RECORD=1` sur le même fichier — geste
+>    non atomique (geste à geste, puis une ligne par version dans
+>    `supabase_migrations.schema_migrations`) : les signatures se lisent
+>    sur la prod avant et après ; puis `notify pgrst, 'reload schema'`.
+> 3. Le client : `KENOS_BASCULE=1 make deploy-web` — la porte refuse tant
+>    que l'éther manque une migration du dépôt (la garde des traces jamais
+>    posée est écartée nommément : `WAIVED=" 20260929120000 "`), remplace
+>    le joker Supabase par l'hôte exact dans la CSP servie, prouve la
+>    prévisualisation avant de promouvoir.
+> 4. En cas de retour : `make deploy-rollback` (le Flutter, déployé à
+>    l'identique).
+> 5. À J+7, sur un oui : l'arbre Flutter part en
+>    `archive/flutter-client-v3.94` et quitte `main`.
+
 ## 8. Ce qui attend un mot d'Hugo
 
 1. **Merger les deux PR, dans cet ordre** — Jahoz/portfolio-os#4 (la
@@ -709,6 +772,24 @@ et quitte `main`. **Chaque geste de cette phase attend le oui d'Hugo**
     pas. Mimosa, aux deux commits : mêmes avis « moyen » que le point 10
     (devenus `client/src/main.ts:331` et `:647` — mêmes sites), scan
     encore incomplet.
+13. **La ligne de production** : tout ce qui précède s'arrête à la
+    porte — fusions dans l'ordre, migrations de l'éther, bascule. Un
+    seul mot de toi ouvre la suite (§7, « la bascule, en commandes »).
+14. **Des mots que le V4 invente**, à valider ou à retirer :
+    « SCELLÉE — MÊME TU NE LA RELIRAS PLUS » (le murmure après le
+    scellement ; la prod referme la feuille sans un mot) ;
+    « LE CIEL SOUFFLE — 17 S » (la cadence racontée ; la prod laisse
+    l'RPC refuser) ; « FERMER » sur des feuilles que la prod ferme d'une
+    flèche (Impact, Observatoire, bibliothèque).
+15. **La voix au choix** (dérive 23) : un choix discret FR · EN sur le
+    Seuil, retenu pour le corps, au lieu d'une langue devinée. Ma
+    réserve : un choix EN volontaire mène dans un produit dont seul le
+    premier voyage est anglais — à trancher avec la dérive 13 (la liste
+    « jamais traduit »). Rien n'est posé.
+16. **Des mots de la prod que le V4 garde bien qu'ils surprennent** :
+    « UNE LIGNE, À L'AVEUGLE » pour une chanson ; « SON ─ ON » sur le
+    pli des portes ; « Écouter » dans un Miroir anglais. La loi du port
+    les reprend au caractère ; les changer est un mot à toi.
 
 ## 9. Roadmap+ — la Symphonie sur le réseau
 
