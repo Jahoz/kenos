@@ -145,6 +145,38 @@ describe('the sync', () => {
     expect(onLanded).toHaveBeenCalledTimes(1);
   });
 
+  it('a ring the ether no longer returns takes what these hands were told about it — a kept object stays (S10)', async () => {
+    const store = createRingStore({ storage: memoryStorage() });
+    let metas: readonly ConstellationMeta[] = [meta('a', { state: 'CLOSED', lineCount: 2, target: 2 }), meta('b')];
+    const sync = createConstellationSync({ repository: { fetchVisible: async () => metas }, store });
+    await sync.refresh();
+    store.memory?.markContributed('a');
+    store.memory?.markContributed('b');
+    store.memory?.markClosureTold('a');
+    store.keep({ id: 'a', kind: 'constellation', x: 0.3, y: 0.7, texts: ['un', 'deux'], target: 2, keptAt: 5, curatedBy: null });
+    expect(store.memory?.contributedTo('a')).toBe(true);
+    // The ether lets both go: the told stories follow, the kept one remains.
+    metas = [];
+    await sync.refresh();
+    expect(store.rings).toEqual([]);
+    expect(store.memory?.contributedTo('a')).toBe(false);
+    expect(store.memory?.contributedTo('b')).toBe(false);
+    expect(store.memory?.closureTold('a')).toBe(false);
+    expect(store.memory?.isKept('a')).toBe(true);
+  });
+
+  it('past the ether’s hundred an absent ring is not declared dead — the page is full, not the ether empty', async () => {
+    const store = createRingStore({ storage: memoryStorage() });
+    let metas: readonly ConstellationMeta[] = [meta('a')];
+    const sync = createConstellationSync({ repository: { fetchVisible: async () => metas }, store });
+    await sync.refresh();
+    store.memory?.markContributed('a');
+    metas = Array.from({ length: 100 }, (_, index) => meta(`r${index}`));
+    await sync.refresh();
+    expect(store.rings).toHaveLength(100);
+    expect(store.memory?.contributedTo('a')).toBe(true);
+  });
+
   it('an unreachable ether leaves the rings standing — nothing thrown, the page still told nothing', async () => {
     const store = createRingStore({ storage: null });
     store.land([meta('a')]);

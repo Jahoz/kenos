@@ -18,6 +18,7 @@
 
 import type { CorpseRing, RingStore } from './corpse';
 import type { ConstellationRepository } from './repository';
+import { FETCH_LIMIT } from './wire';
 
 // map_screen.dart, initState: the sky breathes every 90 s.
 export const SKY_BREATH_MS = 90_000;
@@ -53,6 +54,19 @@ export function createConstellationSync({ repository, store, onLanded }: Constel
       // The ether is unreachable: the rings stand, the next breath asks
       // again (map_screen.dart: "unreachable", a debugPrint and nothing).
       return null;
+    }
+    // A ring the ether no longer returns is dead — purged at seven days
+    // open, gone at thirty closed, retracted by the guardian. What these
+    // hands were told about it goes with it (PORT_WEB_V4 §10.3, S10 — the
+    // Dart never pruned it). A kept object stays: the reliquaire is the
+    // memory that outlives the ring. Only a whole answer may say "dead":
+    // past the ether's hundred, an absent ring may merely sit beyond the
+    // page.
+    if (metas.length < FETCH_LIMIT) {
+      const alive = new Set(metas.map((meta) => meta.id));
+      for (const ring of store.rings) {
+        if (!alive.has(ring.id)) store.memory?.forget(ring.id);
+      }
     }
     store.land(metas);
     onLanded?.(store.rings);

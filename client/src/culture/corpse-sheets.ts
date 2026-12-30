@@ -512,9 +512,9 @@ export function createCorpseSheets(
     const y = clamp((event.clientY - box.top) / box.height, 0, 1);
     const note = noteForY(y);
     taps.push({ note, atMs: performance.now() - clockStartMs, x, y });
-    // A note chosen is a choice: the hand feels it (kenos_haptics.dart,
-    // themePick — selectionClick), as it does for a ring on the sky.
-    pulse('themePick');
+    // No haptic on a note: the product's pad keeps the hand silent here
+    // (corpse_screen.dart pulses seal and launch alone) — the sound is
+    // the whole answer.
     // A re-listening ends the phrase before it: one phrase at a time.
     still();
     sound(note, PAD_TAP_HOLD_MS, { x: 0, z: 0, loudness: 1, timbre: HUE_TIMBRE[hueOf(x)]! });
