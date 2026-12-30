@@ -26,7 +26,7 @@ const star: Echo = {
   media: null,
 };
 
-function rig() {
+function rig({ onBurnedFall }: { onBurnedFall?: (echo: Echo) => void } = {}) {
   const signal = vi.fn<AuthorSky['signal']>();
   const unsignal = vi.fn<AuthorSky['unsignal']>();
   const sky: AuthorSky = { addEcho: vi.fn<AuthorSky['addEcho']>(), signal, unsignal };
@@ -63,7 +63,7 @@ function rig() {
     fetchDoorPreview: async () => null,
   };
   const onReception = vi.fn();
-  const author = createAuthor({ sky, hud, audio, ether, mirrorSide, onReception });
+  const author = createAuthor({ sky, hud, audio, ether, mirrorSide, onReception, onBurnedFall });
   const ways = { onBurn: () => {}, onLater: () => {}, onCare: () => {} };
   return { author, signal, unsignal, sheets, burnReception, onReception, ways };
 }
@@ -148,6 +148,23 @@ describe('BRÛLER', () => {
     author.burnSignal(star);
     await Promise.resolve();
     expect(burnReception).toHaveBeenCalledTimes(1);
+  });
+
+  // mindful_hold_star.dart, _onSealedTap (V3.86): the burned signal's fall
+  // is fed once the sheet has returned — never for a signal left pulsing.
+  it('lets the burned signal fall into the gouffre — told once, with its echo', () => {
+    const onBurnedFall = vi.fn<(echo: Echo) => void>();
+    const { author, ways } = rig({ onBurnedFall });
+    author.receive({ echoId: star.id, readAt: 1, driftSeconds: 3600, reply: null });
+    author.viewSignal(star, ways);
+    // Seen, not burned: nothing falls.
+    expect(onBurnedFall).not.toHaveBeenCalled();
+    author.burnSignal(star);
+    expect(onBurnedFall).toHaveBeenCalledOnce();
+    expect(onBurnedFall).toHaveBeenCalledWith(star);
+    // A star already let go burns nothing more.
+    author.burnSignal(star);
+    expect(onBurnedFall).toHaveBeenCalledOnce();
   });
 });
 

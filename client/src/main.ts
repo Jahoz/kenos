@@ -15,6 +15,7 @@ import { createRingStore, untoldClosure, type CorpseRing } from './culture/corps
 import { CORPSE_WORDS, createCorpseSheets } from './culture/corpse-sheets';
 import { createDemoConstellations, DemoConstellations } from './culture/demo';
 import type { ConstellationRepository } from './culture/repository';
+import type { Echo } from './ether/echo';
 import { SupabaseConstellations, wireOf } from './culture/supabase';
 import { createConstellationSync } from './culture/sync';
 import { createSalons } from './culture/salons';
@@ -577,6 +578,34 @@ async function boot(): Promise<void> {
 
   // The author's side and the reading ritual: two hands on the same sky —
   // and every act of theirs a line in the ledger.
+  // ── The falls ── V3.82, THE HOLE FED UNSEEN (map_screen.dart): a fall
+  // fed while the gouffre sits outside the frame still happens, and the
+  // sky says it once — the death is never rumor. Phoenix rises stay silent.
+  const HOLE_OFFSTAGE_MARGIN_PX = 40;
+  function holeOffStage(): boolean {
+    const hole = new THREE.Vector3(0, 0, 0).project(camera);
+    const sx = (hole.x + 1) * 0.5 * window.innerWidth;
+    const sy = (1 - hole.y) * 0.5 * window.innerHeight;
+    return hole.z > 1 || sx < -HOLE_OFFSTAGE_MARGIN_PX || sx > window.innerWidth + HOLE_OFFSTAGE_MARGIN_PX || sy < -HOLE_OFFSTAGE_MARGIN_PX || sy > window.innerHeight + HOLE_OFFSTAGE_MARGIN_PX;
+  }
+  function whisperTheHoleFedUnseen(): void {
+    if (holeOffStage()) hud.machineWhisper("LE GOUFFRE S'EST NOURRI.");
+  }
+  // The burned signal's fall (mindful_hold_star.dart, _onSealedTap, V3.86):
+  // fed once the sheet's future resolves — the curtain fully lifted, the
+  // whole spiral visible — from where the star stands, in its theme's core.
+  // Never under « reduce animations », as every fall of the client.
+  const SHEET_CURTAIN_MS = 550;
+  function feedTheBurnedFall(echo: Echo): void {
+    if (wantsReducedMotion()) return;
+    const at = echoPosition(echo, skyNowMs());
+    const color = new THREE.Color(echo.theme.core);
+    window.setTimeout(() => {
+      sky.feedHole({ x: at.x, y: at.y }, color, performance.now(), false);
+      whisperTheHoleFedUnseen();
+    }, SHEET_CURTAIN_MS);
+  }
+  // ── End of the falls ──
   author = createAuthor({
     sky,
     hud,
@@ -597,6 +626,9 @@ async function boot(): Promise<void> {
       if (ledger.countReception(echoId)) ledger.recordReceptionReceived();
       pulse('signal');
     },
+    // ── The falls ── BRÛLER lets the signal fall; PLUS TARD never does.
+    onBurnedFall: (burned) => feedTheBurnedFall(burned),
+    // ── End of the falls ──
   });
   const ritual = createRitual({
     sky,
@@ -685,18 +717,7 @@ async function boot(): Promise<void> {
         onShare: () => void shareThePlace(sight.x, sight.y),
       });
     },
-    // A fall fed the gouffre: said when the hole is out of frame — more
-    // than forty pixels away (map_screen.dart) — so the eye knows what it
-    // missed. A phoenix stays silent.
-    onFall: () => {
-      const hole = new THREE.Vector3(0, 0, 0).project(camera);
-      const sx = (hole.x + 1) * 0.5 * window.innerWidth;
-      const sy = (1 - hole.y) * 0.5 * window.innerHeight;
-      const margin = 40;
-      if (hole.z > 1 || sx < -margin || sx > window.innerWidth + margin || sy < -margin || sy > window.innerHeight + margin) {
-        hud.machineWhisper("LE GOUFFRE S'EST NOURRI.");
-      }
-    },
+    onFall: () => whisperTheHoleFedUnseen(),
     // A vestige opened — held or tapped: the page's panel — it marks the
     // read, and carries the reliquaire's door (showVestigeSheet).
     openVestige: (vestige) => vestigeSheets.openPanel(vestige),
