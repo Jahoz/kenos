@@ -1,7 +1,8 @@
 import { ECHO_MAX_CHARS, LAUNCH_CADENCE_MS } from './demo';
 import { careMoment, careThemes, carriesIdentity, helpLines, piiWarning } from '../guards/care';
 import { THEMES } from '../sky/tokens';
-import { clamp, driftLabel, launchCoords } from '../sky/laws';
+import { clamp, launchCoords } from '../sky/laws';
+import { distanceLabel, receptionDriftLabel } from './reception-words';
 import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
 import type { Echo } from './echo';
 import type { KenosPulse } from '../app/haptics';
@@ -23,8 +24,6 @@ import { launchFailureMessage } from './wire';
 // mirror_screen.dart: the send's bell, then half a second before the
 // sheet leaves.
 const SEND_LINGER_MS = 500;
-// The speed of the void, poetics: the distance a thought travelled.
-const LIGHT_YEARS_PER_HOUR = 0.37;
 
 // The sky (sky.ts), as the author seeds and signals it.
 export interface AuthorSky {
@@ -251,11 +250,12 @@ export function createAuthor({ sky, hud, audio, ether, mirrorSide, guards, onLau
     viewSignal(echo: Echo, { onBurn, onLater, onCare }: SignalOptions): boolean {
       const reception = receptions.get(echo.id);
       if (reception === undefined) return false;
-      // The speed of the void, poetics: the distance a thought travelled.
-      const travelled = ((reception.driftSeconds / 3600) * LIGHT_YEARS_PER_HOUR).toFixed(1);
+      // The signal's two measures (reception.dart): the drift in hours and
+      // minutes, and the distance the thought travelled at the speed of
+      // the void — kilometres, then astronomical units when it gets huge.
       hud.openReception({
-        drift: driftLabel(reception.driftSeconds),
-        distance: travelled,
+        drift: receptionDriftLabel(reception.driftSeconds),
+        distance: distanceLabel(reception.driftSeconds),
         trace: reception.reply ?? 'Aucune trace. Le silence est aussi une réponse.',
         hasTrace: reception.reply !== null,
         onBurn,

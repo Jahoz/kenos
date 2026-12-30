@@ -1406,7 +1406,9 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     // land on a wound; it stands only when the words carried weight,
     // never in the face of the trace.
     openReception({ drift, distance, trace, hasTrace, onBurn, onLater, onCare }: ReceptionOptions): void {
-      byId('reception-meta').textContent = `DÉRIVE PENDANT ${drift} · DISTANCE PARCOURUE ≈ ${distance} A.L.`;
+      // reception_sheet.dart: « DÉRIVÉ PENDANT », then the distance
+      // travelled — kilometres, then astronomical units (reception.dart).
+      byId('reception-meta').textContent = `DÉRIVÉ PENDANT ${drift} · DISTANCE PARCOURUE ≈ ${distance}`;
       byId('reception-trace').textContent = trace;
       byId<HTMLButtonElement>('reception-burn').onclick = onBurn;
       byId<HTMLButtonElement>('reception-later').onclick = onLater;

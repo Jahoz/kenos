@@ -88,7 +88,21 @@ describe('a signal lands once, however many times the poll repeats it', () => {
     author.receive({ echoId: star.id, readAt: 1, driftSeconds: 3600, reply: null });
     expect(author.viewSignal(star, ways)).toBe(true);
     expect(sheets).toHaveLength(1);
-    expect(sheets[0]).toMatchObject({ trace: SILENCE, hasTrace: false, drift: '1 H 00 MIN', distance: '0.4' });
+    expect(sheets[0]).toMatchObject({ trace: SILENCE, hasTrace: false, drift: '1 H 00 MIN', distance: '7.2 UA' });
+  });
+
+  // reception.dart: the distance a thought travelled — kilometres, then
+  // astronomical units when it gets huge; never light-years.
+  it('measures the distance as the Dart does — kilometres, then astronomical units', () => {
+    const { author, sheets, ways } = rig();
+    author.receive({ echoId: star.id, readAt: 1, driftSeconds: 120, reply: null });
+    author.viewSignal(star, ways);
+    expect(sheets[0]).toMatchObject({ drift: '2 MIN', distance: '35\u202F975\u202F095 KM' });
+    author.receive({ echoId: star.id, readAt: 1, driftSeconds: 30 * 86400, reply: null });
+    author.burnSignal(star);
+    author.receive({ echoId: star.id, readAt: 1, driftSeconds: 30 * 86400, reply: null });
+    author.viewSignal(star, ways);
+    expect(sheets[1]).toMatchObject({ drift: '720 H 00 MIN', distance: '5\u202F194 UA' });
   });
 });
 
