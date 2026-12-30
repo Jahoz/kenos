@@ -67,15 +67,17 @@ make client-install      # pnpm install --frozen-lockfile
 make client-dev          # le serveur de développement — l'éther de démo, sans configuration
 make client-check        # lint · types · tests · build · budget (≤ 350 Ko gz) — la CI, en local
 make deploy-web-preview  # construit pour le vrai éther, pose un APERÇU et le fume — la prod intacte
-make deploy-web          # la porte de production : aperçu fumé, puis promotion de CET aperçu, puis portes
+KENOS_BASCULE=1 make deploy-web  # la bascule : aperçu fumé, promotion de CET aperçu, portes sur prod — le mot d'Hugo (plan §7, phase 5)
 make deploy-rollback     # ramène la production au déploiement précédent
 make deploy-web-legacy   # le Flutter, déployable à l'identique (les sept jours de la bascule)
 ```
 
-La porte est gardée trois fois : le V4 lit son éther **au build** (sans ses
-deux variables, il ouvrirait la démo — sur l'adresse de prod, ce serait la
-catastrophe), le bundle doit porter l'hôte de l'éther, et la CSP servie nomme
-cet hôte exact — jamais le joker du cloud.
+La porte est gardée quatre fois : elle s'ouvre sur la bascule seulement
+(`KENOS_BASCULE=1`) ; elle refuse tant que l'éther n'a pas les migrations que
+le dépôt tient ; le V4 lit son éther **au build** (sans ses deux variables,
+il ouvrirait la démo — sur l'adresse de prod, ce serait la catastrophe), le
+bundle doit porter l'hôte de l'éther ; et la CSP servie nomme cet hôte
+exact — jamais le joker du cloud.
 
 ## Convention portfolio
 
