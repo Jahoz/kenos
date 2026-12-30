@@ -62,6 +62,11 @@ const KIND_OF_LABEL: Readonly<Record<string, string>> = Object.freeze({
   FAIT: 'fact',
 });
 
+/** The wire's word behind a label — what the reliquaire keeps of a shard's kind (KeptArtifact.vestigeKind). */
+export function kindOfLabel(label: string): string {
+  return KIND_OF_LABEL[label] ?? label;
+}
+
 /** V3.58b — `isFresh`: born within the moon of favour. Null (the bundled canon) is timeless. Days are counted as Dart's `inDays` — truncated. */
 export function isFresh(createdAt: number | null | undefined, nowMs: number): boolean {
   return createdAt !== null && createdAt !== undefined && Math.trunc((nowMs - createdAt) / DAY_MS) < FRESH_DAYS;
@@ -97,7 +102,7 @@ export function dailyRotation(all: readonly VestigeShard[], nowMs: number): Vest
 // assets/vestiges.json — the twelve shards the app bundles, timeless by
 // definition (no createdAt: the offline canon).
 export const BUNDLED_VESTIGES: readonly VestigeShard[] = Object.freeze(
-  VESTIGES.map((shard) => Object.freeze({ id: shard.id, kind: KIND_OF_LABEL[shard.kind] ?? shard.kind, text: shard.text, source: shard.source, x: shard.x, y: shard.y, createdAt: null })),
+  VESTIGES.map((shard) => Object.freeze({ id: shard.id, kind: kindOfLabel(shard.kind), text: shard.text, source: shard.source, x: shard.x, y: shard.y, createdAt: null })),
 );
 
 export class BundledVestigeRepository implements VestigeRepository {
