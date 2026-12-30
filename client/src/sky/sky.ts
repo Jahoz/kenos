@@ -250,6 +250,8 @@ export interface RigView {
   readonly x: number;
   readonly y: number;
   readonly zoom: number;
+  // The rest zoom of the format (rig.ts): the gouffre reads its approach against it.
+  readonly zoomFloor: number;
   readonly yaw: number;
   readonly pitch: number;
 }

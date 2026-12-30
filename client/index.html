@@ -141,8 +141,22 @@
     <span class="bead" aria-hidden="true" hidden></span>
   </button>
 
-  <canvas id="skymap" width="440" height="440" hidden></canvas>
-  <p id="skymap-legend" hidden>LES ÉCHOS ORBITENT L'INTENTION QU'ON LEUR CONFIE · LES VESTIGES REPOSENT — LA CULTURE NE TOURNE PAS · LES COMÈTES TRAVERSENT TOUT : DES PENSÉES PORTÉES</p>
+  <!-- ── LA CARTE DU CIEL (sky_map_sheet.dart, V3.28) ── the organization,
+       told at a glance: the void's heart and its exclusion, the two anchor
+       lanes, the beacon, the resting field, the traveller's own eye — a
+       sheet as the product's own, over its veil. Every named body is a
+       departure: the touch closes the sheet and the eye glides there.
+       The seven names are built by hand from the heavens' tokens. -->
+  <div id="skymap-veil" aria-hidden="true"></div>
+  <section id="skymap" role="dialog" aria-modal="true" aria-labelledby="skymap-title" hidden>
+    <h2 id="skymap-title">LA CARTE DU CIEL</h2>
+    <canvas id="skymap-canvas">Le schéma du ciel — touche un corps, la caméra voyagera.</canvas>
+    <p id="skymap-hint">TOUCHE UN CORPS — LA CAMÉRA VOYAGERA</p>
+    <div id="skymap-bodies" role="group" aria-label="Les corps nommés"></div>
+    <p id="skymap-legend">les échos orbitent l'intention qu'on leur confie<br>les vestiges reposent — la culture ne tourne pas<br>les comètes traversent tout : des pensées portées<br>les pensées non lues retombent vers le monde qui les porte</p>
+    <button type="button" id="skymap-close">REFERMER</button>
+  </section>
+  <!-- ── End of LA CARTE DU CIEL ── -->
 
   <p id="machine-whisper" role="status"></p>
   <div id="territory-whisper" aria-hidden="true">

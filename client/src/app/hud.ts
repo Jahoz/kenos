@@ -387,8 +387,10 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
   const mirrorSeal = byId<HTMLButtonElement>('mirror-seal');
   const mirrorTale = byId<HTMLElement>('mirror-tale');
   const intentionHint = byId<HTMLElement>('intention-hint');
-  const skymap = byId<HTMLCanvasElement>('skymap');
+  const skymap = byId<HTMLElement>('skymap');
   const skymapLegend = byId<HTMLElement>('skymap-legend');
+  // ── LA CARTE DU CIEL ── the sheet is `#skymap`; its square is the canvas inside.
+  const skymapCanvas = byId<HTMLCanvasElement>('skymap-canvas');
   const soundButton = root.querySelector<HTMLButtonElement>('[data-gate="sound"]')!;
   const symphonyBar = byId<HTMLElement>('symphony');
   const symphonyStatusLine = byId<HTMLElement>('symphony-status');
@@ -1828,7 +1830,7 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     },
 
     mapCanvas(): HTMLCanvasElement {
-      return skymap;
+      return skymapCanvas;
     },
 
     scramble,

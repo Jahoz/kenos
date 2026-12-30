@@ -728,7 +728,11 @@ async function boot(): Promise<void> {
     openVestige: (vestige) => vestigeSheets.openPanel(vestige),
     guards,
   });
-  const skymap = createSkyMap({ canvas: hud.mapCanvas(), sky, rig, wantsReducedMotion });
+  // ── LA CARTE DU CIEL ── the sheet as the product's (sky_map_sheet.dart):
+  // the schematic, the seven departures, the legend, REFERMER; its veil
+  // closes it, and a departure closes it before the eye glides.
+  const skymap = createSkyMap({ canvas: hud.mapCanvas(), sheet: byId<HTMLElement>('skymap'), sky, rig, wantsReducedMotion, onClose: () => setMapVisible(false) });
+  // ── End of LA CARTE DU CIEL ──
   // The Symphonie Collective: the sky as an instrument, heard in space.
   // On the production ether the others are real — the instrument speaks
   // through the client the page already holds (never a ghost passing
@@ -885,6 +889,10 @@ async function boot(): Promise<void> {
     if (except !== 'cadavre' && corpse.open) corpse.close();
     // ── Salons ── the claim and the question go; the link's panel stands until its own word.
     if (except !== 'salon') salons.leave();
+    // ── LA CARTE DU CIEL ── the sheet is a root dialog in the Dart: a door
+    // of the address bar that lands closes it first — nothing opens under its veil.
+    if (mapVisible) setMapVisible(false);
+    // ── End of LA CARTE DU CIEL ──
   }
   // A door that closed by its own hand leaves the address bar (router.dart
   // pops): read each frame — cheaper than a callback in every sheet.

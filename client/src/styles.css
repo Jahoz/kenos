@@ -790,37 +790,161 @@ body.is-symphony #hint {
   }
 }
 
-/* The CARTE DU CIEL: the system at a glance, the eye and its field. */
-#skymap {
+/* ── LA CARTE DU CIEL (sky_map_sheet.dart) ── a sheet as the product's
+   own, over its veil: the card of the void at 380 (460 from 700 px —
+   V3.44), twenty of padding, the Dart's hairline at 0.18 and eight of
+   radius, centred, no taller than the window less its sixteen; the
+   square hublot takes the whole width. The words are the Dart's, grown
+   to be read on a phone: the names never under eleven, the legend at
+   thirteen. The barrier is black54, a touch outside closes. */
+#skymap-veil {
   position: fixed;
-  bottom: 108px;
-  left: 20px;
-  z-index: 3;
-  width: 220px;
-  height: 220px;
-  background: rgba(7, 9, 15, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 50%;
-  cursor: pointer;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  inset: 0;
+  z-index: 6;
+  background: rgba(0, 0, 0, 0.54);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease-in;
 }
 
-/* The legend stands at the map's foot, on its right — the corner below
-   stays the origin node's. */
-#skymap-legend {
-  position: fixed;
-  bottom: 116px;
-  left: 256px;
-  z-index: 3;
-  width: 320px;
-  margin: 0;
-  font-size: 8px;
-  letter-spacing: 2px;
-  line-height: 1.9;
-  color: rgba(244, 244, 246, 0.4);
-  pointer-events: none;
+body.is-map #skymap-veil {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 450ms ease-out;
 }
+
+#skymap {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 7;
+  box-sizing: border-box;
+  width: min(380px, calc(100vw - 36px));
+  max-height: calc(100vh - 32px);
+  padding: 20px;
+  overflow-y: auto;
+  background: var(--void);
+  border: 1px solid rgba(244, 244, 246, 0.18);
+  border-radius: 8px;
+  transform: translate(-50%, -50%);
+  animation: skymap-in 450ms ease-out;
+}
+
+@media (min-width: 700px) {
+  #skymap {
+    width: min(460px, calc(100vw - 36px));
+  }
+}
+
+@keyframes skymap-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+#skymap-title {
+  margin: 0;
+  font: 400 12px/1.35 var(--mono);
+  letter-spacing: 4px;
+  text-align: center;
+  text-transform: uppercase;
+  color: rgba(34, 211, 238, 0.85);
+}
+
+#skymap-canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  margin-top: 16px;
+  cursor: default;
+  touch-action: manipulation;
+}
+
+#skymap-hint {
+  margin: 12px 0 0;
+  font: 400 10px/1.6 var(--mono);
+  letter-spacing: 2px;
+  text-align: center;
+  color: rgba(244, 244, 246, 0.35);
+}
+
+/* The seven departures: a wrap centred, each a 44 px target; the three
+   anchors wear their theme's halo, the wanderers the light at half (the
+   colour is set by hand from the tokens); under the pointer, it lights. */
+#skymap-bodies {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.skymap-body {
+  min-width: 64px;
+  min-height: 44px;
+  padding: 0 10px;
+  font: 400 11px/44px var(--mono);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: filter 160ms ease;
+}
+
+.skymap-body:hover {
+  filter: brightness(1.6);
+}
+
+.skymap-body:focus-visible,
+#skymap-close:focus-visible {
+  outline: 1px solid rgba(34, 211, 238, 0.8);
+  outline-offset: -1px;
+}
+
+/* The legend breathes wider than the column: its fourth line — the
+   longest — holds whole on a 390 px phone at thirteen. */
+#skymap-legend {
+  margin: 6px -8px 0;
+  font: italic 400 13px/1.8 var(--serif);
+  text-align: center;
+  color: rgba(244, 244, 246, 0.5);
+}
+
+/* REFERMER: the Dart's TextButton — a word, no frame. */
+#skymap-close {
+  display: block;
+  min-width: 64px;
+  min-height: 44px;
+  margin: 0 auto;
+  padding: 0 16px;
+  font: 400 11px/44px var(--mono);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--light);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+#skymap-close:hover {
+  color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #skymap {
+    animation: none;
+  }
+
+  #skymap-veil,
+  body.is-map #skymap-veil {
+    transition: none;
+  }
+}
+/* ── End of LA CARTE DU CIEL ── */
 
 /* The Mindful Hold's charge ring. */
 #hold-ring {
@@ -2145,16 +2269,25 @@ body.is-impact #hint {
     bottom: 16px;
   }
 
+  /* The CARTE rises from the foot on a phone (sky_map_sheet.dart, V3.28b:
+     sixteen above and below — the card scrolls before it overflows). Its
+     card is taller than the product's — 44 px targets, a legend at 13 —
+     and the shell's install bar (91 px, above every veil) keeps its room:
+     the card stands a breath above it, the HUD's rows stay in sight
+     under the veil. */
   #skymap {
-    top: 112px;
-    bottom: auto;
-    left: 16px;
-    width: 172px;
-    height: 172px;
+    top: auto;
+    bottom: 100px;
+    max-height: calc(100vh - 116px);
+    transform: translate(-50%, 0);
   }
 
-  #skymap-legend {
-    display: none;
+  #skymap-hint {
+    margin-top: 10px;
+  }
+
+  #skymap-bodies {
+    margin-top: 6px;
   }
 
   .sheet {
