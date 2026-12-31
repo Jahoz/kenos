@@ -353,17 +353,25 @@ export function createSkyMap({ canvas, sheet, sky, rig, wantsReducedMotion, onCl
     // ── The living sky, beneath the schematic ── the rings' stations,
     // the vestiges at rest, the ether's stars at their place.
     for (const station of sky.stations) circle(px(station.x), px(station.y), 1.6, null, fade(INK.indigo, 0.9));
-    context.fillStyle = fade(INK.light, 0.4);
+    // The vestiges at rest, as the sky wears them (31/12): an engraved
+    // diamond — a hairline edge and a heart. The newborn in the pure
+    // light, the kept in ember, the read a visible ghost.
     for (const vestige of sky.ether.vestiges) {
       const mx = px(vestige.at.x);
       const my = px(vestige.at.y);
+      const kept = vestige.kept === true;
+      const read = vestige.read === true && !kept;
+      const ink = fade(kept ? INK.ember : INK.light, kept ? 1 : read ? 0.4 : 0.85);
       context.beginPath();
-      context.moveTo(mx, my - 2.4);
-      context.lineTo(mx + 2.4, my);
-      context.lineTo(mx, my + 2.4);
-      context.lineTo(mx - 2.4, my);
+      context.moveTo(mx, my - 3.4);
+      context.lineTo(mx + 3.4, my);
+      context.lineTo(mx, my + 3.4);
+      context.lineTo(mx - 3.4, my);
       context.closePath();
-      context.fill();
+      context.strokeStyle = ink;
+      context.lineWidth = 1;
+      context.stroke();
+      circle(mx, my, 0.7, null, ink);
     }
     for (const echo of sky.ether.echoes) {
       if (sky.consumed.has(echo.id)) continue;

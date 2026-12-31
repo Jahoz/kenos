@@ -4,9 +4,11 @@
 // salon_anchor_store.dart's own): the crossing of the Seuil, the demo's
 // anonymous id, the sealed stars, the demo's signals, the three guide
 // veils, the ledger, the read scars, the pact, the salon anchors. The
-// port adds two of its own: the memory of artifacts — erased with the
+// port adds three of its own: the memory of artifacts — erased with the
 // body since dérive 6 (the Dart forgot it, against CLAUDE.md's promise
-// that everything goes) — and the signals this device already counted.
+// that everything goes) —, the signals this device already counted, and
+// the first sky's tutorial (state/tutorial.ts, 31/12): a body learns the
+// sky once; erased with the body, the next one learns again.
 //
 // Nothing else is a body's: the shell's two keys (`kenos.install.*`,
 // app/shell.ts) outlive a body on purpose — the bar was dismissed for
@@ -30,6 +32,8 @@ export const ARTIFACT_MEMORY_KEY = 'kenos.artifact_memory';
 // left for later comes back at every load — it pulses again, it is not
 // received twice. Erased with the body.
 export const COUNTED_KEY = 'kenos.counted_signals';
+// The port's own, the third: the first sky's tutorial, seen once by a body.
+export const TUTORIAL_KEY = 'kenos.tutorial';
 
 /** Every key « ÉTEINDRE CE CORPS » takes — the single list the whole client erases by. Erasing an absent key does nothing. */
 export const BODY_KEYS: readonly string[] = Object.freeze([
@@ -44,7 +48,8 @@ export const BODY_KEYS: readonly string[] = Object.freeze([
   READ_SCARS_KEY,
   PACT_KEY,
   SALON_ANCHORS_KEY,
-  // The port's two.
+  // The port's three.
   ARTIFACT_MEMORY_KEY,
   COUNTED_KEY,
+  TUTORIAL_KEY,
 ]);

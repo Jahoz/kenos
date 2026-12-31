@@ -33,10 +33,13 @@ void main() {
 }
 `;
 
-// Shapes: 0 glow (star), 1 hollow ring, 2 disc, 3 diamond (vestige),
+// Shapes: 0 glow (star), 1 hollow ring, 2 disc, 3 diamond (a filled one —
+// the relic's first wear, kept for the glyph),
 // 4 crescent, 5 beacon flare, 6 event horizon, 7 soft halo (no core),
 // 8 the beacon (heart, six spikes, breathing corona), 10 the reading scar
-// (its fraction carries the tick's angle, in turns — shapes.ts).
+// (its fraction carries the tick's angle, in turns — shapes.ts),
+// 12 a shard of culture (engraved diamond, still), 13 the same glinting
+// at its own hour (its fraction carries the glint's phase, in turns).
 const FRAGMENT_SHADER = /* glsl */ `
 precision highp float;
 
@@ -91,7 +94,7 @@ void main() {
     float spikes = (exp(-off * 52.0) * exp(-r * 3.4) * 0.8 + exp(-off * 110.0) * exp(-r * 1.9) * 0.45) * shimmer;
     a = core * 1.15 + corona + spikes;
     c = mix(vColor, vec3(1.0), core * 0.8);
-  } else {
+  } else if (vShape < 11.5) {
     // The reading scar (scar_field_painter.dart): a hollow point of 1.6 px
     // and a hairline tick from 3 to 5.5 px, at the angle the echo signed —
     // the shape's fraction carries it, in turns. In CSS pixels: a mark,
@@ -104,6 +107,24 @@ void main() {
     float point = smoothstep(1.0 * unit, 0.0, abs(r - 1.6 * unit) - 0.5 * unit);
     float tick = smoothstep(2.5 * unit, 3.0 * unit, along) * smoothstep(6.0 * unit, 5.5 * unit, along) * smoothstep(0.5 * unit, 0.0, across);
     a = max(point, tick);
+  } else {
+    // A shard of culture (31/12 — « on a du mal à les distinguer dans
+    // l'univers »): an engraved diamond — a hairline edge, a veiled face,
+    // a heart of light — in an aura of the same cut, so it never reads as
+    // a star's round glow nor as dust. Still at 12; at 13 the culture does
+    // not turn, but each shard catches the light at its own hour, slow — a
+    // glint passes over it and goes (its fraction carries the phase).
+    float phase = vShape < 12.5 ? -1.0 : fract(vShape - 13.0);
+    float unit = 1.0 / vSize;
+    float cut = abs(vQuad.x) + abs(vQuad.y);
+    float aura = pow(max(0.0, 1.0 - cut), 2.4) * 0.2;
+    float edge = smoothstep(1.8 * unit, 0.2 * unit, abs(cut - 0.74));
+    float face = smoothstep(0.74, 0.45, cut) * 0.07;
+    float heart = smoothstep(2.0 * unit, 0.0, cut);
+    float glint = phase < 0.0 ? 0.0 : pow(max(0.0, sin(uTime * 0.0011 + phase * 6.2831853)), 28.0);
+    float flare = exp(-abs(vQuad.x) * 26.0) * exp(-abs(vQuad.y) * 3.2) + exp(-abs(vQuad.y) * 26.0) * exp(-abs(vQuad.x) * 3.2);
+    a = aura + edge * 0.95 + face + heart * 0.85 + glint * (0.6 * flare + 0.3);
+    c = mix(vColor, vec3(1.0), glint * 0.6 + heart * 0.5);
   }
   // The solid cloud writes depth: a transparent corner must not swallow
   // the lights behind it.

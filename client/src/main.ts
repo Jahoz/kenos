@@ -45,6 +45,7 @@ import { createHashRouter, HASH_SPACE, hashOf, parseHash, shareLink, SPACE, wind
 import { shareOrCopy, webShareHost } from './app/share';
 import { mountShell, tellShell, webShellHost } from './app/shell';
 import { watchVeils } from './app/veil';
+import { createGhostClickGuard } from './app/ghost-click';
 import { createSealedStore, sealedToEcho } from './ether/sealed';
 import { awakeningLines, createLedger, hasAwakeningToTell, receptionsSinceLastVisit, signalsLine, type Ledger, type UserStats } from './stats/stats';
 import { TravelRig, BASE_DISTANCE, MAX_ZOOM, MIN_ZOOM, degToRad } from './sky/rig';
@@ -63,6 +64,7 @@ import { openKeystore } from './state/keystore';
 import { createEyeGuide, EYE_WHISPER_MS, type EyeGuide } from './state/eye-guide';
 import { openReadScars, type ReadScars } from './state/read-scars';
 import { openSalonAnchors, type SalonAnchors } from './state/salon-anchors';
+import { createTutorial } from './state/tutorial';
 import { createSpeaker, readPlatformLanguages } from './voice/voice';
 
 // Switches for the judgment only (the proof's, kept):
@@ -196,6 +198,9 @@ async function boot(): Promise<void> {
   const desktopEye = window.matchMedia('(hover: hover) and (pointer: fine)');
   const eyeGuide = createEyeGuide(storage, () => desktopEye.matches);
   // ── End of the wheel whisper ──
+  // LE PREMIER CIEL (the port's own, 31/12): the first sky's tutorial,
+  // remembered under `kenos.tutorial` (state/tutorial.ts).
+  const tutorial = createTutorial(storage);
 
   // The 2D sky is canvas-painted with no linear workflow: the client
   // keeps that law — every colour blends as authored.
@@ -813,9 +818,12 @@ async function boot(): Promise<void> {
     const news = hasAwakeningToTell(stats);
     // The page is told which door stands (shell_word_web.dart): no accord
     // waiting — the traveller stands on the sky; a waiting accord holds
-    // the install bar aside until its own button crossed it.
+    // the install bar aside until its own button crossed it. A traveller
+    // who has not met the tutorial does not stand on the sky yet: the
+    // page hears it when the tutorial lifts (showFirstSky) — the bar
+    // never lands over the teaching.
     if (pactPending) tellShell('kenos-accord-waiting');
-    else tellShell('kenos-entered');
+    else if (tutorial.seen()) tellShell('kenos-entered');
     if (!pactPending && !news) return Promise.resolve();
     // A signal waits only where a star still pulses.
     const waiting = news ? Math.min(receptionsSinceLastVisit(stats), author?.waitingSignals ?? 0) : 0;
@@ -835,7 +843,7 @@ async function boot(): Promise<void> {
         // a pending pact means it was pressed, and the page may know.
         if (pactPending) {
           ledger.recordPact();
-          tellShell('kenos-entered');
+          if (tutorial.seen()) tellShell('kenos-entered');
         }
       });
   }
@@ -848,13 +856,24 @@ async function boot(): Promise<void> {
   }
   hud.onEnter(crossTheSeuil);
 
-  // The rings explain themselves once, after the Aube has spoken — never
-  // over it (map_screen.dart, the corpse guide).
-  let guideAsked = false;
-  function showGuideOnce(): void {
-    if (guideAsked || !entered || aubeSpeaking) return;
-    guideAsked = true;
-    if (!corpse.hasSeenGuide()) corpse.showGuide();
+  // The first sky teaches itself once, after the Aube has spoken — never
+  // over it: LE PREMIER CIEL (the port's own, 31/12), then the rings'
+  // guide (map_screen.dart, the corpse guide). The tutorial is marked
+  // seen when it lifts or is passed — and only then does the page hear
+  // that the traveller entered: the install bar never lands over it.
+  let firstSkyAsked = false;
+  function showFirstSky(): void {
+    if (firstSkyAsked || !entered || aubeSpeaking) return;
+    firstSkyAsked = true;
+    if (!tutorial.seen()) {
+      void hud.showTutorial().then(() => {
+        tutorial.markSeen();
+        tellShell('kenos-entered');
+        if (!corpse.hasSeenGuide()) void corpse.showGuide();
+      });
+      return;
+    }
+    if (!corpse.hasSeenGuide()) void corpse.showGuide();
   }
 
   let aubeSpeaking = false;
@@ -862,7 +881,7 @@ async function boot(): Promise<void> {
     aubeSpeaking = true;
     return showAube().finally(() => {
       aubeSpeaking = false;
-      showGuideOnce();
+      showFirstSky();
     });
   }
 
@@ -934,6 +953,8 @@ async function boot(): Promise<void> {
   // it, never a note.
   function openSymphony(): void {
     if (symphonyFailed) return;
+    // The instrument takes the sky: the pebble's doors fold back into it.
+    gatePinned = false;
     symphony.setOpen(true);
     if (!ledger.hasSeenSymphonyGuide()) hud.showSymphonyGuide(() => ledger.markSymphonyGuideSeen());
   }
@@ -1022,9 +1043,19 @@ async function boot(): Promise<void> {
     } else if (gate === 'waves') {
       if (symphony.open) router.replace(SPACE);
       else router.go({ kind: 'frequencies' });
+    } else if (gate === 'leave') {
+      // The Symphonie's way back (frequencies_screen.dart: ← LA CARTE) —
+      // the address bar's own road out, as the instrument's door is.
+      if (symphony.open) router.replace(SPACE);
     }
   }
   hud.onGate(toggleGate);
+  // LA CARTE's foot: the first sky's tutorial again — the sheet closes
+  // first, and nothing is marked (it was seen, or it will be, by the page).
+  hud.onTutorialReplay(() => {
+    setMapVisible(false);
+    void hud.showTutorial();
+  });
   // The keyboard's hand over the sky: a stop per live star.
   const starKeys = createStarKeys({ host: byId('star-keys'), sky, ritual });
   hud.onMirrorSubmit(() => void author?.submit());
@@ -1201,6 +1232,9 @@ async function boot(): Promise<void> {
     else if (mapVisible) setMapVisible(false);
     else if (hud.impactOpen) hud.closeImpact();
     else if (symphony.open) symphony.setOpen(false);
+    // The pebble's doors, unpinned: Échap folds them back into the pebble
+    // (V3.71 knew only the pinch).
+    else if (gatePinned && ritual.phase === 'idle') gatePinned = false;
     else ritual.leave();
   });
 
@@ -1209,14 +1243,40 @@ async function boot(): Promise<void> {
   // listens but does not travel.
   const skyIsFree = (): boolean => ritual.phase === 'idle' && !(author?.mirrorOpen ?? false) && !corpse.open && !vestigeSheets.libraryOpen && !salons.open;
 
+  // ── The click a touch makes of itself ── a sheet the sky opens on the
+  // release of a finger stands under it, and the browser makes a click of
+  // that touch a few milliseconds later — on the sheet, whose tap is its
+  // own door. Seen 31/12 on a phone: a vestige opened and closed in the
+  // same gesture. The mouse is safe by construction (its click goes to
+  // what was pressed — the canvas), so only a touch arms the guard.
+  const ghostClick = createGhostClickGuard();
+  let touchPress: { x: number; y: number } | null = null;
+  window.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'touch') touchPress = { x: event.clientX, y: event.clientY };
+  }, true);
+  const gestureOfTheSky = (gesture: () => void): void => {
+    const before = ritual.phase;
+    gesture();
+    if (ritual.phase !== before && touchPress !== null) ghostClick.arm(touchPress.x, touchPress.y);
+  };
+
   const actions = {
+    // The Symphonie, open, is the whole sky: a press is a note, never a
+    // reading (frequencies_screen.dart: a screen of its own, no star on
+    // it) — seen 31/12 on a phone: a star under the finger swallowed the
+    // note, and held, opened a reading over the instrument.
+    // Then: a hand laid on the sky closes the pebble's unfolded doors —
+    // the sky is not their door (map_screen.dart, V3.71: only the pinch
+    // folded them). Every touch of one finger comes through here first.
     holdStart(x: number, y: number): boolean {
+      if (symphony.open) return false;
+      gatePinned = false;
       handOnSky = true;
       return ritual.holdStart(x, y);
     },
     holdEnd(): void {
       handOnSky = false;
-      ritual.holdEnd();
+      gestureOfTheSky(() => ritual.holdEnd());
     },
     holdCancel(): void {
       handOnSky = false;
@@ -1227,7 +1287,7 @@ async function boot(): Promise<void> {
       ritual.holdMove(x, y);
     },
     tap(x: number, y: number): void {
-      ritual.tap(x, y);
+      gestureOfTheSky(() => ritual.tap(x, y));
     },
     panBy(dx: number, dy: number): void {
       if (!skyIsFree()) return;
@@ -1529,12 +1589,13 @@ async function boot(): Promise<void> {
     speakEyeWhisper();
     // ── End of the wheel whisper ──
     // The Aube waits at the threshold if it has anything to tell; the
-    // guide to the rings follows it — or the first gesture, whichever.
+    // first sky's teaching — the tutorial, then the rings' guide —
+    // follows it, or the first gesture, whichever.
     void afterTheAube();
     window.addEventListener(
       'pointerdown',
       () => {
-        window.setTimeout(showGuideOnce, 900);
+        window.setTimeout(showFirstSky, 900);
       },
       { once: true },
     );

@@ -13,6 +13,12 @@ export const SHAPE = Object.freeze({
   // The reading scar: the fractional part carries the tick's angle in
   // turns — `SHAPE.scar + angle / TAU`.
   scar: 10,
+  // A shard of culture at rest: an engraved diamond in its own aura —
+  // still (12), under « reduce animations »; or catching the light at its
+  // own hour, slow (13) — the fractional part carries the glint's phase,
+  // in turns.
+  shard: 12,
+  shardGlint: 13,
 });
 
 export type ShapeName = keyof typeof SHAPE;

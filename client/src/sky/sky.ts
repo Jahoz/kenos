@@ -51,6 +51,16 @@ const NEAR_MOTE_BOX = 1.3;
 // scar_field_painter.dart: the mark's quad holds the tick whole, a hair of
 // stroke beyond it — a fixed count of CSS pixels, as the Dart's painter.
 const SCAR_QUAD_PX = SCAR_TICK_TO_PX + 1;
+// ── Vestiges ── a shard's quad, in CSS pixels (its radius), and the light
+// of its three states: the newborn, the kept (ember, a breath larger), the
+// read (a visible ghost, never an extinction). 31/12 — seen on a phone:
+// a dull diamond of seven read as dust among the lights.
+const VESTIGE_QUAD_PX = 10;
+const VESTIGE_KEPT_GROWTH = 1.15;
+const VESTIGE_LIGHT_NEW = 0.72;
+const VESTIGE_LIGHT_KEPT = 1;
+const VESTIGE_LIGHT_READ = 0.32;
+// ── End of the vestiges ──
 // V3.11b — the figure emerges at the golden angle, station after station.
 const GOLDEN_ANGLE = (137.5 * Math.PI) / 180;
 const STATION_RADIUS_BASE = 0.016;
@@ -1006,8 +1016,9 @@ export class Sky {
     });
   }
 
-  // What rests: vestiges as dull engraved diamonds, poems as stations of
-  // indigo light on the golden spiral. The culture does not turn.
+  // What rests: vestiges as engraved diamonds in their own aura, poems as
+  // stations of indigo light on the golden spiral. The culture does not
+  // turn.
   paintResting(nowMs: number, ctx: FrameContext): void {
     const { camera, dScale } = ctx;
     const perspectiveAt = (x: number, z: number): number => clamp(ctx.dEye / camera.position.distanceTo(_point.set(x, 0, z)), 0.5, 2);
@@ -1019,16 +1030,18 @@ export class Sky {
       const sight = this.vestigeSights[index]!;
       toScreen(x, 0, z, camera, ctx.width, ctx.height, sight);
       if (!sight.onScreen) return;
-      const size = 7 * dScale * perspectiveAt(x, z);
+      const size = VESTIGE_QUAD_PX * dScale * perspectiveAt(x, z);
       // ── Vestiges: the three states read at a glance (VestigePainter,
       // V3.58) ── kept burns ember — the reliquaire's colour, earned
       // importance is not borrowed; read RESTS, a visible ghost, never an
       // extinction; the newborn (V3.58b) wears a thin hollow ring, the
       // sky's own grammar for "something surrounds this", gone with its
-      // moon of favour.
+      // moon of favour. The shard catches the light at its own hour, slow
+      // — from where it rests; still under « reduce animations ».
       const kept = vestige.kept === true;
       const read = vestige.read === true && !kept;
-      this.glow.push(x, 0, z, size, kept ? COLOR.ember : COLOR.light, kept ? 0.62 : read ? 0.3 : 0.42, SHAPE.diamond);
+      const phase = ((vestige.at.x * 97.13 + vestige.at.y * 61.71) % 1 + 1) % 1;
+      this.glow.push(x, 0, z, size * (kept ? VESTIGE_KEPT_GROWTH : 1), kept ? COLOR.ember : COLOR.light, kept ? VESTIGE_LIGHT_KEPT : read ? VESTIGE_LIGHT_READ : VESTIGE_LIGHT_NEW, ctx.reducedMotion ? SHAPE.shard : SHAPE.shardGlint + phase);
       if (vestige.fresh === true && !read && !kept) this.glow.push(x, 0, z, size * 1.6, COLOR.light, 0.2, SHAPE.ring);
       // ── End of the vestiges ──
     });

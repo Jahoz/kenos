@@ -74,6 +74,44 @@
   l'éther, destin, trace, signal, réception, Symphonie, gardes
   (anonymat, soin, signalement), registre du voyageur, la voix
   (français canonique, anglais du premier parcours).
+- **LE PREMIER CIEL** (`state/tutorial.ts`, `voice/tutorial.ts`, le voile
+  `#tutorial`) : entre le pacte et le ciel, trois voiles enseignent la
+  main et l'écran — voyager, lire un écho, les trois endroits — une fois
+  par corps (la clé `kenos.tutorial`, dans `BODY_KEYS`). Un toucher par
+  voile, la porte compte un pointeur une seule fois, Entrée au clavier,
+  PASSER ; la barre d'installation attend la fin (`kenos-entered` est
+  dit à la levée) ; « REVOIR LE TUTORIEL » vit dans LA CARTE. Les voiles
+  du premier voyage sont cinq (`app/veil.ts`) : la page est `inert`
+  dessous, la porte de chacun prend le focus — et le toucher qui lève
+  le dernier finit sur lui : son clic ne tombe jamais dessous (la garde
+  du clic fantôme).
+- **Les vestiges au doigt et dans le ciel** (`app/ghost-click.ts`,
+  `app/cursor.ts`, `sky/billboards.ts`) : le tap du ciel se résout au
+  relâchement du doigt, et le `click` que le navigateur fabrique ensuite
+  tombait sur la feuille ouverte sous le doigt — sa propre porte : elle
+  se refermait dans le geste. Quand un geste du ciel ouvre quelque chose,
+  la garde prend ce clic-là, une seule fois (48 px, 700 ms). Le réticule
+  de la souris ne s'allume que sous un pointeur `mouse` — un doigt ou un
+  stylet l'éteignent, et jamais il ne reste peint sur une feuille. Et
+  l'éclat de culture se lit d'un regard : un losange gravé (un filet,
+  une face voilée, un cœur de lumière) dans une aura de la même coupe,
+  avec un éclat lent propre à chaque éclat — les formes 12 et 13 de
+  `sky/shapes.ts` —, jamais la lueur ronde d'une étoile ; les trois états
+  gardent leur loi (lumière pure et anneau creux, braise plus grande,
+  fantôme visible) ; immobile sous « réduire les animations » ; le même
+  losange sur LA CARTE. Les portes discrètes des feuilles mesurent 45 px
+  sous un doigt.
+- **Les Ondes, un mode** (`audio/symphony-conduct.ts`) : ouvrir les Ondes
+  prend le ciel — l'en-tête se replie, Impact, CARTE, Recalibrer et le
+  nœud d'origine s'effacent, « ← LA CARTE » rend la main (le mot de la
+  prod) ; le ciel invite (« TOUCHE L'ESPACE ») et la conduite de la main
+  dit l'étape — touche, tiens, glisse, rejoins une onde. Une étoile sous
+  le doigt ne prend plus la note.
+- **LA CARTE sur un écran court** : la feuille garde la chambre que laisse
+  la barre du shell, son carré cède avant elle (jamais sous 200 px —
+  267 à 360×687, 213 avec la barre), les sept corps se plient en 4 + 3
+  sur un téléphone (rangées de 44 px), et son pied — REFERMER, REVOIR
+  LE TUTORIEL — reste épinglé au bas de la feuille quand elle défile.
 - **La culture sur l'éther** (`culture/`) : les constellations — semis
   dans le vide ou **en salon**, la porte intacte, la ligne à l'aveugle,
   la chanson et son pad, la lecture refermée, le reliquaire ; **les
@@ -187,15 +225,19 @@ client/
     ether/              l'éther : contrat, production, démo, scellement, synchro, auteur, média
     app/                la main : HUD, rituel de lecture, souffle, curseur, clavier, haptique,
                         les signes nus (naked.ts), routeur #/…, partage, rivage, CARTE,
-                        coquille, voile portrait
+                        coquille, voile portrait, les voiles du premier voyage (veil.ts),
+                        la garde du clic fantôme des gestes du ciel (ghost-click.ts)
     culture/            les constellations, les salons, les vestiges et leurs feuilles
     braise/             LA BRAISE : lien, bulletin, scellement, portes, réclamation, forge, mots
     observatory/        l'Observatoire : seuil, registre, spectre, CSV, semeur
-    audio/              le drone, les cloches, les instruments, la Symphonie et son réseau
+    audio/              le drone, les cloches, les instruments, la Symphonie et son réseau,
+                        la conduite de la main dans les Ondes (symphony-conduct.ts)
     guards/             anonymat, soin, signalement, le dialogue
     stats/              le registre du voyageur et la liste de ses clés
-    state/              le magasin de clés au format Flutter, les scellés, la mémoire d'artefacts, les ancres
-    voice/              la voix (français canonique, anglais du premier parcours)
+    state/              le magasin de clés au format Flutter, les scellés, la mémoire d'artefacts,
+                        les ancres, le premier ciel vu (tutorial.ts)
+    voice/              la voix (français canonique, anglais du premier parcours),
+                        les mots du premier ciel (tutorial.ts)
   public/               manifeste PWA, icônes, favicon, captures d'installation, vignette de partage
   tool/subset-fonts.mjs coupe les polices en tranches (fontkit + subset-font)
   scripts/check-budget.mjs

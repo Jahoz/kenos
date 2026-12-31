@@ -204,7 +204,7 @@ describe('the transplant’s hands', () => {
 });
 
 describe('one list of a body’s keys', () => {
-  it('names the product’s eleven and the port’s two — nothing else', () => {
+  it('names the product’s eleven and the port’s three — nothing else', () => {
     expect([...BODY_KEYS]).toEqual([
       'kenos.onboarded',
       'kenos.uid',
@@ -219,6 +219,7 @@ describe('one list of a body’s keys', () => {
       'kenos.salon_anchors',
       'kenos.artifact_memory',
       'kenos.counted_signals',
+      'kenos.tutorial',
     ]);
     expect(new Set(BODY_KEYS).size).toBe(BODY_KEYS.length);
     expect([SALON_ANCHORS_KEY, UID_KEY, SEALED_KEY, READ_SCARS_KEY, RECEPTIONS_KEY, ARTIFACT_MEMORY_KEY, COUNTED_KEY, CORPSE_GUIDE_KEY, EYE_GUIDE_KEY].every((key) => BODY_KEYS.includes(key))).toBe(true);

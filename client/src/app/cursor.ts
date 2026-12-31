@@ -1,5 +1,6 @@
 // The hand: a reticle the page draws in place of the system pointer,
-// wherever the pointer is fine (a touch screen never sees it). A point
+// wherever the pointer is a mouse (a touch screen never sees it — and a
+// finger or a stylus on a screen that also has a mouse never lights it). A point
 // that never lags, a ring that follows. Over the void it seeks; over a
 // light it frames the light in its own hue (dashed when the light is
 // too far to hold); over a door it turns teal; pressed on the void it
@@ -140,6 +141,15 @@ export function createCursor(root: HTMLElement, { wantsReducedMotion, probe }: C
     chase();
   }
 
+  // Only the mouse is the hand (31/12 — seen on a phone: every touch lit
+  // the reticle, and it stayed painted at the last finger's place, above
+  // every sheet — over a vestige's). The media query says what the
+  // screen's primary pointer is, not what just touched it: a screen that
+  // also has a mouse still hears fingers, and a stylus touches as much as
+  // it hovers. A finger or a stylus laid on the page even puts the hand
+  // away, until the mouse moves again.
+  const hand = (event: PointerEvent): boolean => event.pointerType === 'mouse';
+
   function leave(): void {
     on = false;
     node.className = '';
@@ -150,13 +160,22 @@ export function createCursor(root: HTMLElement, { wantsReducedMotion, probe }: C
     if (!fine.matches) leave();
   }
 
-  window.addEventListener('pointermove', move, { passive: true });
-  window.addEventListener('pointerover', move, { passive: true });
+  window.addEventListener('pointermove', (event) => {
+    if (hand(event)) move(event);
+  }, { passive: true });
+  window.addEventListener('pointerover', (event) => {
+    if (hand(event)) move(event);
+  }, { passive: true });
   window.addEventListener('pointerdown', (event) => {
+    if (!hand(event)) {
+      leave();
+      return;
+    }
     down = true;
     if (on) classify(event);
   }, { passive: true });
-  const up = (): void => {
+  const up = (event: PointerEvent): void => {
+    if (!hand(event)) return;
     down = false;
     if (on && lastEvent !== null) classify(lastEvent);
   };

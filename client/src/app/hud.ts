@@ -8,10 +8,12 @@ import { resonanceMessage, type UserStats } from '../stats/stats';
 import { HOLD_ARC_SLICES, HOLD_ARC_STROKE_PX, HOLD_GLOW_ALPHA, HOLD_GLOW_BLUR_PX, arcPath, arcPoint, cssFade, sweepColor } from './hold-ring';
 import { createSlingTracker, SLING_SLOP_PX } from './sling';
 import { pactWords, seuilWords } from '../voice/threshold';
+import { tutorialWords } from '../voice/tutorial';
 import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
 import { setNoteName } from './note-label';
 import { dress } from './naked';
 import { WAVE_TIMBRES } from '../audio/symphony';
+import { CONDUCT_LINES, SKY_INVITE, type ConductStep } from '../audio/symphony-conduct';
 import type { Echo } from '../ether/echo';
 import type { KenosPulse } from './haptics';
 import type { SilentSegment } from './breath';
@@ -229,6 +231,8 @@ export interface Hud {
   symphonyDesk(entries: readonly DeskNote[]): void;
   /** LA CHANSON ET LES ONDES — the note under the hand and its timbre while it plays; null, null once it lets go. The desk lights the timbre's legend and names the note. */
   symphonyTouch(note: number | null, timbre: number | null): void;
+  /** The hand's conduct over the desk (audio/symphony-conduct.ts): the next gesture's line — and, at the first step, the sky's own invitation at the centre of the void (frequencies_screen.dart, _Hint). */
+  symphonyConduct(step: ConductStep): void;
   // The world under a hovering pointer (map_screen.dart, _onFieldHover):
   // its name floats beside it — and only then. The names are never
   // permanent, and a touch never hovers.
@@ -266,6 +270,10 @@ export interface Hud {
   /** A lifted Seuil stands again — a fresh device met a mourning before its rules. */
   standSeuil(): void;
   showAube(options: AubeOptions): Promise<void>;
+  /** LE PREMIER CIEL — the first sky's tutorial (the port's own, 31/12): three veils in one, each left by a touch anywhere or by its door; PASSER leaves them all. Resolves when the last lifts — or is passed. The page marks it seen, or not (shown again from LA CARTE). */
+  showTutorial(): Promise<void>;
+  /** LA CARTE's door: the tutorial again. */
+  onTutorialReplay(callback: () => void): void;
   onMirrorSubmit(callback: () => void): void;
   onMirrorRenounce(callback: () => void): void;
   mirrorValue(maxChars: number): MirrorDraft;
@@ -398,6 +406,10 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
   const symphonyBearingLine = byId<HTMLElement>('symphony-bearing');
   const symphonyDeskLine = byId<HTMLElement>('symphony-desk');
   const symphonyGuide = byId<HTMLElement>('symphony-guide');
+  const symphonyConductLine = byId<HTMLElement>('symphony-conduct');
+  const symphonyInvite = byId<HTMLElement>('symphony-invite');
+  const symphonyLeave = byId<HTMLElement>('symphony-leave');
+  let symphonyShown = false;
   const origin = byId<HTMLButtonElement>('origin');
   const originMotes = origin.querySelector<HTMLElement>('.motes')!;
   const originBead = origin.querySelector<HTMLElement>('.bead')!;
@@ -410,6 +422,14 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
   const aubePact = byId<HTMLElement>('aube-pact');
   const aubeEnter = byId<HTMLButtonElement>('aube-enter');
   const aubeTouch = byId<HTMLElement>('aube-touch');
+  // ── LE PREMIER CIEL ── the first sky's tutorial: one veil, three steps.
+  const tutorialVeil = byId<HTMLElement>('tutorial');
+  const tutorialName = byId<HTMLElement>('tutorial-name');
+  const tutorialStep = byId<HTMLElement>('tutorial-step');
+  const tutorialLine = byId<HTMLElement>('tutorial-line');
+  const tutorialBody = byId<HTMLElement>('tutorial-body');
+  const tutorialEnter = byId<HTMLButtonElement>('tutorial-enter');
+  const tutorialSkip = byId<HTMLButtonElement>('tutorial-skip');
   const stanceButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-stance]')];
   const intentionButtons = [...root.querySelectorAll<HTMLButtonElement>('#intentions [data-theme]')];
   const labelNodes: HTMLSpanElement[] = [];
@@ -518,6 +538,11 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
       }),
     );
     byId<HTMLButtonElement>('aube-enter').textContent = pact.accept;
+
+    // LE PREMIER CIEL: its name to the screen reader, and LA CARTE's way back to it.
+    const tutorial = tutorialWords(speak);
+    tutorialVeil.setAttribute('aria-label', tutorial.title);
+    byId<HTMLButtonElement>('skymap-tutorial').textContent = tutorial.again;
 
     // The two doors of writing and their pebble (map_screen.dart).
     const pebbleWord = speak.pick('Écrire', 'WRITE');
@@ -764,6 +789,20 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     });
   }
 
+  // The sky's own invitation while the hand has not played
+  // (frequencies_screen.dart, _Hint): the centre of the void, dressed
+  // once — shown and hidden by the hand's conduct.
+  function dressSymphonyInvite(): void {
+    if (symphonyInvite.childElementCount > 0) return;
+    const word = document.createElement('span');
+    word.className = 'invite-word';
+    const line = document.createElement('span');
+    line.className = 'invite-line';
+    dress(word, SKY_INVITE.word);
+    dress(line, SKY_INVITE.line);
+    symphonyInvite.replaceChildren(word, line);
+  }
+
   // The note under the hand — or none, once it lets go — named beside
   // the legend, in the hue of the timbre that sounds.
   function symphonyTouch(note: number | null, timbre: number | null): void {
@@ -899,11 +938,36 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     },
 
     // The Symphonie: the desk rises, the travel hint steps aside — its
-    // legend of timbres with it.
+    // legend of timbres with it. The way back (frequencies_screen.dart:
+    // ← LA CARTE) stands first of the header's row, and only then. Closed,
+    // the first-time veil and the sky's invitation go with the desk:
+    // neither was understood — the veil stands again next time, the
+    // invitation while the hand has not played.
     setSymphonyOpen(open: boolean): void {
+      symphonyShown = open;
       symphonyBar.hidden = !open;
+      symphonyLeave.hidden = !open;
+      symphonyInvite.hidden = true;
+      if (!open) {
+        symphonyGuide.hidden = true;
+        symphonyGuide.onclick = null;
+      }
       root.classList.toggle('is-symphony', open);
-      if (open) dressSymphonyLegend();
+      if (open) {
+        dressSymphonyLegend();
+        dressSymphonyInvite();
+      }
+    },
+
+    // The hand's conduct: the desk names the next gesture; at the first
+    // step it stays quiet and the sky itself invites, at the centre of the
+    // void.
+    symphonyConduct(step: ConductStep): void {
+      const line = CONDUCT_LINES[step];
+      if (symphonyConductLine.textContent !== line) symphonyConductLine.textContent = line;
+      symphonyConductLine.dataset.step = step;
+      symphonyConductLine.hidden = line === '';
+      symphonyInvite.hidden = !symphonyShown || step !== 'first';
     },
 
     // Three lines that make the Symphonie legible, once: the veil
@@ -1245,6 +1309,84 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
           setTimeout(() => scramble(node, line, 'in', 900 + index * 350), 120 + index * 350);
         });
       });
+    },
+
+    // ── LE PREMIER CIEL ───────────────────────────────────────────────
+    // The first sky's tutorial (the port's own, 31/12): three veils in one
+    // — to travel, to read, where the doors stand. A touch anywhere but on
+    // PASSER leaves a veil, as the rings' guide's does; the doors answer
+    // the keyboard (a pointer's touch is the veil's — a door would else
+    // count it twice); PASSER leaves all three. A mouse's eye is taught
+    // the wheel, a finger's the pinch. Resolves when the last lifts — or
+    // is passed.
+    showTutorial(): Promise<void> {
+      return new Promise<void>((resolve) => {
+        const words = tutorialWords(speak);
+        const coarse = window.matchMedia('(pointer: coarse)').matches;
+        const total = words.veils.length;
+        let at = 0;
+        let open = true;
+        const close = (): void => {
+          if (!open) return;
+          open = false;
+          tutorialVeil.onpointerdown = null;
+          tutorialEnter.onclick = null;
+          tutorialSkip.onclick = null;
+          tutorialVeil.hidden = true;
+          // The furniture comes back with the traveller.
+          root.classList.remove('is-aube');
+          resolve();
+        };
+        const dress = (): void => {
+          const veil = words.veils[at]!;
+          const last = at === total - 1;
+          tutorialName.textContent = veil.name;
+          tutorialStep.textContent = `${at + 1} / ${total}`;
+          tutorialLine.textContent = veil.line;
+          const lines = coarse ? veil.body : (veil.bodyDesk ?? veil.body);
+          tutorialBody.replaceChildren(
+            ...lines.map((line) => {
+              const node = document.createElement('p');
+              node.className = veil.places === true ? 'guide-body tutorial-place' : 'guide-body';
+              node.textContent = line;
+              return node;
+            }),
+          );
+          tutorialVeil.classList.toggle('is-plan', veil.places === true);
+          tutorialEnter.textContent = last ? words.enter : words.next;
+        };
+        const advance = (): void => {
+          if (!open) return;
+          at += 1;
+          if (at >= total) {
+            close();
+            return;
+          }
+          dress();
+        };
+        // The keyboard's click alone (detail 0): a pointer's press already
+        // stepped through the veil.
+        const fromKeyboard = (event: MouseEvent): void => {
+          if (event.detail === 0) advance();
+        };
+        tutorialVeil.onpointerdown = (event) => {
+          // PASSER is left to its own click — a press on it is not a step.
+          if (event.target instanceof Element && event.target.closest('#tutorial-skip') !== null) return;
+          advance();
+        };
+        tutorialEnter.onclick = fromKeyboard;
+        tutorialSkip.textContent = words.skip;
+        tutorialSkip.onclick = close;
+        dress();
+        // The sky's furniture waits while the tutorial speaks.
+        root.classList.add('is-aube');
+        tutorialVeil.hidden = false;
+      });
+    },
+
+    // LA CARTE's foot: the tutorial again (the page closes the sheet).
+    onTutorialReplay(callback: () => void): void {
+      byId<HTMLButtonElement>('skymap-tutorial').addEventListener('click', callback);
     },
 
     // ── The Mirror ───────────────────────────────────────────────────

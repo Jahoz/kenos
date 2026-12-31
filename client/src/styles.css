@@ -144,6 +144,38 @@
   cursor: pointer;
 }
 
+/* A held phone (31/12 — seen at 360 px: four lines, 91 px, over the
+   sky's furniture): the bar keeps to two lines — the word, then the
+   path —, the button and the cross tightened; the furniture rises by
+   the height the bar declares (#hint, #fold, #origin, #stances below). */
+@media (max-width: 640px) {
+  .shell-bar {
+    gap: 8px;
+    padding: 9px 12px calc(9px + env(safe-area-inset-bottom));
+  }
+
+  .shell-bar-text {
+    font-size: 10px;
+    letter-spacing: 0.4px;
+  }
+
+  .shell-bar-hint {
+    font-size: 8.5px;
+    letter-spacing: 0.8px;
+  }
+
+  .shell-bar-go {
+    padding: 8px 10px;
+    font-size: 9.5px;
+    letter-spacing: 1.5px;
+  }
+
+  .shell-bar-no {
+    padding: 10px 6px;
+    font-size: 13px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   #kenos-splash {
     transition: none;
@@ -412,7 +444,7 @@ body.is-whispering #labels {
 #fold {
   position: fixed;
   right: 0;
-  bottom: 52px;
+  bottom: calc(52px + var(--kenos-bar-h, 0px));
   left: 0;
   z-index: 3;
   display: flex;
@@ -605,7 +637,7 @@ body.is-reduced #write-doors {
 #hint {
   position: fixed;
   right: 0;
-  bottom: 18px;
+  bottom: calc(18px + var(--kenos-bar-h, 0px));
   left: 0;
   z-index: 3;
   margin: 0;
@@ -680,6 +712,63 @@ body.is-mirror #hint {
 
 body.is-symphony #hint {
   opacity: 0;
+}
+
+/* ── The Symphonie reads as a mode (frequencies_screen.dart: a screen of
+   its own — the way back, the count, the field, one line) ── While the
+   instrument is open the header keeps only what serves it: the way back,
+   first of the row, the sound, the instrument's own door. The headline
+   and the quiet line step aside — the desk says the state —, and so do
+   the doors that would leave the instrument without saying so (the
+   impact, the map, the recentering) and the origin node, which sits
+   where a grave note is played. Closed, the header is the sky's again. */
+body.is-symphony #headline,
+body.is-symphony #silence,
+body.is-symphony #hud-doors [data-gate="impact"],
+body.is-symphony #hud-doors [data-gate="map"],
+body.is-symphony #recenter,
+body.is-symphony #origin {
+  display: none;
+}
+
+#symphony-leave {
+  color: rgba(244, 244, 246, 0.92);
+}
+
+/* The way back hidden, the sound's door stands where the row begins. */
+#hud-doors > [hidden] + button {
+  margin-left: -8px;
+}
+
+/* The sky's own invitation while the hand has not played
+   (frequencies_screen.dart, _Hint): the centre of the void — mono, wide
+   —, then the serif's line; it never takes the touch. */
+#symphony-invite {
+  position: fixed;
+  top: 43%;
+  right: 24px;
+  left: 24px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  text-align: center;
+  pointer-events: none;
+}
+
+.invite-word {
+  font-size: 11px;
+  letter-spacing: 5px;
+  color: rgba(244, 244, 246, 0.4);
+}
+
+.invite-line {
+  font-family: var(--serif);
+  font-size: 13px;
+  font-style: italic;
+  color: rgba(244, 244, 246, 0.35);
 }
 
 /* The head reads on two lines — the count, then where the nearest
@@ -773,8 +862,11 @@ body.is-symphony #hint {
 /* ── LA CARTE DU CIEL (sky_map_sheet.dart) ── a sheet as the product's
    own, over its veil: the card of the void at 380 (460 from 700 px —
    V3.44), twenty of padding, the Dart's hairline at 0.18 and eight of
-   radius, centred, no taller than the window less its sixteen; the
-   square hublot takes the whole width. The words are the Dart's, grown
+   radius, centred in the room the shell's bar leaves, no taller than
+   that room less its sixteen; the square hublot takes the whole width
+   until the screen runs short — then it yields first (31/12: the card
+   is taller than the product's, its targets at forty-four against its
+   thirty-two), never under two hundred. The words are the Dart's, grown
    to be read on a phone: the names never under eleven, the legend at
    thirteen. The barrier is black54, a touch outside closes. */
 #skymap-veil {
@@ -795,12 +887,12 @@ body.is-map #skymap-veil {
 
 #skymap {
   position: fixed;
-  top: 50%;
+  top: calc((100vh - var(--kenos-bar-h, 0px)) / 2);
   left: 50%;
   z-index: 7;
   box-sizing: border-box;
   width: min(380px, calc(100vw - 36px));
-  max-height: calc(100vh - 32px);
+  max-height: calc(100vh - 32px - var(--kenos-bar-h, 0px));
   padding: 20px;
   overflow-y: auto;
   background: var(--void);
@@ -835,11 +927,18 @@ body.is-map #skymap-veil {
   color: rgba(34, 211, 238, 0.85);
 }
 
+/* The square yields before the card does (31/12): the rest of the card
+   stands 420 px tall at its most on a phone — title, hint, two rows of
+   bodies, the legend's five lines, the foot —, so the hublot keeps what
+   the screen leaves above that room and the bar's. The bitmap follows
+   its CSS room at every frame (app/skymap.ts). */
 #skymap-canvas {
   display: block;
   width: 100%;
+  width: min(100%, max(200px, calc(100vh - 420px - var(--kenos-bar-h, 0px))));
+  width: min(100%, max(200px, calc(100dvh - 420px - var(--kenos-bar-h, 0px))));
   aspect-ratio: 1;
-  margin-top: 16px;
+  margin: 16px auto 0;
   cursor: default;
   touch-action: manipulation;
 }
@@ -849,6 +948,7 @@ body.is-map #skymap-veil {
   font: 400 10px/1.6 var(--mono);
   letter-spacing: 2px;
   text-align: center;
+  text-wrap: balance;
   color: rgba(244, 244, 246, 0.35);
 }
 
@@ -1144,11 +1244,13 @@ body.is-map #skymap-veil {
 }
 
 /* A finger needs more door than an eye: on touch, the quiet hands grow
-   in height and keep their ink. Their lines break on two feet. */
+   in height and keep their ink. Their lines break on two feet. Thirty-nine
+   px (31/12, measured on « LE GARDER DANS MON CIEL ») was five short of a
+   finger: sixteen above and below make the forty-four. */
 @media (pointer: coarse) {
   .quiet {
-    padding-top: 13px;
-    padding-bottom: 13px;
+    padding-top: 16px;
+    padding-bottom: 16px;
   }
 }
 
@@ -1913,7 +2015,7 @@ body.is-map #skymap-veil {
   --warmth: 0.35;
   position: fixed;
   left: 20px;
-  bottom: 44px;
+  bottom: calc(44px + var(--kenos-bar-h, 0px));
   z-index: 3;
   width: 64px;
   height: 64px;
@@ -2245,24 +2347,45 @@ body.is-impact #hint {
    origin node, the doors of writing above them, and the sheets over
    all of it. The thumb's law holds on phones (V3.43). */
 @media (max-width: 640px) {
+  /* The header keeps to three lines (31/12 — seen at 360 px: five, the
+     fifth for RECALIBRER alone): the five doors hold one row — a breath
+     less air between the letters —, the two lines above tighten. The row
+     still wraps as the words must, on a narrower phone. */
   #hud {
     max-width: calc(100vw - 32px);
+    padding-top: 8px;
+    gap: 3px;
+  }
+
+  #headline,
+  #silence {
+    line-height: 1.7;
+  }
+
+  #hud-doors button {
+    padding: 6px;
+    letter-spacing: 1.6px;
+  }
+
+  /* The row still starts where the lines above it do. */
+  #hud-doors button:first-child,
+  #hud-doors > [hidden] + button {
+    margin-left: -6px;
   }
 
   #stances {
     top: auto;
     right: 0;
-    bottom: 80px;
+    bottom: calc(80px + var(--kenos-bar-h, 0px));
     left: 72px;
     justify-content: center;
   }
 
   #fold {
-    bottom: 160px;
+    bottom: calc(160px + var(--kenos-bar-h, 0px));
   }
 
-  /* The desk takes the foot of a phone: the stances step aside, the
-     origin node climbs above the desk. */
+  /* The desk takes the foot of a phone: the stances step aside. */
   body.is-symphony #stances {
     opacity: 0;
     pointer-events: none;
@@ -2270,11 +2393,25 @@ body.is-impact #hint {
 
   #origin {
     left: 12px;
-    bottom: 80px;
+    bottom: calc(80px + var(--kenos-bar-h, 0px));
   }
 
-  body.is-symphony #origin {
-    bottom: 176px;
+  /* The stances take less of the foot (31/12): the pair stood across
+     the phone's whole width, over the origin node's corner. */
+  #stances button {
+    padding: 7px 10px;
+    letter-spacing: 2px;
+  }
+
+  /* The doors of writing keep their height — 44 px under a finger — and
+     lose width (31/12): 264 and 221 px stood across a 360 px sky. */
+  .write-door {
+    padding: 12px 16px;
+    letter-spacing: 2.2px;
+  }
+
+  .write-door.is-first {
+    letter-spacing: 2.6px;
   }
 
   #symphony {
@@ -2282,15 +2419,15 @@ body.is-impact #hint {
   }
 
   /* The CARTE rises from the foot on a phone (sky_map_sheet.dart, V3.28b:
-     sixteen above and below — the card scrolls before it overflows). Its
-     card is taller than the product's — 44 px targets, a legend at 13 —
-     and the shell's install bar (91 px, above every veil) keeps its room:
-     the card stands a breath above it, the HUD's rows stay in sight
-     under the veil. */
+     sixteen above and below — the card scrolls before it overflows). As
+     every sheet, it stands sixteen above whatever the shell's bar holds
+     (--kenos-bar-h, above every veil), never taller than the room that
+     leaves. Its seven bodies keep their 44 px rows and fold four and
+     three, as the product's — the legend breathes a little shorter. */
   #skymap {
     top: auto;
-    bottom: 100px;
-    max-height: calc(100vh - 116px);
+    bottom: calc(16px + var(--kenos-bar-h, 0px));
+    max-height: calc(100dvh - 32px - var(--kenos-bar-h, 0px));
     transform: translate(-50%, 0);
   }
 
@@ -2300,6 +2437,14 @@ body.is-impact #hint {
 
   #skymap-bodies {
     margin-top: 6px;
+  }
+
+  .skymap-body {
+    padding: 0 4px;
+  }
+
+  #skymap-legend {
+    line-height: 1.7;
   }
 
   .sheet {
@@ -2901,10 +3046,11 @@ body.is-corpse #hint {
   margin-top: 12px;
 }
 
-/* The guides — the rings' and the Symphonie's: once, over the sky, the
-   Aube's own stage. */
+/* The guides — the rings', the first sky's and the Symphonie's: once,
+   over the sky, the Aube's own stage. */
 #guide,
-#symphony-guide {
+#symphony-guide,
+#tutorial {
   position: fixed;
   inset: 0;
   z-index: 11;
@@ -4520,7 +4666,8 @@ body.is-reduced #reveal.is-slinging {
 }
 
 #guide-enter,
-#symphony-guide-enter {
+#symphony-guide-enter,
+#tutorial-enter {
   border-color: transparent;
   background: transparent;
   color: rgba(244, 244, 246, 0.45);
@@ -4528,7 +4675,8 @@ body.is-reduced #reveal.is-slinging {
   letter-spacing: 3px;
 }
 
-#guide-enter {
+#guide-enter,
+#tutorial-enter {
   margin-top: 36px;
 }
 
@@ -5394,26 +5542,40 @@ body.is-reduced .pad-dot.is-sounding {
 /* ── End of the composer ── */
 
 /* ── The Symphonie's desk ── The desk speaks: the count and the bearing,
-   the four timbres as a legend — the one under the hand lit while it
-   plays, the note named beside it in its hue —, the help shortened.
-   Three lines on a phone; at a desk, the head on one line, the legend
-   and the hand on the next. The band of glyphs stays. The desk never
-   moves under a hand: the note's place is kept. Never under a shell's
-   bar: the desk rises by the height the bar declares (--kenos-bar-h). */
+   the hand's conduct — the next gesture, one at a time (31/12) —, the
+   four timbres as a legend — the one under the hand lit while it
+   plays, the note named beside it in its hue —. Before the hand has
+   played, only the head speaks: the legend and the band come with the
+   first note. Three lines on a phone; at a desk, the head and the
+   conduct on a line each. The band of glyphs stays at the foot: the desk
+   grows upward, so it never moves under a hand — the note's place is
+   kept. Never under a shell's bar: the desk rises by the height the bar
+   declares (--kenos-bar-h). */
 #symphony {
   display: grid;
   grid-template-areas:
     "head head"
+    "conduct conduct"
     "legend note"
-    "desk desk"
-    "hand hand";
-  grid-template-columns: minmax(0, 1fr) auto;
+    "desk desk";
+  /* The note's place is kept — 44 px whether a note sounds or not: the
+     legend folds once, and never under a hand. */
+  grid-template-columns: minmax(0, 1fr) 44px;
+  column-gap: 14px;
   align-items: center;
   bottom: calc(20px + var(--kenos-bar-h, 0px));
 }
 
 #symphony .symphony-head {
   grid-area: head;
+}
+
+/* Before the hand has played, the legend keeps still; a band with no
+   note on it is not drawn. */
+#symphony:has(.symphony-hand[data-step="first"]) #symphony-legend,
+#symphony:has(.symphony-hand[data-step="first"]) .symphony-note,
+#symphony-desk:empty {
+  display: none;
 }
 
 #symphony-legend {
@@ -5476,8 +5638,8 @@ body.is-reduced .pad-dot.is-sounding {
 }
 
 #symphony .symphony-hand {
-  grid-area: hand;
-  margin: 2px 0 0;
+  grid-area: conduct;
+  margin: 6px 0 0;
   font-size: 8px;
   letter-spacing: 2px;
   line-height: 1.8;
@@ -5485,13 +5647,19 @@ body.is-reduced .pad-dot.is-sounding {
   color: rgba(244, 244, 246, 0.4);
 }
 
+/* The conduct names a gesture to learn — a breath larger than the
+   recap, which stays the quiet line it was. */
+#symphony .symphony-hand[data-step="phrase"],
+#symphony .symphony-hand[data-step="join"] {
+  font-size: 10px;
+  letter-spacing: 2.2px;
+  line-height: 1.9;
+  color: rgba(244, 244, 246, 0.82);
+}
+
 @media (max-width: 640px) {
   #symphony {
     bottom: calc(16px + var(--kenos-bar-h, 0px));
-  }
-
-  body.is-symphony #origin {
-    bottom: calc(176px + var(--kenos-bar-h, 0px));
   }
 }
 
@@ -5499,7 +5667,8 @@ body.is-reduced .pad-dot.is-sounding {
   #symphony {
     grid-template-areas:
       "head head head"
-      "legend note hand"
+      "conduct conduct conduct"
+      "legend note ."
       "desk desk desk";
     grid-template-columns: auto minmax(0, 1fr) auto;
     column-gap: 18px;
@@ -5522,8 +5691,7 @@ body.is-reduced .pad-dot.is-sounding {
   }
 
   #symphony .symphony-hand {
-    justify-self: end;
-    margin-top: 10px;
+    margin-top: 8px;
   }
 }
 
@@ -5968,20 +6136,99 @@ body.is-reduced::before {
    under it the line in the serif italic at eighteen; eighteen, the body
    in the serif italic at fifteen over one and nine tenths, in the light
    at six tenths. */
-#guide .aube-name {
+#guide .aube-name,
+#tutorial .aube-name {
   letter-spacing: 5px;
   color: rgba(20, 184, 166, 0.85);
 }
 
-#guide .aube-line {
+#guide .aube-line,
+#tutorial .aube-line {
   margin: 28px 0 0;
   font-size: 18px;
 }
 
-#guide .guide-body {
+#guide .guide-body,
+#tutorial .guide-body {
   margin-top: 18px;
   font-size: 15px;
   line-height: 1.9;
   color: rgba(244, 244, 246, 0.6);
+}
+
+/* ── LE PREMIER CIEL (the port's own, 31/12): the first sky's tutorial on
+   the rings' guide's own stage — three veils in one. The step counts
+   itself under the name, so a traveller knows how far the teaching goes;
+   the last veil is a plan — its places stand in the mono, left-aligned;
+   PASSER sits under the door: a word, no frame. */
+.tutorial-step {
+  margin-top: 10px;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: rgba(244, 244, 246, 0.35);
+}
+
+#tutorial.is-plan #tutorial-body {
+  text-align: left;
+}
+
+#tutorial .tutorial-place {
+  margin: 10px 0 0;
+  font-size: 11px;
+  font-style: normal;
+  line-height: 1.7;
+  letter-spacing: 2px;
+  text-align: left;
+  text-transform: uppercase;
+  color: rgba(244, 244, 246, 0.72);
+}
+
+#tutorial-skip {
+  margin-top: 8px;
+}
+
+/* LA CARTE's foot (31/12): REFERMER, and the way back to the first sky's
+   teaching. REFERMER keeps its room — the Dart's TextButton —, the other
+   stands beside it, quieter. The foot is pinned to the card's bottom
+   edge, wearing the card's void and its own twenty of padding (it owes
+   the card's back its height, hence the margin): on a screen too short
+   for the whole card — the legend scrolls under it — the two doors never
+   leave the finger. */
+#skymap-foot {
+  position: sticky;
+  bottom: -20px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 4px -20px -20px;
+  padding: 0 20px 20px;
+  background: var(--void);
+}
+
+#skymap-foot #skymap-close {
+  margin: 0;
+}
+
+#skymap-tutorial {
+  min-height: 44px;
+  padding: 0 12px;
+  font: 400 10px/44px var(--mono);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: rgba(244, 244, 246, 0.5);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+#skymap-tutorial:hover {
+  color: #ffffff;
+}
+
+.skymap-body:focus-visible,
+#skymap-close:focus-visible,
+#skymap-tutorial:focus-visible {
+  outline: 1px solid rgba(34, 211, 238, 0.8);
+  outline-offset: -1px;
 }
 /* ── End of the last finitions ── */
