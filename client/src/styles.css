@@ -144,6 +144,38 @@
   cursor: pointer;
 }
 
+/* A held phone (31/12 — seen at 360 px: four lines, 91 px, over the
+   sky's furniture): the bar keeps to two lines — the word, then the
+   path —, the button and the cross tightened; the furniture rises by
+   the height the bar declares (#hint, #fold, #origin, #stances below). */
+@media (max-width: 640px) {
+  .shell-bar {
+    gap: 8px;
+    padding: 9px 12px calc(9px + env(safe-area-inset-bottom));
+  }
+
+  .shell-bar-text {
+    font-size: 10px;
+    letter-spacing: 0.4px;
+  }
+
+  .shell-bar-hint {
+    font-size: 8.5px;
+    letter-spacing: 0.8px;
+  }
+
+  .shell-bar-go {
+    padding: 8px 10px;
+    font-size: 9.5px;
+    letter-spacing: 1.5px;
+  }
+
+  .shell-bar-no {
+    padding: 10px 6px;
+    font-size: 13px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   #kenos-splash {
     transition: none;
@@ -412,7 +444,7 @@ body.is-whispering #labels {
 #fold {
   position: fixed;
   right: 0;
-  bottom: 52px;
+  bottom: calc(52px + var(--kenos-bar-h, 0px));
   left: 0;
   z-index: 3;
   display: flex;
@@ -605,7 +637,7 @@ body.is-reduced #write-doors {
 #hint {
   position: fixed;
   right: 0;
-  bottom: 18px;
+  bottom: calc(18px + var(--kenos-bar-h, 0px));
   left: 0;
   z-index: 3;
   margin: 0;
@@ -1970,7 +2002,7 @@ body.is-map #skymap-veil {
   --warmth: 0.35;
   position: fixed;
   left: 20px;
-  bottom: 44px;
+  bottom: calc(44px + var(--kenos-bar-h, 0px));
   z-index: 3;
   width: 64px;
   height: 64px;
@@ -2309,13 +2341,13 @@ body.is-impact #hint {
   #stances {
     top: auto;
     right: 0;
-    bottom: 80px;
+    bottom: calc(80px + var(--kenos-bar-h, 0px));
     left: 72px;
     justify-content: center;
   }
 
   #fold {
-    bottom: 160px;
+    bottom: calc(160px + var(--kenos-bar-h, 0px));
   }
 
   /* The desk takes the foot of a phone: the stances step aside. */
@@ -2326,7 +2358,7 @@ body.is-impact #hint {
 
   #origin {
     left: 12px;
-    bottom: 80px;
+    bottom: calc(80px + var(--kenos-bar-h, 0px));
   }
 
   #symphony {
