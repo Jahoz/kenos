@@ -63,6 +63,7 @@ import { openKeystore } from './state/keystore';
 import { createEyeGuide, EYE_WHISPER_MS, type EyeGuide } from './state/eye-guide';
 import { openReadScars, type ReadScars } from './state/read-scars';
 import { openSalonAnchors, type SalonAnchors } from './state/salon-anchors';
+import { createTutorial } from './state/tutorial';
 import { createSpeaker, readPlatformLanguages } from './voice/voice';
 
 // Switches for the judgment only (the proof's, kept):
@@ -196,6 +197,9 @@ async function boot(): Promise<void> {
   const desktopEye = window.matchMedia('(hover: hover) and (pointer: fine)');
   const eyeGuide = createEyeGuide(storage, () => desktopEye.matches);
   // ── End of the wheel whisper ──
+  // LE PREMIER CIEL (the port's own, 31/12): the first sky's tutorial,
+  // remembered under `kenos.tutorial` (state/tutorial.ts).
+  const tutorial = createTutorial(storage);
 
   // The 2D sky is canvas-painted with no linear workflow: the client
   // keeps that law — every colour blends as authored.
@@ -813,9 +817,12 @@ async function boot(): Promise<void> {
     const news = hasAwakeningToTell(stats);
     // The page is told which door stands (shell_word_web.dart): no accord
     // waiting — the traveller stands on the sky; a waiting accord holds
-    // the install bar aside until its own button crossed it.
+    // the install bar aside until its own button crossed it. A traveller
+    // who has not met the tutorial does not stand on the sky yet: the
+    // page hears it when the tutorial lifts (showFirstSky) — the bar
+    // never lands over the teaching.
     if (pactPending) tellShell('kenos-accord-waiting');
-    else tellShell('kenos-entered');
+    else if (tutorial.seen()) tellShell('kenos-entered');
     if (!pactPending && !news) return Promise.resolve();
     // A signal waits only where a star still pulses.
     const waiting = news ? Math.min(receptionsSinceLastVisit(stats), author?.waitingSignals ?? 0) : 0;
@@ -835,7 +842,7 @@ async function boot(): Promise<void> {
         // a pending pact means it was pressed, and the page may know.
         if (pactPending) {
           ledger.recordPact();
-          tellShell('kenos-entered');
+          if (tutorial.seen()) tellShell('kenos-entered');
         }
       });
   }
@@ -848,13 +855,24 @@ async function boot(): Promise<void> {
   }
   hud.onEnter(crossTheSeuil);
 
-  // The rings explain themselves once, after the Aube has spoken — never
-  // over it (map_screen.dart, the corpse guide).
-  let guideAsked = false;
-  function showGuideOnce(): void {
-    if (guideAsked || !entered || aubeSpeaking) return;
-    guideAsked = true;
-    if (!corpse.hasSeenGuide()) corpse.showGuide();
+  // The first sky teaches itself once, after the Aube has spoken — never
+  // over it: LE PREMIER CIEL (the port's own, 31/12), then the rings'
+  // guide (map_screen.dart, the corpse guide). The tutorial is marked
+  // seen when it lifts or is passed — and only then does the page hear
+  // that the traveller entered: the install bar never lands over it.
+  let firstSkyAsked = false;
+  function showFirstSky(): void {
+    if (firstSkyAsked || !entered || aubeSpeaking) return;
+    firstSkyAsked = true;
+    if (!tutorial.seen()) {
+      void hud.showTutorial().then(() => {
+        tutorial.markSeen();
+        tellShell('kenos-entered');
+        if (!corpse.hasSeenGuide()) void corpse.showGuide();
+      });
+      return;
+    }
+    if (!corpse.hasSeenGuide()) void corpse.showGuide();
   }
 
   let aubeSpeaking = false;
@@ -862,7 +880,7 @@ async function boot(): Promise<void> {
     aubeSpeaking = true;
     return showAube().finally(() => {
       aubeSpeaking = false;
-      showGuideOnce();
+      showFirstSky();
     });
   }
 
@@ -1031,6 +1049,12 @@ async function boot(): Promise<void> {
     }
   }
   hud.onGate(toggleGate);
+  // LA CARTE's foot: the first sky's tutorial again — the sheet closes
+  // first, and nothing is marked (it was seen, or it will be, by the page).
+  hud.onTutorialReplay(() => {
+    setMapVisible(false);
+    void hud.showTutorial();
+  });
   // The keyboard's hand over the sky: a stop per live star.
   const starKeys = createStarKeys({ host: byId('star-keys'), sky, ritual });
   hud.onMirrorSubmit(() => void author?.submit());
@@ -1547,12 +1571,13 @@ async function boot(): Promise<void> {
     speakEyeWhisper();
     // ── End of the wheel whisper ──
     // The Aube waits at the threshold if it has anything to tell; the
-    // guide to the rings follows it — or the first gesture, whichever.
+    // first sky's teaching — the tutorial, then the rings' guide —
+    // follows it, or the first gesture, whichever.
     void afterTheAube();
     window.addEventListener(
       'pointerdown',
       () => {
-        window.setTimeout(showGuideOnce, 900);
+        window.setTimeout(showFirstSky, 900);
       },
       { once: true },
     );

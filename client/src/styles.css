@@ -3025,10 +3025,11 @@ body.is-corpse #hint {
   margin-top: 12px;
 }
 
-/* The guides — the rings' and the Symphonie's: once, over the sky, the
-   Aube's own stage. */
+/* The guides — the rings', the first sky's and the Symphonie's: once,
+   over the sky, the Aube's own stage. */
 #guide,
-#symphony-guide {
+#symphony-guide,
+#tutorial {
   position: fixed;
   inset: 0;
   z-index: 11;
@@ -4644,7 +4645,8 @@ body.is-reduced #reveal.is-slinging {
 }
 
 #guide-enter,
-#symphony-guide-enter {
+#symphony-guide-enter,
+#tutorial-enter {
   border-color: transparent;
   background: transparent;
   color: rgba(244, 244, 246, 0.45);
@@ -4652,7 +4654,8 @@ body.is-reduced #reveal.is-slinging {
   letter-spacing: 3px;
 }
 
-#guide-enter {
+#guide-enter,
+#tutorial-enter {
   margin-top: 36px;
 }
 
@@ -6112,20 +6115,91 @@ body.is-reduced::before {
    under it the line in the serif italic at eighteen; eighteen, the body
    in the serif italic at fifteen over one and nine tenths, in the light
    at six tenths. */
-#guide .aube-name {
+#guide .aube-name,
+#tutorial .aube-name {
   letter-spacing: 5px;
   color: rgba(20, 184, 166, 0.85);
 }
 
-#guide .aube-line {
+#guide .aube-line,
+#tutorial .aube-line {
   margin: 28px 0 0;
   font-size: 18px;
 }
 
-#guide .guide-body {
+#guide .guide-body,
+#tutorial .guide-body {
   margin-top: 18px;
   font-size: 15px;
   line-height: 1.9;
   color: rgba(244, 244, 246, 0.6);
+}
+
+/* ── LE PREMIER CIEL (the port's own, 31/12): the first sky's tutorial on
+   the rings' guide's own stage — three veils in one. The step counts
+   itself under the name, so a traveller knows how far the teaching goes;
+   the last veil is a plan — its places stand in the mono, left-aligned;
+   PASSER sits under the door: a word, no frame. */
+.tutorial-step {
+  margin-top: 10px;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: rgba(244, 244, 246, 0.35);
+}
+
+#tutorial.is-plan #tutorial-body {
+  text-align: left;
+}
+
+#tutorial .tutorial-place {
+  margin: 10px 0 0;
+  font-size: 11px;
+  font-style: normal;
+  line-height: 1.7;
+  letter-spacing: 2px;
+  text-align: left;
+  text-transform: uppercase;
+  color: rgba(244, 244, 246, 0.72);
+}
+
+#tutorial-skip {
+  margin-top: 8px;
+}
+
+/* LA CARTE's foot (31/12): REFERMER, and the way back to the first sky's
+   teaching. REFERMER keeps its room — the Dart's TextButton —, the other
+   stands beside it, quieter. */
+#skymap-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+#skymap-foot #skymap-close {
+  margin: 0;
+}
+
+#skymap-tutorial {
+  min-height: 44px;
+  padding: 0 12px;
+  font: 400 10px/44px var(--mono);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: rgba(244, 244, 246, 0.5);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+#skymap-tutorial:hover {
+  color: #ffffff;
+}
+
+.skymap-body:focus-visible,
+#skymap-close:focus-visible,
+#skymap-tutorial:focus-visible {
+  outline: 1px solid rgba(34, 211, 238, 0.8);
+  outline-offset: -1px;
 }
 /* ── End of the last finitions ── */

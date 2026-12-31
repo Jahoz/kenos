@@ -170,7 +170,12 @@
     <p id="skymap-hint">TOUCHE UN CORPS — LA CAMÉRA VOYAGERA</p>
     <div id="skymap-bodies" role="group" aria-label="Les corps nommés"></div>
     <p id="skymap-legend">les échos orbitent l'intention qu'on leur confie<br>les vestiges reposent — la culture ne tourne pas<br>les comètes traversent tout : des pensées portées<br>les pensées non lues retombent vers le monde qui les porte</p>
-    <button type="button" id="skymap-close">REFERMER</button>
+    <!-- REFERMER, and the way back to the first sky's teaching
+         (src/app/hud.ts dresses its word). -->
+    <div id="skymap-foot">
+      <button type="button" id="skymap-close">REFERMER</button>
+      <button type="button" id="skymap-tutorial"></button>
+    </div>
   </section>
   <!-- ── End of LA CARTE DU CIEL ── -->
 
@@ -650,6 +655,22 @@
       <!-- A door for the keyboard too (the veil answers a touch anywhere):
            the same words, in the same voice. -->
       <button type="button" id="aube-touch" class="aube-touch" hidden>TOUCHE LE VIDE POUR ENTRER</button>
+    </div>
+  </section>
+
+  <!-- LE PREMIER CIEL (the port's own, 31/12): the tutorial a traveller
+       meets once the pact is accepted — three veils in one, to travel, to
+       read, where the doors stand —, then never again unless asked for
+       from LA CARTE. Empty here: dressed in the speaker's tongue by
+       src/app/hud.ts (voice/tutorial.ts). -->
+  <section id="tutorial" role="dialog" aria-label="Le premier ciel" hidden>
+    <div class="aube-inner guide-inner">
+      <p id="tutorial-name" class="aube-name is-teal"></p>
+      <span id="tutorial-step" class="tutorial-step" aria-hidden="true"></span>
+      <p id="tutorial-line" class="aube-line"></p>
+      <div id="tutorial-body" class="tutorial-body"></div>
+      <button type="button" id="tutorial-enter" class="door"></button>
+      <button type="button" id="tutorial-skip" class="quiet small"></button>
     </div>
   </section>
 

@@ -15,9 +15,9 @@ describe('the veils of the first journey', () => {
     expect(typeof watchVeils).toBe('function');
   });
 
-  it('the four veils, in the order a traveller meets them, are the page’s own', () => {
+  it('the five veils, in the order a traveller meets them, are the page’s own', () => {
     const ids = [...SOURCE.match(/const VEILS = \[([^\]]*)\]/)![1]!.matchAll(/'([a-z-]+)'/g)].map((found) => found[1]);
-    expect(ids).toEqual(['seuil', 'aube', 'guide', 'symphony-guide']);
+    expect(ids).toEqual(['seuil', 'aube', 'tutorial', 'guide', 'symphony-guide']);
     for (const id of ids) expect(HTML, id).toContain(`id="${id}"`);
   });
 

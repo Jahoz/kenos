@@ -1,5 +1,5 @@
-// The veils of the first journey — the Seuil, the Aube, the rings' guide,
-// the Symphonie's — stand over the whole page. While one stands, the page
+// The veils of the first journey — the Seuil, the Aube, the first sky's
+// tutorial, the rings' guide, the Symphonie's — stand over the whole page. While one stands, the page
 // behind it is inert: the keyboard and the screen reader stay on the veil,
 // and its door takes the focus. The shell's bars stand above every veil and
 // keep their hand; the portrait veil is a veil itself. When the last veil
@@ -7,7 +7,7 @@
 // the veil: its click is taken here, and never falls on what stood under.
 
 // The veils, in the order a traveller meets them.
-const VEILS = ['seuil', 'aube', 'guide', 'symphony-guide'] as const;
+const VEILS = ['seuil', 'aube', 'tutorial', 'guide', 'symphony-guide'] as const;
 // What never goes inert behind a veil.
 const ABOVE = new Set(['kenos-splash', 'kenos-install', 'kenos-fresh', 'portrait-veil']);
 // How long the lifted veil still takes its own click: a press held three
