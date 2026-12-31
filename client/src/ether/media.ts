@@ -142,13 +142,14 @@ export async function recordedToMedia(blob: Blob, speak: Speaker = FRENCH_SPEAKE
   return { kind: 'audio', dataUrl: await blobToDataUrl(blob, words), bytes: blob.size, name: '' };
 }
 
-// One voice at a time: the author's re-listening and the reader's
-// fragment share this.
+// One voice at a time: the author's re-listening, the reader's fragment
+// and a song door's borrowed voice share this.
 let playing: HTMLAudioElement | null = null;
 
-export function playDataUrl(dataUrl: string, onEnd?: () => void, onError?: () => void): void {
+/** Plays one sound — a fragment's data URL, or a borrowed voice's URL. */
+export function playAudio(source: string, onEnd?: () => void, onError?: () => void): void {
   stopPlayback();
-  const voice = new Audio(dataUrl);
+  const voice = new Audio(source);
   playing = voice;
   voice.onended = () => {
     if (playing === voice) playing = null;

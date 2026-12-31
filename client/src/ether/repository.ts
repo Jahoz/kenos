@@ -72,4 +72,6 @@ export interface EtherRepository {
   fetchReceptions(): Promise<Reception[]>;
   /** Marks a reception as seen — the signal itself burns. */
   burnReception(echoId: string): Promise<void>;
+  /** A song door's borrowed voice: the URL of a thirty-second preview when the ether lends one. Null — never an error — keeps the voice outside the void. */
+  fetchDoorPreview(trackId: string): Promise<string | null>;
 }

@@ -6,7 +6,7 @@ import { EXCERPT_LABELS, doorHost, parseLink, type Excerpt } from './excerpt';
 import {
   canRecord,
   kiloOctets,
-  playDataUrl,
+  playAudio,
   readImageFile,
   recordedToMedia,
   startRecording,
@@ -308,7 +308,7 @@ export function createMirrorSide(root: HTMLElement, { onWord, onAttached, speak 
       render();
       return;
     }
-    playDataUrl(
+    playAudio(
       piece.dataUrl,
       () => {
         listening = false;

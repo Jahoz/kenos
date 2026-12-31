@@ -139,6 +139,11 @@ describe('the offline ether', () => {
     });
   });
 
+  it('lends no borrowed voice: a song door keeps its door alone', async () => {
+    const { ether } = await opened();
+    expect(await ether.fetchDoorPreview()).toBeNull();
+  });
+
   it('the simulation: a signal twelve to thirty seconds after a launch', async () => {
     vi.useFakeTimers();
     try {

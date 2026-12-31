@@ -29,9 +29,14 @@ export async function seal(plaintext: string): Promise<SealedEchoContent> {
   return { keyB64, payloadB64 };
 }
 
+/** Seals a fragment as bytes — what the ether stores (the text and the door travel as base64). */
+export async function sealMediaBytes(clear: Uint8Array<ArrayBuffer>, keyB64: string): Promise<Uint8Array<ArrayBuffer>> {
+  return sealBytesWith(base64ToBytes(keyB64), randomBytes(NONCE_LENGTH), clear);
+}
+
 /** Seals binary media (or a door's reference) with an existing echo key, under a distinct nonce. */
 export async function sealBytesWithKey(clear: Uint8Array<ArrayBuffer>, keyB64: string): Promise<string> {
-  return bytesToBase64(await sealBytesWith(base64ToBytes(keyB64), randomBytes(NONCE_LENGTH), clear));
+  return bytesToBase64(await sealMediaBytes(clear, keyB64));
 }
 
 /**

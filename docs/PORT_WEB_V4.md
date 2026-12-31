@@ -167,10 +167,10 @@ les mots manquants de chaque ligne.
 | Ciel : lois | `heavens.dart`, `kenos_system.dart`, `parallax_math.dart`, `void_territories.dart`, `deep_field.dart`, `constellation_figure.dart`, `note_phrase.dart` | déjà prouvées (324 valeurs, 0 dérive : lois du ciel, figure des constellations, phrases de notes) ; **le hash devient stable (D6)** | porté et re-prouvé dans le client (30/12 : les 336 valeurs de la sonde Dart rejouées dans `sky/laws.test.ts`, `sky/rig.test.ts`, `app/breath.test.ts`, `culture/corpse.test.ts` ; hash stable appliqué) |
 | Ciel : rendu | `system_painter.dart`, `background_painters.dart`, `scar_field_painter.dart`, `accretion_painter.dart` | le ciel V4 du POC : mondes, gouffre, nébuleuse, bloom ; cicatrices et chutes en pixels ; étoiles filantes (9 – 22 s), le foyer vu du pays lointain, le glyphe propre à chaque astre | — |
 | Étoiles et tenue | `mindful_hold_star.dart` | 3000 ms, battement 600 ms, drone 1 → 1,5, relâche à 42 px de l'étoile **courante** (28 sans boîte), ESPACE (**Tab n'est pas codé dans le produit** : l'ordre des arrêts est la traversée de Flutter, qui suit l'écran — le web doit se donner des arrêts de clavier par étoile, jamais pour les scellées), anneau de focus (teal 0,55, trait 1, le rayon de la boîte (22 + 42 z) × displayScale), champ de réception, gel de l'orbite de l'étoile tenue, « TROP LOIN. RAPPROCHE-TOI. » une fois, « CET ÉCHO S'EST DISSOUS AILLEURS. » et sa chute, la cicatrice posée à la lecture | ESPACE et ses arrêts portés et vérifiés dans le POC (29/12) ; la tenue, son battement, l'éther demandé, la dissolution ailleurs : portés, testés (`app/ritual.test.ts`) et joués au harnais (30/12) ; gel de l'orbite et champ de réception : portés avec le ciel |
-| Lecture | `reveal_sheet.dart` | clarté 3 500 ms, compte armé à 700 ms, fenêtre 10 s, image voilée, « LANCÉ À X A.L. DE TON ŒIL », fragment sonore lisible (« SIGNAL BROUILLÉ… », « Écouter le fragment »), extrait et ses échecs, « PARTI DE… », « DÉRIVÉ PENDANT… », « DESTRUCTION IMMINENTE », soin passif, signalement (4 motifs, « DÉJÀ ÉTÉ SIGNALÉ »), porte culturelle et « LA PORTE EST FERMÉE. » | soin passif et signalement portés et vérifiés dans le POC (29/12) ; la lecture par l'éther jouée au harnais (30/12 : « DÉRIVÉ PENDANT… », « LANCÉ À… », le compte à rebours) ; clarté 3 500 ms, image voilée, fragment sonore, porte culturelle et ses échecs : phase 2 |
+| Lecture | `reveal_sheet.dart` | clarté 3 500 ms, compte armé à 700 ms, fenêtre 10 s, image voilée, « LANCÉ À X A.L. DE TON ŒIL », fragment sonore lisible (« SIGNAL BROUILLÉ… », « Écouter le fragment »), extrait et ses échecs, « PARTI DE… », « DÉRIVÉ PENDANT… », « DESTRUCTION IMMINENTE », soin passif, signalement (4 motifs, « DÉJÀ ÉTÉ SIGNALÉ »), porte culturelle et « LA PORTE EST FERMÉE. » | soin passif et signalement portés et vérifiés dans le POC (29/12) ; la lecture par l'éther jouée au harnais (30/12 : « DÉRIVÉ PENDANT… », « LANCÉ À… », le compte à rebours) ; clarté 3 500 ms, image voilée, fragment sonore, porte culturelle, ses échecs et l'aperçu Spotify : portés (phase 2, 30/12) — un écho image et deux échos son du V4 lus par le Flutter ; la voix empruntée attend `p.scdn.co` dans la CSP |
 | Destin et trace | `reveal_sheet.dart` | glissé > 90 px ou 650 px/s, phénix (momentum + 1, 20 s, 10 min), trace 140, gardes PII et soin, « trace larguée dans le vide », verdicts 1,7 / 1,4 / 1,6 s, dissolution 900 ms | les gardes de la trace portées et vérifiées dans le POC (29/12) ; le phénix (relancé du point d'interception, refus dit sans bruit) et la trace (la parole de l'éther, fermeture sans culpabilité) testés (`app/ritual.test.ts`) et joués au harnais (30/12) |
 | Réception | `reception_controller.dart`, `reception_sheet.dart` | poll 30 s (une arrivée : haptique et pastille), l'étoile scellée pulse et un tap délibéré ouvre, feuille entièrement en français, distance parcourue (km·s, UA), soin offert à l'auteur, BRÛLER, « PLUS TARD — L'ÉTOILE CONTINUERA DE PULSER » | le soin offert à l'auteur porté et vérifié dans le POC (29/12) ; le signal simulé testé (`ether/demo-service.test.ts`), l'étoile qui pulse, la feuille et BRÛLER joués au harnais (30/12) ; la feuille « entièrement en français » : à relire avec la loi de voix (dérive 13) |
-| Miroir | `mirror_screen.dart`, `seal_echo.dart`, `echo_excerpt.dart`, `media_draft_preview.dart` | 280, trois intentions **facultatives** (teal par défaut), image (78, 1600 px, 1 Mio, galerie seule), son (AAC, 20 s, 512 Kio), aperçu du brouillon et réécoute de son fragment, une seule pièce par écho, porte (parse souple) et ses verdicts, rivage (dérive 15), garde PII, garde douce, ESC renonce, retour bloqué pendant le scellement, deux colonnes ≥ 1150 px ; la cadence de 20 s est un refus serveur — le port y ajoute le compte à rebours du POC (§10) | — |
+| Miroir | `mirror_screen.dart`, `seal_echo.dart`, `echo_excerpt.dart`, `media_draft_preview.dart` | 280, trois intentions **facultatives** (teal par défaut), image (78, 1600 px, 1 Mio, galerie seule), son (AAC, 20 s, 512 Kio), aperçu du brouillon et réécoute de son fragment, une seule pièce par écho, porte (parse souple) et ses verdicts, rivage (dérive 15), garde PII, garde douce, ESC renonce, retour bloqué pendant le scellement, deux colonnes ≥ 1150 px ; la cadence de 20 s est un refus serveur — le port y ajoute le compte à rebours du POC (§10) | porté dès le POC ; prouvé sur l'éther réel en phase 2 (30/12) : le fragment en octets scellés, la porte en référence scellée ; le rivage est porté (`app/origin.ts`) mais silencieux sous la CSP stricte (dérive 15) |
 | Constellations | `constellation_sheets.dart`, `constellation_repository.dart`, `corpse_screen.dart` | semis (« DANS LE VIDE » / « EN SALON »), garde de semis (2 min, 5 ouverts), porte intacte (POSER MA LIGNE / TAILLER UNE NOUVELLE CLÉ), contribution (140, peek, refus `KENOS_*` avant toute frappe), compte à rebours de l'anneau, « GARDER SON SILENCE », chanson (pad, 1 – 8 notes, **le rythme scellé avec la phrase**, REJOUER LA CHANSON), lecture refermée, garder (7), signaler, l'offre ne revient pas à une main qui a donné ; les anneaux sont peints sur la carte principale (`_ConstellationPainter` : graine, stations, segments, orbite braise des mains), jamais dans la feuille CARTE | porté et vérifié dans le POC (29/12), sauf les salons ; la figure et les phrases sont à la sonde de parité (README du POC, « Les constellations ») |
 | Salons | `salon_claim_screen.dart`, `salon_anchor_store.dart` | **7 états**, ancre ember, fauché (« LE SALON S'EST TU. »), TTL 7 j, retrait de clé, lien de salon montré une fois | — |
 | Partager et copier | `salon_share_sheet.dart`, `braise_forge_sheet.dart` | « PARTAGER LE LIEN » (feuille système), « COPIER », « LIEN COPIÉ. », « J'AI PARTAGÉ » / « J'AI TRANSMIS », barrière non fermable | — |
@@ -433,7 +433,8 @@ captures datées. Stop : la parité croisée rouge deux fois de suite.
 >   client garde FNV-1a (D6).
 >
 > **Reste ouvert en phase 1** : `returnTo` et la relecture du Seuil à
-> chaque navigation (elles attendent le routeur `/#/…` de la phase 2) ;
+> chaque navigation (elles attendent le routeur `/#/…` — non posé en
+> phase 2 : renvoyé à la phase 3) ;
 > les écarts de casse et d'apostrophes entre le français du client et
 > celui du Dart (listés dans le rapport de voix, à arbitrer — l'anglais,
 > lui, est copié au caractère). Le souffle de 90 s du Dart
@@ -451,6 +452,69 @@ bytes), aperçu du brouillon, scellement des média, porte culturelle,
 garde PII, garde douce, signalement, aperçu Spotify, rivage (selon la
 dérive 15). DoD : un écho image et un écho son lancés du V4 se lisent
 dans le Flutter.
+
+> **Rendue et prouvée le 30/12 au matin** (branche
+> `port/phase-2-medias`, coupée de `port/phase-1-ciel`, poussée le
+> 30/12 — PR #40 en brouillon, empilée sur #39 ; même stack locale
+> qu'en phase 1) :
+>
+> - **Le contrat des média relu à la source** (`reveal_sheet.dart`,
+>   `supabase_echo_repository.dart`, les Edge `consume-media` et
+>   `launch_echo`) : AES-256-GCM, nonce 12 ‖ chiffré ‖ tag 16 ; un
+>   fragment est scellé sous la clé de l'écho et déposé en **octets
+>   bruts** dans `echo-media` ; la porte est la référence
+>   (`spotify:track:…`), scellée puis en base64 dans `media_path`. Le
+>   client portait déjà l'image (JPEG 0,78, 1600 px), le son, l'aperçu
+>   du brouillon, la porte et ses verdicts, la garde PII, la garde
+>   douce, le signalement — et fait mieux que le Dart sur deux points
+>   (repli webm → mp4 sur l'enregistreur, reprise propre après un
+>   fragment trop lourd).
+> - **Un défaut réel, trouvé par l'éther et corrigé** (`883a805`) : le
+>   V4 déposait le fragment comme le **texte base64** de ses octets
+>   scellés — un objet de 19 732 octets pour 15 075 utiles, que le
+>   Flutter, qui scelle des octets bruts, ne pouvait jamais ouvrir. Le
+>   fragment voyage désormais en octets scellés ; le plafond (1 Mio
+>   image, 512 Kio son) pèse l'objet **comme il est stocké**, avant le
+>   lancement ; un lancement refusé reprend son objet ; un fragment qui
+>   ne s'ouvre pas n'emporte pas le texte.
+> - **DoD tenu** : un écho image et deux échos son lancés du V4 sont lus
+>   par le build web du Flutter — `consume-media` 200, « ÉCHO
+>   INTERCEPTÉ — LECTURE UNIQUE », l'image sous son voile (flou et
+>   points), « SIGNAL BROUILLÉ… » puis « Écouter le fragment ».
+>   Captures : `docs/assets/phase2-2026-12-30-*.png`. `pnpm check` vert
+>   (103 tests, 264 Ko gz pour 350).
+> - **La voix empruntée d'une porte musicale** (`cb51f3c`) : le Dart
+>   demande à l'Edge `door-preview` l'URL d'un aperçu de trente
+>   secondes — jamais sans qu'on l'ait demandée, tue à la combustion,
+>   nulle quand l'éther n'en a pas. Porté à l'identique dans la lecture
+>   (« ÉCOUTER UN FRAGMENT » / « TAIRE LA VOIX », « LA VOIX EMPRUNTÉE
+>   BRÛLE AVEC L'ÉCHO », « LA VOIX RESTE HORS DU VIDE. », « LA VOIX
+>   S'EST DISSOUTE. ») ; seule une adresse `https://` est une voix.
+>   Joué sur l'éther local (sans identifiants Spotify) : `door-preview`
+>   200, le mot dit, la lecture continue. Sur l'éther de production il
+>   attend `media-src https://p.scdn.co` dans la CSP (§8).
+> - **Un défaut du Flutter, mesuré — que le port ne copie pas** : un
+>   maintien dont le doigt reste à moins de ~50 px de l'astre ouvre **la
+>   plaque de l'astre par-dessus la lecture unique** — l'écho est
+>   consommé et caché (capture `…-plaque-sur-la-lecture.png`). Le V4
+>   n'ouvre la plaque que sur un tap au repos ; vérifié au harnais : une
+>   étoile à 3 px de l'astre, tenue → lecture, plaque fermée.
+> - **Mesures du harnais, pour la porte de parité** : la loi d'orbite du
+>   Flutter web prédit une étoile nouveau-née à quelques pixels, mais son
+>   angle dérive au fil des tours — elle ne sert qu'à savoir où regarder,
+>   les pixels décident ; la caméra a des murs (marge 0,7 : à 1280×800
+>   l'œil ne descend pas sous 0,1 en largeur) — un astre près d'un mur ne
+>   se centre pas sans zoomer (molette : ×1,0015 par pixel) ; la page
+>   Flutter loggue deux 401 au démarrage (`fetch_receptions` et
+>   `fetch_constellations` tirées avant la session — bruit, sans effet).
+>
+> **Reste ouvert en phase 2** : le rivage est porté (`app/origin.ts`, en
+> échec ouverte) mais silencieux sous la CSP stricte (dérive 15) ; la
+> voix empruntée attend `p.scdn.co` ; l'autre sens — un fragment lancé
+> du Flutter, lu par le V4 — n'a pas été joué (même route
+> `consume-media` que le texte, prouvée dans les deux sens en phase 1 ;
+> à jouer en phase 4) ; l'éther de production n'a pas été rejoué (les
+> variables de test attendent, §8).
 
 **Phase 3 — La culture.** Constellations, salons, vestiges et
 bibliothèque, partager et copier, Symphonie V4 sur le réseau
@@ -489,8 +553,8 @@ et quitte `main`. **Chaque geste de cette phase attend le oui d'Hugo**
    client (`fetch_map_sector` : `momentum`, `parent_id`). La liste
    « jamais traduit » (dérive 13) a eu son application le 30/12 : la voix
    anglaise du premier parcours est portée (109 sites sur 115, §7) —
-   reste son mot sur les six écartés et sur les écarts de casse du
-   français.
+   reste son mot sur les écartés (ceux de l'aperçu Spotify sont portés
+   depuis la phase 2) et sur les écarts de casse du français.
 4. **Le déploiement de prévisualisation** de la phase 0 — posé le
    29/12 à 23 h : <https://kenos-web-v4.vercel.app> (§7).
 5. **La Symphonie sur le réseau** (§9) : poll ou temps réel ; et le go
@@ -543,6 +607,20 @@ et quitte `main`. **Chaque geste de cette phase attend le oui d'Hugo**
     `[local_smtp]` a cassé le job, il est revenu (`ef5719d`). En local,
     `pnpm dlx supabase@2.102.0 start` depuis le dépôt suit la doctrine ;
     la migration 3.x du CLI reste un chantier à part.
+12. **La phase 2** (§7) : branche `port/phase-2-medias`, poussée le
+    30/12 au matin, PR #40 en brouillon, empilée sur Jahoz/kenos#39 — à
+    merger après lui.
+    Deux mots sur la CSP (`client/vercel.json`), une ligne chacun :
+    (a) `media-src https://p.scdn.co` — sans lui l'aperçu Spotify dit
+    « LA VOIX S'EST DISSOUTE. » au lieu de sonner (l'hôte des aperçus n'a
+    pu être observé : l'éther local n'a pas d'identifiants Spotify) ;
+    (b) `connect-src https://ipwho.is https://get.geojs.io` — le rivage
+    (dérive 15), porté et silencieux tant que la CSP est stricte. Et un
+    défaut du Flutter à avoir en tête pour la bascule : la plaque d'un
+    astre peut couvrir une lecture unique (§7) — le V4 ne le reproduit
+    pas. Mimosa, aux deux commits : mêmes avis « moyen » que le point 10
+    (devenus `client/src/main.ts:331` et `:647` — mêmes sites), scan
+    encore incomplet.
 
 ## 9. Roadmap+ — la Symphonie sur le réseau
 

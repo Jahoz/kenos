@@ -1,6 +1,6 @@
 import { careThemes } from '../guards/care';
 import { EXCERPT_LABELS, doorUrl } from '../ether/excerpt';
-import { mediaWords, playDataUrl, stopPlayback } from '../ether/media';
+import { mediaWords, playAudio, stopPlayback } from '../ether/media';
 import { PLAQUE_LINES } from '../sky/plaque';
 import { DURATIONS, THEMES, type ThemeWire } from '../sky/tokens';
 import { resonanceMessage, type UserStats } from '../stats/stats';
@@ -50,6 +50,10 @@ export interface HudOptions {
   // speak English on an English platform, French everywhere else.
   // Absent, the canonical French answers.
   readonly speak?: Speaker | undefined;
+  // A song door's borrowed voice (reveal_sheet.dart, _togglePreview):
+  // the ether lends a preview's URL for the track — best-effort, null
+  // keeps the voice outside the void. Absent, no voice is ever lent.
+  readonly doorPreview?: ((trackId: string) => Promise<string | null>) | undefined;
 }
 
 // An echo as the READER holds it: the single read handed its text over.
@@ -450,6 +454,12 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     node.hidden = !visible;
   }
 
+  // The machine's word (the HUD's showHud): said, then gone.
+  function whisper(text: string): void {
+    machineWhisper.textContent = text;
+    flash(machineWhisper, MACHINE_WHISPER_MS);
+  }
+
   // The care line beside the reading (reveal_sheet.dart): shown when the
   // words carry a theme (care_guard.dart), never quoting them.
   let careOpener: ((echo: ReadEcho) => void) | null = null;
@@ -467,7 +477,7 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     clearTimeout(timers.get(revealExtra));
     stopPlayback();
     revealExtra.replaceChildren();
-    revealExtra.classList.remove('is-clear', 'is-instant', 'is-fate');
+    revealExtra.classList.remove('is-clear', 'is-instant', 'is-fate', 'is-burned');
     delete revealExtra.dataset.echo;
     show(revealExtra, false);
     show(revealCare, false);
@@ -691,8 +701,7 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     },
 
     machineWhisper(text: string): void {
-      machineWhisper.textContent = text;
-      flash(machineWhisper, MACHINE_WHISPER_MS);
+      whisper(text);
     },
 
     territoryWhisper(title: string, line: string): void {
@@ -1019,7 +1028,7 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
             stopPlayback();
             return;
           }
-          playDataUrl(
+          playAudio(
             echo.media!.dataUrl,
             () => {
               play.classList.remove('is-on');
@@ -1051,6 +1060,65 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
         piece.appendChild(scrambled);
         const body = document.createElement('div');
         body.className = 'piece-body';
+        // A song lends a borrowed voice inside the void (reveal_sheet.dart,
+        // _PreviewListen): a thirty-second preview the ether resolves for
+        // the track the reader alone unsealed. It never plays unasked —
+        // the ear asks, like the eye holds — and it burns with the echo.
+        if (echo.excerpt.kind === 'song') {
+          const hear = speak.pick('ÉCOUTER UN FRAGMENT', 'LISTEN TO A FRAGMENT');
+          const silence = speak.pick('TAIRE LA VOIX', 'SILENCE THE VOICE');
+          const listen = document.createElement('button');
+          listen.type = 'button';
+          listen.className = 'attach-act';
+          listen.textContent = hear;
+          let lending = false;
+          const rest = (): void => {
+            listen.classList.remove('is-on');
+            listen.textContent = hear;
+          };
+          listen.onclick = () => {
+            if (listen.classList.contains('is-on')) {
+              stopPlayback();
+              rest();
+              return;
+            }
+            if (lending) return;
+            // The ether is asked once; a reading that closed meanwhile
+            // is never answered with a voice.
+            lending = true;
+            listen.disabled = true;
+            const trackId = echo.excerpt!.id;
+            const asked = options.doorPreview === undefined ? Promise.resolve(null) : options.doorPreview(trackId);
+            void asked
+              .catch(() => null)
+              .then((url) => {
+                lending = false;
+                listen.disabled = false;
+                if (!piece.isConnected || revealExtra.dataset.echo !== echo.id) return;
+                if (url === null) {
+                  whisper(speak.pick('LA VOIX RESTE HORS DU VIDE.', 'THE VOICE STAYS OUTSIDE THE VOID.'));
+                  return;
+                }
+                playAudio(
+                  url,
+                  rest,
+                  () => {
+                    rest();
+                    whisper(speak.pick('LA VOIX S\u2019EST DISSOUTE.', 'THE VOICE HAS DISSOLVED.'));
+                  },
+                );
+                listen.classList.add('is-on');
+                listen.textContent = silence;
+              });
+          };
+          const legend = document.createElement('p');
+          legend.className = 'piece-legend';
+          legend.textContent = speak.pick('LA VOIX EMPRUNTÉE BRÛLE AVEC L\u2019ÉCHO', 'THE BORROWED VOICE BURNS WITH THE ECHO');
+          const voice = document.createElement('div');
+          voice.className = 'piece-voice';
+          voice.append(listen, legend);
+          body.appendChild(voice);
+        }
         const label = document.createElement('p');
         label.className = 'piece-label';
         label.textContent = EXCERPT_LABELS[echo.excerpt.kind];
@@ -1078,6 +1146,7 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
         piece.appendChild(body);
         revealExtra.appendChild(piece);
       }
+
 
       // The clarity: 3 500 ms from the opening of the sheet — the veil
       // thins as it goes, the door and the fragment come at its end.
@@ -1125,8 +1194,9 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
       show(revealReading, false);
       show(revealTrace, false);
       show(revealFate, true);
-      // On the ashes, only the door stays (reveal_sheet.dart).
-      revealExtra.classList.add('is-fate');
+      // On the ashes, only the door stays (reveal_sheet.dart): the
+      // borrowed voice burned with the text, at the fate and at the trace.
+      revealExtra.classList.add('is-fate', 'is-burned');
       stopPlayback();
       show(revealCare, false);
       show(revealReport, false);

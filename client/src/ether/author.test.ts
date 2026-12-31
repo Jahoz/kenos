@@ -60,6 +60,7 @@ function rig() {
     reportEcho: async () => false,
     fetchReceptions: async () => [],
     burnReception,
+    fetchDoorPreview: async () => null,
   };
   const onReception = vi.fn();
   const author = createAuthor({ sky, hud, audio, ether, mirrorSide, onReception });

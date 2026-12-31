@@ -2104,6 +2104,32 @@ body.is-impact #hint {
   display: none;
 }
 
+/* The borrowed voice burns with the text: from the ashes on — the fate
+   and the trace — the door alone stays (reveal_sheet.dart offers the
+   listening at the reading only). */
+#reveal-extra.is-burned .piece-voice {
+  display: none;
+}
+
+.piece-voice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.piece-legend {
+  font-size: 8px;
+  letter-spacing: 1.5px;
+  color: rgba(244, 244, 246, 0.35);
+}
+
+/* The ear asks: the voice is lent while the ether answers. */
+.piece-voice .attach-act:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
 #reveal-extra.is-instant .veil {
   --veil: 0;
 }

@@ -24,7 +24,7 @@ import type { Echo, EchoMedia } from './echo';
 import { excerptFromRef, excerptRef, type Excerpt } from './excerpt';
 import type { ConsumedEcho, EtherRepository, ReboundInput, Reception, SendEchoInput } from './repository';
 import { MAX_PER_SECTOR, MAX_TOTAL } from './sector-grid';
-import { openBytes, openOrNull, seal, sealBytesWithKey } from './seal';
+import { openBytes, openOrNull, seal, sealBytesWithKey, sealMediaBytes } from './seal';
 import { EtherError, echoFromRow, etherFailure, parseMoment, type ConsumedBundle, type LaunchedRow, type MapSectorRow, type ReceptionRow, type ReboundRow } from './wire';
 
 // The slice of the backend this ether speaks, in supabase-js's own
@@ -88,6 +88,11 @@ export interface EtherConfig {
 // service. A door carries a sealed reference, never bytes.
 export const MEDIA_LIMITS = Object.freeze({ image: 1024 * 1024, audio: 512 * 1024 });
 
+/** Whether the ether keeps a fragment: consume-media dissolves an object over the limit, once the read is spent. */
+export function fragmentFits(sealedBytes: number, kind: 'image' | 'audio'): boolean {
+  return sealedBytes <= MEDIA_LIMITS[kind];
+}
+
 // echo_media.dart: playbackAudioMime — web recordings arrive as
 // webm/opus (EBML magic 0x1A45DFA3), native ones as mp4 (ftyp box at
 // offset 4). Anything unrecognized falls back to the wire kind's mp4.
@@ -126,6 +131,13 @@ function microsNow(): number {
 
 function isRow(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
+}
+
+/** What the ether lends a song door (door-preview): only an https address is a voice — a refused call, a null, anything else is silence. */
+export function doorVoice(data: unknown, refused: boolean): string | null {
+  if (refused || !isRow(data)) return null;
+  const url = data.url;
+  return typeof url === 'string' && url.startsWith('https://') ? url : null;
 }
 
 export class SupabaseEther implements EtherRepository {
@@ -184,11 +196,19 @@ export class SupabaseEther implements EtherRepository {
       const text = await openOrNull(key, bundle.ciphertext);
       if (text === null) return null;
 
+      // A fragment that will not open — a broken object, a seal forged by a
+      // modified client — never takes the words down with it: the read is
+      // already spent (consume-media's own law). The fragment alone
+      // dissolves.
       let media: EchoMedia | null = null;
       if (bundle.media != null && bundle.media_kind != null) {
-        const kind = bundle.media_kind === 'IMAGE' ? 'image' : 'audio';
-        const bytes = await openBytes(key, base64ToBytes(bundle.media));
-        media = { kind, dataUrl: mediaDataUrl(kind, bytes), bytes: bytes.byteLength, name: '' };
+        try {
+          const kind = bundle.media_kind === 'IMAGE' ? 'image' : 'audio';
+          const bytes = await openBytes(key, base64ToBytes(bundle.media));
+          media = { kind, dataUrl: mediaDataUrl(kind, bytes), bytes: bytes.byteLength, name: '' };
+        } catch {
+          media = null;
+        }
       }
 
       // The cultural door: a reference sealed under the same echo key,
@@ -196,8 +216,11 @@ export class SupabaseEther implements EtherRepository {
       // client) simply means no door — never an error, never a raw URL.
       let excerpt: Excerpt | null = null;
       if (bundle.media_ref != null && bundle.media_kind != null) {
-        const ref = new TextDecoder().decode(await openBytes(key, base64ToBytes(bundle.media_ref)));
-        excerpt = excerptFromRef(ref);
+        try {
+          excerpt = excerptFromRef(new TextDecoder().decode(await openBytes(key, base64ToBytes(bundle.media_ref))));
+        } catch {
+          excerpt = null;
+        }
       }
       return { text, media, excerpt, momentum, origin: bundle.origin ?? null };
     } catch (cause) {
@@ -214,23 +237,35 @@ export class SupabaseEther implements EtherRepository {
       const sealed = await seal(input.text);
       let mediaPath: string | null = null;
       let mediaKindWire: string | null = null;
+      // The object in the bucket, when one was laid there.
+      let uploadedPath: string | null = null;
       if (input.media !== null) {
-        if (input.media.bytes > MEDIA_LIMITS[input.media.kind]) throw new EtherError('invalid');
         const { data: userData } = await this.client.auth.getUser();
         const userId = userData.user?.id;
         if (userId === undefined) throw new EtherError('unauthenticated');
-        const sealedMedia = await sealBytesWithKey(bytesFromDataUrl(input.media.dataUrl), sealed.keyB64);
+        // The bucket holds the sealed BYTES, never their base64 text:
+        // consume-media downloads the object as it lies and hands it back
+        // in base64 — seen live on the local stack (30/12): a text blob
+        // was stored, and no key could ever open it.
+        const sealedMedia = await sealMediaBytes(bytesFromDataUrl(input.media.dataUrl), sealed.keyB64);
+        // The ether weighs what it stores: the Edge dissolves a fragment
+        // whose object lies over the limit — once the read is spent. The
+        // seal adds twenty-eight bytes (nonce and tag): they count.
+        if (!fragmentFits(sealedMedia.byteLength, input.media.kind)) throw new EtherError('invalid');
         mediaKindWire = input.media.kind === 'image' ? 'IMAGE' : 'AUDIO';
         mediaPath = `${userId}/${microsNow()}-${mediaKindWire}.bin`;
-        const { error } = await this.client.storage.from('echo-media').upload(mediaPath, new Blob([sealedMedia]), { upsert: false });
+        const { error } = await this.client.storage.from('echo-media').upload(mediaPath, new Blob([sealedMedia], { type: 'application/octet-stream' }), { upsert: false });
         if (error !== null) throw error;
+        uploadedPath = mediaPath;
       } else if (input.excerpt !== null) {
         // The door travels sealed under the same ephemeral key as the
-        // text: a dump reveals neither the confidence nor the taste.
+        // text: a dump reveals neither the confidence nor the taste. It
+        // rides in the media slot as text — consume-media hands it back
+        // untouched, as `media_ref`.
         mediaKindWire = input.excerpt.kind === 'song' ? 'SONG' : 'EXCERPT';
         mediaPath = await sealBytesWithKey(new TextEncoder().encode(excerptRef(input.excerpt)), sealed.keyB64);
       }
-      const { data, error } = await this.client.rpc('launch_echo', {
+      const launched = await this.client.rpc('launch_echo', {
         p_ciphertext: sealed.payloadB64,
         p_key: sealed.keyB64,
         p_x: clamp(input.coordX, 0, 1),
@@ -241,6 +276,12 @@ export class SupabaseEther implements EtherRepository {
         p_media_path: mediaPath,
         p_origin: input.origin,
       });
+      // A refused launch leaves no sealed fragment behind: the orphan is
+      // taken back at once (best effort — kenos_purge sweeps the rest).
+      if (launched.error !== null && uploadedPath !== null) {
+        await this.client.storage.from('echo-media').remove([uploadedPath]);
+      }
+      const { data, error } = launched;
       if (error !== null) throw error;
       const row = data?.[0];
       if (row === undefined || !isRow(row)) throw new EtherError('unreachable');
@@ -346,6 +387,19 @@ export class SupabaseEther implements EtherRepository {
       if (error !== null) throw error;
     } catch (cause) {
       throw etherFailure(cause);
+    }
+  }
+
+  // Best-effort by contract (supabase_echo_repository.dart,
+  // excerptPreviewUrl): an unconfigured ether, a cold token or a catalog
+  // without a preview all keep the voice outside the void — never an
+  // error surface, never a blocked reading.
+  async fetchDoorPreview(trackId: string): Promise<string | null> {
+    try {
+      const { data, error } = await this.client.functions.invoke<unknown>('door-preview', { body: { trackId } });
+      return doorVoice(data, error !== null);
+    } catch {
+      return null;
     }
   }
 }

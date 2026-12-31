@@ -57,6 +57,7 @@ function fakeEther() {
     reportEcho,
     fetchReceptions: async (): Promise<Reception[]> => [],
     burnReception: async () => {},
+    fetchDoorPreview: async () => null,
   };
   return { ether, consumeEcho, reboundEcho, leaveTrace, reportEcho };
 }

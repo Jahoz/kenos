@@ -150,7 +150,9 @@ async function boot(): Promise<void> {
   // The voice (kenos_voice.dart): French canonical; English dresses the
   // first journey only, and only on a platform that speaks it.
   const speak = createSpeaker(readPlatformLanguages());
-  const hud = createHud(document.body, { wantsReducedMotion, pulse, speak });
+  // A song door's borrowed voice: asked of the ether when the ear asks
+  // (the repository stands below, before any reading can).
+  const hud = createHud(document.body, { wantsReducedMotion, pulse, speak, doorPreview: (trackId) => repository.fetchDoorPreview(trackId) });
 
   // The traveller's ledger and stars: the device's keys, in the Flutter
   // app's own format — a traveller crossing keeps everything (D5).
