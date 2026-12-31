@@ -45,6 +45,7 @@ import { createHashRouter, HASH_SPACE, hashOf, parseHash, shareLink, SPACE, wind
 import { shareOrCopy, webShareHost } from './app/share';
 import { mountShell, tellShell, webShellHost } from './app/shell';
 import { watchVeils } from './app/veil';
+import { createGhostClickGuard } from './app/ghost-click';
 import { createSealedStore, sealedToEcho } from './ether/sealed';
 import { awakeningLines, createLedger, hasAwakeningToTell, receptionsSinceLastVisit, signalsLine, type Ledger, type UserStats } from './stats/stats';
 import { TravelRig, BASE_DISTANCE, MAX_ZOOM, MIN_ZOOM, degToRad } from './sky/rig';
@@ -1242,6 +1243,23 @@ async function boot(): Promise<void> {
   // listens but does not travel.
   const skyIsFree = (): boolean => ritual.phase === 'idle' && !(author?.mirrorOpen ?? false) && !corpse.open && !vestigeSheets.libraryOpen && !salons.open;
 
+  // ── The click a touch makes of itself ── a sheet the sky opens on the
+  // release of a finger stands under it, and the browser makes a click of
+  // that touch a few milliseconds later — on the sheet, whose tap is its
+  // own door. Seen 31/12 on a phone: a vestige opened and closed in the
+  // same gesture. The mouse is safe by construction (its click goes to
+  // what was pressed — the canvas), so only a touch arms the guard.
+  const ghostClick = createGhostClickGuard();
+  let touchPress: { x: number; y: number } | null = null;
+  window.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'touch') touchPress = { x: event.clientX, y: event.clientY };
+  }, true);
+  const gestureOfTheSky = (gesture: () => void): void => {
+    const before = ritual.phase;
+    gesture();
+    if (ritual.phase !== before && touchPress !== null) ghostClick.arm(touchPress.x, touchPress.y);
+  };
+
   const actions = {
     // The Symphonie, open, is the whole sky: a press is a note, never a
     // reading (frequencies_screen.dart: a screen of its own, no star on
@@ -1258,7 +1276,7 @@ async function boot(): Promise<void> {
     },
     holdEnd(): void {
       handOnSky = false;
-      ritual.holdEnd();
+      gestureOfTheSky(() => ritual.holdEnd());
     },
     holdCancel(): void {
       handOnSky = false;
@@ -1269,7 +1287,7 @@ async function boot(): Promise<void> {
       ritual.holdMove(x, y);
     },
     tap(x: number, y: number): void {
-      ritual.tap(x, y);
+      gestureOfTheSky(() => ritual.tap(x, y));
     },
     panBy(dx: number, dy: number): void {
       if (!skyIsFree()) return;
