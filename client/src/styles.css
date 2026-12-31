@@ -1244,11 +1244,13 @@ body.is-map #skymap-veil {
 }
 
 /* A finger needs more door than an eye: on touch, the quiet hands grow
-   in height and keep their ink. Their lines break on two feet. */
+   in height and keep their ink. Their lines break on two feet. Thirty-nine
+   px (31/12, measured on « LE GARDER DANS MON CIEL ») was five short of a
+   finger: sixteen above and below make the forty-four. */
 @media (pointer: coarse) {
   .quiet {
-    padding-top: 13px;
-    padding-bottom: 13px;
+    padding-top: 16px;
+    padding-bottom: 16px;
   }
 }
 

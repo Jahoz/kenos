@@ -51,4 +51,9 @@ describe('a shard of culture in the sky', () => {
     expect(MAP).toMatch(/const ink = fade\(kept \? INK\.ember : INK\.light, kept \? 1 : read \? 0\.4 : 0\.85\);/);
     expect(MAP).toMatch(/context\.moveTo\(mx, my - 3\.4\);[\s\S]*?context\.strokeStyle = ink;\s*context\.lineWidth = 1;\s*context\.stroke\(\);\s*circle\(mx, my, 0\.7, null, ink\);/);
   });
+
+  it('the shard’s quiet door is a finger’s forty-four on touch — « LE GARDER DANS MON CIEL » measured thirty-nine', () => {
+    const CSS = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+    expect(CSS).toMatch(/@media \(pointer: coarse\) \{\s*\.quiet \{\s*padding-top: 16px;\s*padding-bottom: 16px;\s*\}\s*\}/);
+  });
 });
