@@ -2365,6 +2365,58 @@ V3.86 attend le rideau à travers les DEUX seuils (destin puis trace),
 et un test né prouve la loi — pas de rail sous la lecture, rail
 présent au destin, RELANCER referme seul (phénix ou refus honnête).
 
+## Piste 3D — sky3d (POC posé 2026-12-28, jugée le 2026-12-29 : remplacer)
+
+Hugo a ouvert la piste le 28/12 : « une version threejs de kenos pour
+amener le projet dans une autre dimension — en conservant la version
+actuelle au chaud et en prod ». La preuve vit dans `poc/sky3d/`
+(three.js 0.188.0, zéro build, dossier marqué « liberté créatrice » de la
+charte — jamais fusionnable tel quel) ; zéro ligne du produit n'a bougé.
+Son README porte le détail : lois portées, lois ajoutées, vérifications,
+protocole de jugement.
+
+- **Ce qu'elle prouve** : les lois du ciel (Constitution V3.75 – V3.81)
+  tournent en vraie 3D — parité Dart↔JS de 102 valeurs à 0 dérive — et la
+  boucle entière y est simulée, fidèle phase par phase (Seuil, son,
+  Miroir, lecture, destin, trace, signal, vestiges, poèmes, CARTE DU
+  CIEL). 60 fps à 1280×800 et 390×844, 13 appels de dessin,
+  `flutter analyze` à 0.
+- **Ce qu'elle ajoute** : quatre lois pour la 3D (inclinaison de cour,
+  profondeur → altitude, posture, champ visible) et quatre pour la boucle
+  (drone par territoire, ondes visibles, voyage par la carte hors dérive,
+  ciel sourd pendant une feuille) — à arbitrer.
+- **La question ouverte** : la 3D rend-elle le ciel plus lisible
+  (distance, âge, orbites) sans désorienter ? Quatre questions, quatre
+  appuis : le jugement est à Hugo. Vue en chemin, une coquille du
+  produit : « S'empty de soi-même pour faire place. »
+  (`assets/vestiges.json`) — à corriger là-bas.
+- **Si oui** : (a) un client web three.js complet — la prod étant la PWA ;
+  la frontière enregistrée dans le portefeuille dit aujourd'hui
+  « Flutter/Dart only » côté app, elle changerait — ou (b) three.js greffé
+  dans le Flutter web (`HtmlElementView`, web seulement). **Si non** : le
+  ciel Flutter reste, la preuve reste classée. Rien n'est mergé tant que
+  la question n'est pas tranchée.
+
+**Jugement rendu le 29/12/2026** — Hugo : « vraiment un bon début…
+  il faut finaliser cette version qui va remplacer notre ancienne
+  version, en reprenant l'ensemble des fonctionnalités et en les
+  optimisant, améliorant, sécurisant. » Porte (a), et plus loin qu'un
+  client : le ciel three.js devient **le** produit. Le même jour, le
+  ciel V4 est posé dans le POC (mondes éclairés, trou noir en trois
+  couches, nébuleuse, bloom ; 60 fps à 1× et 2× ; commit `f0ddf84`,
+  branche locale `poc/sky3d`, non poussée) et trois lois de rendu y sont
+  corrigées — billboard, horloge des shaders, échelle de la lentille
+  (`poc/sky3d/README.md`, « Le ciel V4 »). **Le plan du remplacement est
+  `docs/PORT_WEB_V4.md`** : décisions posées, liste de parité domaine par
+  domaine, treize dérives du client Flutter à trancher (dont les orbites
+  qui dépendent de l'appareil et les comètes invisibles en réel), les
+  durcissements de sécurité, le phasage en six phases avec la bascule en
+  dernière.
+  Bloqueur nommé : cinq fichiers de règles générés disent
+  « Flutter/Dart only » — à corriger dans la source du portefeuille
+  (`sync-repomix-configs.sh`, fiche kenos) avant la première ligne du
+  client.
+
 ## 4. Règles inchangées (rappel)
 
 

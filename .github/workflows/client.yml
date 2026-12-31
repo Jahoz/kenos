@@ -1,0 +1,42 @@
+name: client
+
+# The V4 web client (client/, docs/PORT_WEB_V4.md): lint, typecheck,
+# test, build, and the bundle's budget — on every pull request that
+# touches it, and on main.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "client/**"
+      - ".github/workflows/client.yml"
+  pull_request:
+    paths:
+      - "client/**"
+      - ".github/workflows/client.yml"
+
+jobs:
+  client:
+    name: lint + typecheck + test + build + budget
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      # The repo's root is a Flutter app: the action reads no root
+      # package.json, so the version is named here (client/package.json,
+      # `packageManager`).
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: client/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm vite build
+      - run: pnpm budget

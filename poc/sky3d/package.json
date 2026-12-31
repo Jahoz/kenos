@@ -1,0 +1,13 @@
+{
+  "name": "kenos-sky3d",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "KENOS sky3d proof of concept: the deterministic heavens in true 3D (three.js), zero build.",
+  "scripts": {
+    "start": "python3 -m http.server 4309 --bind 127.0.0.1"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  }
+}

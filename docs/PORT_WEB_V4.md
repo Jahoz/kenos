@@ -1,0 +1,593 @@
+# PORT_WEB_V4 — le client three.js qui remplace l'app Flutter
+
+> Posé le 2026-12-29, sur la décision d'Hugo : le ciel prouvé dans
+> `poc/sky3d/` devient le produit — **un client web qui remplace l'app
+> Flutter, en reprenant l'ensemble des fonctionnalités, et en les
+> optimisant, améliorant, sécurisant**. L'app Flutter reste en prod
+> jusqu'à la bascule (phase 5). Ce document est le plan ; il se corrige
+> au fil des phases, une ligne par décision prise.
+>
+> Sources : trois inventaires lecture seule du 29/12 (ciel et voyage ;
+> écho, portes, constellations, garde ; contrats et déploiement), le
+> POC et son README ; puis, le même jour, un audit d'iso-features (tout
+> ce que fait l'app, confronté à la liste de parité — §3) et un
+> inventaire de la couche statistiques (§10). Rien ici n'a été exécuté
+> contre l'éther réel : les constats marqués « à vérifier » le sont à
+> l'exécution en phase 1.
+
+## 0. Les décisions posées
+
+Par défaut, réversibles tant que la phase 1 n'est pas commencée.
+
+| # | Décision | Pourquoi |
+|---|---|---|
+| D1 | **TypeScript + Vite + pnpm**, three.js pour le ciel, `@supabase/supabase-js`, WebCrypto. Pas de framework d'UI : le produit est un canvas et des feuilles DOM. | Un seul langage, un bundle tenu, un seul runtime. Le POC tourne déjà ainsi (JS). |
+| D2 | **Même dépôt, dossier `client/`.** `web/` est le shell Flutter, il part à la retraite avec lui. | Une histoire, des gates communs, la parité se prouve face à face. |
+| D3 | **Les liens en circulation continuent de marcher** : `/#/…` (hash), mêmes formes (`/c/<32 hex>`, `/pass/<clé>.<ballot>`, `/ciel/<x>/<y>`). | Un lien de salon ou de Braise vit des jours. |
+| D4 | **Le backend Supabase ne bouge pas** pendant le port (RPC, Edge, RLS, SQL). Les correctifs SQL sortent en vagues séparées, avec leurs pgTAP. | Le client Flutter lit le même backend jusqu'à la bascule : aucune migration ne doit le casser. |
+| D5 | **Les clés locales sont lues dans leur format actuel** (localStorage, chiffrement du plugin Flutter), puis réécrites au format du client — **et la session anonyme persistée par le plugin Supabase avec** (dérive 16). | Sans cela chaque voyageur perd ses échos scellés, ses cicatrices, son reliquaire et son pacte. |
+| D6 | **Un hachage stable pour les orbites** (FNV-1a 32 bits sur l'id), à la place de `String.hashCode`. | Voir dérive 1 : le hash Dart change d'un appareil à l'autre. |
+| D7 | **Les garde-fous lisent le client neuf** : `smoke_prod`, `check-schema-drift`, `Makefile` suivent. | Ils dérivent aujourd'hui leurs listes du Dart. |
+| D8 | **La Symphonie se joue à sa place dans le ciel** (Symphonie V4 du POC, 29/12) : HRTF, l'oreille sous l'œil, quatre timbres, tenue, phrase, jonction, accord de l'éther, pupitre. La chorale de fantômes du POC est un leurre de démo, jamais une feature : elle part quand le réseau arrive. | Posé par Hugo le 29/12 (« passer un niveau »). Sur le réseau, la moitié dépend du backend : §9. |
+| D9 | **La couche statistiques est un module nommé du client** (`client/stats/`) : le registre local d'abord (les neuf champs de `kenos.user_stats`, lus dans leur format Flutter — D5), puis ses deux visages, l'Impact et l'Observatoire. Aucun compteur ne s'écrit ailleurs ; rien de personnel n'y entre jamais. | Demandé par Hugo le 29/12 (« retrouver notre couche statistiques »). L'inventaire (§10) l'a trouvée dispersée sur trois fichiers et vingt-et-une fois dérivée. |
+
+## 1. Ce qui existe — l'inventaire en une page
+
+**Le produit distribué est la PWA** (`kenos-lemon.vercel.app`, Vercel
+CLI seul, `git.deploymentEnabled: false`). Les stores et le natif sont
+Roadmap+ : Android signé en debug, iOS sans TestFlight, macOS sans
+réseau. **Le port vise le web.**
+
+**Routes** (`lib/app/router.dart`), redirection globale sur
+`onboardedProvider` vivant : `/` → `/space` ou `/onboarding` ;
+`/onboarding?vers=` ; `/space` ; `/mirror` ; `/cadavre` ; `/c/:token` et
+`/pass/:payload` (exemptés du seuil : ils portent le leur) ;
+`/ciel/:x/:y` ; `/impact` ; `/observatoire` (sans lien : appui long sur
+le nœud d'origine) ; `/observatoire/eclats` ; `/frequencies`.
+
+**21 RPC + 7 gardiens, 5 Edge.** Côté client :
+`fetch_map_sector`, `launch_echo`, `rebound_echo`, `leave_trace`,
+`report_echo`, `fetch_receptions`, `burn_reception`, `seed_constellation`,
+`contribute_line`, `peek_previous_line`, `fetch_constellations`,
+`fetch_invited_constellation`, `read_constellation`, `has_contributed`,
+`reseed_salon_key`, `report_constellation`, `emit_frequency`,
+`fetch_nearby_frequencies`, `forge_passage`, `claim_passage`,
+`fetch_vestiges`. Gardiens (`app_metadata.role`) :
+`admin_fetch_metrics`, `admin_list_constellation_reports`,
+`admin_retract_constellation`, `admin_list_vestige_proposals`,
+`admin_decide_vestige_proposal`, `admin_fetch_vestiges`,
+`admin_set_vestige_live`. Edge : `consume-media` (la lecture passe par
+elle, jamais par `consume_echo` en direct : elle joint le média et le
+supprime), `door-preview`, `trace-guard` (Llama Guard, fail-open),
+`sweep-media`, `vestige-sow`. Trois fonctions vivent au serveur sans
+être appelées par le client — rien à porter : `consume_constellation`,
+`dissolve_body` (le balai du smoke), `fetch_past_moons`.
+
+**La modération, trois étages — deux au client.** (1) Les gardes de
+l'appareil (`pii_guard.dart`, `care_guard.dart`, V3.88) : pur lexique,
+zéro réseau, préviennent sans jamais bloquer — sur chaque texte en
+clair : la pensée du Miroir, une ligne de poème, la trace. Le soin est
+passif chez qui lit : une ligne sous la lecture si les mots portent un
+thème, une porte dans la feuille du signal si la trace reçue en porte
+un. (2) Le signalement : `report_echo`, `report_constellation` — un
+motif (`INAPPROPRIATE`, `SPAM`, `DANGER`, `OTHER`), jamais un texte, une
+fois par main et par objet. (3) Le Trace Guard (`trace-guard`,
+migration `20260929120000_trace_guard.sql`) : `kenos_trace_guard_notify`
+(pg_net) le déclenche à chaque trace déposée, Llama Guard 4 chez Groq la
+lit, et seuls S3B1, S3B2, S4 brûlent la réception
+(`admin_burn_reception`) ; fail-open ; **le client ne l'appelle jamais
+et n'a rien à en porter** — D4 : le backend ne bouge pas. Le POC joue
+les deux premiers étages en démo (README du POC, « La modération et le
+soin »).
+
+**Jamais de vue, jamais de table** : tout par RPC `SECURITY DEFINER`.
+La vue `echoes_map` n'existe plus (retirée par `0004_sector_culling`).
+
+**Le scellement (Ether Seal)** — AES-256-GCM, clé éphémère de 32 octets
+par écho (par ligne, par phénix), nonce de 12 octets, tag de 16 ;
+`payload = nonce ‖ chiffre ‖ tag`, base64 standard ; clé = base64 des
+32 octets bruts ; pas d'AAD. Médias et portes : même clé, nonce autre.
+Anciens échos `p_key = ''` : clair. **La Braise** : HKDF-SHA256 (sortie
+32, info `kenos-braise-v1`, sans sel) puis le même format ; fragment en
+base64url sans `=`. WebCrypto donne le même format, le tag en suffixe.
+
+**L'état local — 12 clés** (`flutter_secure_storage`, sur le web :
+localStorage chiffré par une clé AES rangée… dans le même localStorage) :
+`kenos.onboarded`, `kenos.uid`, `kenos.sealed_echoes` (cap 50, sans
+texte), `kenos.receptions` (démo), `kenos.user_stats` (9 champs),
+`kenos.read_scars` (cap 80, 30 j), `kenos.aube_pact` (`pact-1`),
+`kenos.salon_anchors` (token de salon en clair, 7 j),
+`kenos.artifact_memory`, et trois voiles : `kenos.corpse_guide`,
+`kenos.eye_guide`, `kenos.freq_guide`. Le shell lit
+`kenos.install.dismissed.v2`, `kenos.install.entered.v1`.
+
+**La voix** : anglais seulement sur le web quand la plateforme est
+`en*`, et pendant le premier parcours ; 115 appels `KenosVoice.pick` en
+9 fichiers. Jamais traduit : le contenu des utilisateurs, la feuille de réception
+(forcée en français), le HUD, le ciel, les territoires, les salons.
+
+**Les assets** : 4 polices (Playfair Display, italique, Space Mono),
+`drone_loop.wav`, 4 cloches, `vestiges.json` (12 éclats), un shader de
+dissolution. Timbres : `kSkyLawStamp = 'V3.94'`,
+`kAubePactVersion = 'pact-1'`.
+
+**Les tests d'aujourd'hui** : pgTAP 325 invariants (13 fichiers) ;
+Dart 78 fichiers, ~544 déclarations ; CI analyze + test, build web,
+migrations + pgTAP ; smoke nocturne 05:30 UTC.
+
+## 2. Architecture cible
+
+```
+client/
+  index.html                 le shell : écran de marque, barre d'installation,
+                             murmure de rafraîchissement (service worker)
+  src/
+    main.ts                  bootstrap : session, seuil, routeur
+    sky/                     le ciel V4, porté du POC en TS
+      laws.ts  tokens.ts  billboards.ts  bodies.ts  blackhole.ts
+      nebula.ts  post.ts  rig.ts  input.ts  tilt.ts
+    app/                     routeur hash, seuil, Aube et pacte, HUD, portes
+    ether/                   Echo, scellement (WebCrypto), dépôts Supabase
+    state/                   les 12 clés : lecture de l'ancien format, écriture du neuf
+    stats/                   la couche statistiques (§10) : ledger, Impact, Aube, Observatoire
+    voice/                   une table pick(fr, en) — et rien d'autre
+    guards/                  PII, soin, porte (URL canonique), anonymat
+    sheets/                  révélation, destin, trace, réception, vestige,
+                             constellation, salon, Braise, Observatoire
+    audio/                   drone, cloches, ondes — synthétisés (zéro WAV)
+  tests/                     vitest (lois, gardes, scellement) + Playwright (parcours)
+```
+
+- **Un seul cycle** : une boucle `requestAnimationFrame` porte le ciel,
+  l'œil et le rituel (le Flutter faisait tourner un ticker à 12 ms par
+  étoile).
+- **Le DOM porte les feuilles**, le canvas porte le ciel : lecteurs
+  d'écran, focus, clavier (ESPACE tient une étoile) — le Flutter canvas
+  n'avait de sémantique que sur les portes.
+- **Une table de voix unique** remplace 115 appels dispersés ; ce qui
+  n'y est pas est français, par loi.
+- **Le son est synthétisé** comme dans le POC : `drone_loop.wav` et les
+  cloches ne partent plus dans le bundle.
+
+## 3. Liste de parité
+
+Statut : `—` à faire. Chaque ligne se ferme par un test nommé ou une
+capture datée. La liste a été auditée le 29/12 contre le code (routes,
+écrans, portes, feuilles, gestes, murmures, réglages, appels backend) :
+ce que la première version oubliait est entré ici — mode démo, plaque
+céleste, haptique, partager et copier, PWA, la couche statistiques, et
+les mots manquants de chaque ligne.
+
+| Domaine | Source (Dart) | Ce que le port reprend | Statut |
+|---|---|---|---|
+| Mode démo local | `main.dart`, `local_echo_repository.dart`, `local_admin_repository.dart`, `frequency_repository.dart` | sans identifiants : éther seedé (14 + 106), réceptions simulées 12 – 30 s, dépôts locaux **de même sémantique que le backend** (AGENTS.md), fantômes des ondes, bundle de vestiges, Observatoire cohérent (dérive S13) | le POC en est la preuve partielle (éther de démo, chorale) ; les dépôts : phase 1 |
+| Seuil | `onboarding_screen.dart` | les trois règles (FR/EN), « POUR LIRE UN ÉCHO… », ENTRER / ENTER, `returnTo` ; relu à chaque navigation ; embarqué dans les portes de salon et de Braise | — |
+| Aube et pacte | `awakening_sas.dart`, `user_stats_store.dart` | conditions d'ouverture (dérive S2), lignes ScrambleText, « N SIGNAUX ATTENDENT… », pacte des 5 paragraphes (barrière non fermable, `pact-1`), `recordVisit`, `recordPact` | — |
+| Œil et voyage | `travel_camera.dart`, `map_screen.dart` | zoom 0,9 – 8, plancher `aspect/1,6`, marge 0,7, murs, inertie 0,94/16 ms, pincement ancré, molette 1,0015 (coalescée 32 ms), pli des portes, galet ÉCRIRE, 4 doigts = télémétrie ; sync du ciel : marge 0,95, budget 180, TTL 5 min, grâce de 2 min aux scellés, ciel retenu pendant le geste, souffle de 90 s, reprise au premier plan | — |
+| Ciel : lois | `heavens.dart`, `kenos_system.dart`, `parallax_math.dart`, `void_territories.dart`, `deep_field.dart`, `constellation_figure.dart`, `note_phrase.dart` | déjà prouvées (324 valeurs, 0 dérive : lois du ciel, figure des constellations, phrases de notes) ; **le hash devient stable (D6)** | porté, à re-prouver |
+| Ciel : rendu | `system_painter.dart`, `background_painters.dart`, `scar_field_painter.dart`, `accretion_painter.dart` | le ciel V4 du POC : mondes, gouffre, nébuleuse, bloom ; cicatrices et chutes en pixels ; étoiles filantes (9 – 22 s), le foyer vu du pays lointain, le glyphe propre à chaque astre | — |
+| Étoiles et tenue | `mindful_hold_star.dart` | 3000 ms, battement 600 ms, drone 1 → 1,5, relâche à 42 px de l'étoile **courante** (28 sans boîte), ESPACE (**Tab n'est pas codé dans le produit** : l'ordre des arrêts est la traversée de Flutter, qui suit l'écran — le web doit se donner des arrêts de clavier par étoile, jamais pour les scellées), anneau de focus (teal 0,55, trait 1, le rayon de la boîte (22 + 42 z) × displayScale), champ de réception, gel de l'orbite de l'étoile tenue, « TROP LOIN. RAPPROCHE-TOI. » une fois, « CET ÉCHO S'EST DISSOUS AILLEURS. » et sa chute, la cicatrice posée à la lecture | ESPACE et ses arrêts portés et vérifiés dans le POC (29/12) ; le reste : — |
+| Lecture | `reveal_sheet.dart` | clarté 3 500 ms, compte armé à 700 ms, fenêtre 10 s, image voilée, « LANCÉ À X A.L. DE TON ŒIL », fragment sonore lisible (« SIGNAL BROUILLÉ… », « Écouter le fragment »), extrait et ses échecs, « PARTI DE… », « DÉRIVÉ PENDANT… », « DESTRUCTION IMMINENTE », soin passif, signalement (4 motifs, « DÉJÀ ÉTÉ SIGNALÉ »), porte culturelle et « LA PORTE EST FERMÉE. » | soin passif et signalement portés et vérifiés dans le POC (29/12) ; le reste : — |
+| Destin et trace | `reveal_sheet.dart` | glissé > 90 px ou 650 px/s, phénix (momentum + 1, 20 s, 10 min), trace 140, gardes PII et soin, « trace larguée dans le vide », verdicts 1,7 / 1,4 / 1,6 s, dissolution 900 ms | les gardes de la trace portées et vérifiées dans le POC (29/12) ; le reste : — |
+| Réception | `reception_controller.dart`, `reception_sheet.dart` | poll 30 s (une arrivée : haptique et pastille), l'étoile scellée pulse et un tap délibéré ouvre, feuille entièrement en français, distance parcourue (km·s, UA), soin offert à l'auteur, BRÛLER, « PLUS TARD — L'ÉTOILE CONTINUERA DE PULSER » | le soin offert à l'auteur porté et vérifié dans le POC (29/12) ; le reste : — |
+| Miroir | `mirror_screen.dart`, `seal_echo.dart`, `echo_excerpt.dart`, `media_draft_preview.dart` | 280, trois intentions **facultatives** (teal par défaut), image (78, 1600 px, 1 Mio, galerie seule), son (AAC, 20 s, 512 Kio), aperçu du brouillon et réécoute de son fragment, une seule pièce par écho, porte (parse souple) et ses verdicts, rivage (dérive 15), garde PII, garde douce, ESC renonce, retour bloqué pendant le scellement, deux colonnes ≥ 1150 px ; la cadence de 20 s est un refus serveur — le port y ajoute le compte à rebours du POC (§10) | — |
+| Constellations | `constellation_sheets.dart`, `constellation_repository.dart`, `corpse_screen.dart` | semis (« DANS LE VIDE » / « EN SALON »), garde de semis (2 min, 5 ouverts), porte intacte (POSER MA LIGNE / TAILLER UNE NOUVELLE CLÉ), contribution (140, peek, refus `KENOS_*` avant toute frappe), compte à rebours de l'anneau, « GARDER SON SILENCE », chanson (pad, 1 – 8 notes, **le rythme scellé avec la phrase**, REJOUER LA CHANSON), lecture refermée, garder (7), signaler, l'offre ne revient pas à une main qui a donné ; les anneaux sont peints sur la carte principale (`_ConstellationPainter` : graine, stations, segments, orbite braise des mains), jamais dans la feuille CARTE | porté et vérifié dans le POC (29/12), sauf les salons ; la figure et les phrases sont à la sonde de parité (README du POC, « Les constellations ») |
+| Salons | `salon_claim_screen.dart`, `salon_anchor_store.dart` | **7 états**, ancre ember, fauché (« LE SALON S'EST TU. »), TTL 7 j, retrait de clé, lien de salon montré une fois | — |
+| Partager et copier | `salon_share_sheet.dart`, `braise_forge_sheet.dart` | « PARTAGER LE LIEN » (feuille système), « COPIER », « LIEN COPIÉ. », « J'AI PARTAGÉ » / « J'AI TRANSMIS », barrière non fermable | — |
+| Vestiges | `vestige.dart`, `vestige_library_sheet.dart`, `artifact_memory.dart` | rotation quotidienne (~2/3), récent (< 30 j) toujours à la dérive (« TOUT NOUVEAU »), `fetch_vestiges(p_locale)` puis le bundle, panneau, « LE GARDER DANS MON CIEL », reliquaire (7), bibliothèque (appui long sur CARTE), marque « · LU » / « · GARDÉ » | — |
+| Symphonie | `frequencies_screen.dart`, `wave_controller.dart`, `spatial_wave_audio.dart` | la Symphonie V4 du POC : HRTF, l'oreille sous l'œil, quatre timbres, tenue, phrase, jonction, accord de l'éther, pupitre, voile de première visite (`kenos.freq_guide`) ; budget 10 voix, rayon 0,35, ≤ 24 ondes ; sur le réseau, `emit_frequency` et `fetch_nearby_frequencies` — le poll de 2 s et la limite à 3 ondes / 5 s sont levés en §9 | spécifiée et vérifiée dans le POC ; le réseau et la vague backend : phase 3, §9 |
+| Impact et Braise | `impact_screen.dart`, `braise_*.dart` | 4 compteurs, la phrase de résonance, « Aucun rang. Rien à collectionner. », « ÉTEINDRE CE CORPS » / « RESTER ENCORE » (§10) ; forge (ballot ≤ 8 ancres, HKDF), lien `/#/pass/…`, QR ≤ 2 900, 10 min, claim (6 états, greffe des souvenirs), extinction | — |
+| Observatoire | `observatory_screen.dart`, `guardian_gate_sheet.dart`, `vestige_module_screen.dart` | seuil du gardien (courriel et mot de passe, second client, session en mémoire), registre : 8 mesures, spectre 7 / 30 / 90 j, quatre souffles, lune contre lune, grille 8×8, âge de la dérive, dérivés ; **VOIR DANS LE CIEL**, **RETRANCHER** (avec confirmation) ; archive CSV (15 colonnes, dérive S6) ; RAFRAÎCHIR, FERMER LE SEUIL ; semeur d'éclats : à relire (publier / écarter / tout publier), semer 4-8-12, retirer / remettre un vestige | — |
+| HUD et portes | `map_screen.dart`, `hud.dart`, `origin_node.dart` | ligne une (« N SIGNAL — KENOS », « N ÉCHOS — LIAISON / DÉMO », jamais zéro) et ligne deux (DÉRIVE, territoire, N SCELLÉES, N CONSTELLATIONS, N VESTIGES, souffle, V3.94 ; compacte sous 430 px) ; SON / ONDES / IMPACT / CARTE (+ bibliothèque) / RECALIBRER ; deux portes (« SEMER UNE CONSTELLATION », « FORMULER UN ÉCHO ») ; nœud d'origine : tap = Impact, appui long = Observatoire, poussière d'étoiles (9 au plus), pastille braise ; souffle vers un poème de sa main refermé ; murmures : « UN POÈME DE TA MAIN S'EST REFERMÉ », « LE GOUFFRE S'EST NOURRI. », « UN ŒIL T'A CONDUIT ICI. », territoires, molette ; guide des constellations ; survol desktop (nom flottant, curseurs) ; le tampon de loi (`kSkyLawStamp`, V3.94 — le port choisit le sien) ; le galet ÉCRIRE du pli (V3.70, V3.94 : sous `zoomFloor + 0,12`, épinglé par son appui, déépinglé par un pincement de plus de 0,02) | les deux lignes, le souffle (trois formes, `clockDirection`), la rangée de portes et le pli portés et vérifiés dans le POC (29/12) ; les murmures : le gouffre et les territoires y sont, « UN ŒIL T'A CONDUIT ICI. » attend le lien de lieu ; le reste : — |
+| Plaque céleste | `celestial_plaque.dart` | au tap sur un astre : nature, nom, poème, intention, « N échos dérivent autour », VOYAGER VERS, RIEN N'ORBITE ICI — PAS ENCORE, REVENIR AU VIDE, PARTAGER CE LIEU | portée et plaque portées et vérifiées dans le POC (29/12) ; PARTAGER CE LIEU : — |
+| Haptique | `kenos_haptics.dart` | les onze pulsations — tenue, battement, tenue complète, révélation, deuil, interception, signal, scellement, lancement, choix, onde — feu-et-oublie ; en réduction, les pulsations essentielles restent, les motifs répétitifs s'arrêtent | — |
+| La couche statistiques | `user_stats_store.dart`, `local_echo_store.dart`, `ledger_csv.dart` | le registre local et ses points d'écriture, la télémétrie, le CSV : **§10** | §10 |
+| CARTE DU CIEL | `sky_map_sheet.dart` | hublot, schéma, 7 corps, légende, toucher (et tap sur un corps de la carte) = voyage | — |
+| Voile portrait, thème | `portrait_guard.dart`, `dark_theme.dart` | « KENOS SE VIT DEBOUT. » sous 480 px de haut en paysage ; couleurs, polices, tracking | — |
+| Réduire les animations | `motion_preferences.dart`, `map_screen.dart` | tout ce qui s'arrête, ralentit, reste (inventaire ciel §4) ; **V3.73 : la dérive ralentit (le pas d'orbite de 12 à 48 ms, le battement × 5), elle ne s'arrête jamais** (dérive 14) ; transitions nulles, dissolution sautée | — |
+| Coquille du shell | `web/index.html`, `web/manifest.json`, `shell_word_web.dart` | écran de marque, barre d'installation, « L'ÉTHER S'EST RAFRAÎCHI. », événements `kenos-accord-waiting` / `kenos-entered` ; manifest PWA (installable, portrait, icônes maskables), métadonnées de partage et référencement, viewport clavier | — |
+
+## 4. Dérives à trancher — le port ne les copie pas
+
+« Fidèle » ne veut pas dire « bug pour bug ». Chaque ligne : le
+comportement réel, l'intention documentée, la recommandation. Les
+marquées **H** attendent le mot d'Hugo ; les autres suivent la
+recommandation sauf refus.
+
+| # | Dérive | Recommandation |
+|---|---|---|
+| 1 | **Les orbites dépendent de l'appareil.** `KenosSystem` dérive orientation, excentricité, phase de `echo.id.hashCode` — que le dépôt lui-même dit « process-seeded, must never shape the sky ». Planètes, lunes et vestiges seuls sont déterministes. Et le compagnon de lune naît auprès d'une lune (`createdAt >> 3`) et en orbite une autre (`id.hashCode >> 7`). | Hash stable FNV-1a (D6), une seule loi de lune. Coût : à la bascule, chaque étoile change de place une fois. **H** |
+| 2 | **Comètes et lignage invisibles en réel.** `fetch_map_sector` renvoie `momentum` et `parent_id` ; `Echo.fromJson` ne les lit jamais. Les queues de comète n'existent qu'en démo. | Le port les lit. **H** (changera le ciel réel : des comètes apparaîtront) |
+| 3 | **Les échos scellés disparaissent de la carte** au bout de ~5 min et d'un geste (`refreshViewport` retire tout `isMine` absent de l'éther, qui n'y renvoie jamais les siens). À vérifier à l'exécution. Établi par lecture de code le 29/12 : la démo est touchée aussi — `sendEcho` ne range pas l'écho dans l'éther simulé (`local_echo_repository.dart:328-345`). | Le port garde les siens visibles — l'Aube dit « Tes N échos dérivent encore ». Joué dans le POC (`kenos.sealed_echoes`, vérifié au rechargement). |
+| 4 | **Le rivage (`origin`) n'atteint jamais le lecteur** sur la voie scellée (`bundle.origin` lu sur la branche héritage seulement). | Le port le lit. |
+| 5 | **`KENOS_DAILY_QUOTA`, `KENOS_REBOUND_DENIED`, `KENOS_STILL_OPEN`, `KENOS_FORBIDDEN`** tombent dans « L'ÉTHER EST INJOIGNABLE. » | Une voix par code, table unique. |
+| 6 | **La mémoire d'artefacts survit à « ÉTEINDRE CE CORPS »** (`eraseAll` oublie `kenos.artifact_memory`), alors que CLAUDE.md promet que tout s'efface. | **H** : oubli, ou intention assumée (les artefacts sont publics, pas des confidences) ? |
+| 7 | **Trois domaines de coordonnées** : serveur `[-0,6, 1,6]`, naissance `[-0,55, 1,55]`, dépôt Supabase re-serre à `[0, 1]` ; `rebound_echo` et `emit_frequency` refusent au-delà. « PARTAGER CE LIEU » est cassé pour Polaris, souvent pour Vénus et les errants (`SkyLink.parse` rejette hors du carré). Les anneaux semés hors du carré sont invisibles. | Client : accepte `[-0,6, 1,6]`, liens compris. Le SQL (rebound, ondes, boîte des anneaux) : vague backend séparée (D4). |
+| 8 | **Cicatrices mal projetées sur écran non carré** (`size.width/height` contre une caméra à échelle uniforme). | Échelle uniforme. |
+| 9 | **La CARTE DU CIEL dessine les errants à 0,55** alors qu'ils volent à 0,98. | Corrigé. |
+| 10 | **Capteurs sur le web** : sans Generic Sensor API, le repli sinusoïdal ne s'arme pas — ciel sans oscillation possible sur Safari / Firefox (à vérifier). | Oscillation maison par défaut (le POC), capteur en bonus. |
+| 11 | **`media_kind` n'est plus renvoyé** par la carte ; `Echo.fromJson` lit une colonne absente. | Hors du modèle. |
+| 12 | **Le CSV du registre omet** `vestiges_published`, `braises_passed` ; `salons_open` parsé, jamais affiché. | Corrigé. |
+| 13 | **Voix anglaise partielle** : HUD, souffles, territoires, guide des anneaux, plaques, CARTE, vestiges, réception, « DESTRUCTION IMMINENTE », « SIGNAL BROUILLÉ… » restent en français, même en anglais. | Tout ce qui est voisé passe par la table ; la liste « jamais traduit » reste (loi AGENTS.md). **H** pour la liste exacte. |
+| 14 | **« Réduire les animations » : le produit calme, le POC fige.** V3.73 (`map_screen.dart`, `_onOrbitTick` et le battement) ralentit la dérive — le pas d'orbite de 12 à 48 ms, le battement × 5 — et ne l'arrête jamais : « un ciel figé se lit comme une app cassée » (rapport S25). Le POC, lui, gèle l'horloge du ciel au chargement. | Le port calme, il ne fige pas ; le POC est ramené à la loi (29/12, vérifié au harnais — 0,20 s de ciel par seconde réelle sous réduction). |
+| 15 | **Le rivage contredit la CSP.** « NOMMER L'ORIGINE » interroge deux tiers directement depuis le navigateur (`origin_whisper.dart` : ipwho.is, puis get.geojs.io en repli) ; la CSP du §5.2 n'admet que `self` et l'origine Supabase. Passer par une Edge ne servirait à rien : le tiers doit voir l'adresse du voyageur pour la nommer. | **H** : (a) `connect-src` admet ces deux hôtes, nommément — recommandé ; (b) le rivage est abandonné. |
+| 16 | **La session anonyme persistée n'est pas une clé de D5.** Le plugin Supabase la garde dans le localStorage ; à la bascule, un voyageur garde une session vivante que le client neuf ne lit pas — il en ouvrirait une seconde. Nom exact de la clé sur le web : à vérifier en phase 1. | D5 la lit (treizième clé) ; à défaut, le client neuf signe la sienne explicitement et l'ancienne meurt avec sa purge. |
+
+Les dérives de la couche statistiques ont leur table à part : §10.3.
+
+Hors du client, notés pour les vagues backend : le pli
+« lecteurs actifs » perdu de `kenos_purge` ; `vestige-sow` appelle
+l'IA avant la porte SQL ; `kenos-artifact` ne vit que dans un snippet ;
+`sweep-media` sans cron ; et, pour le registre du gardien, §10.3
+(S15 à S19). Docs du dépôt à aligner sur le code, en portant :
+`README.md` promet un HUD « KENOS // LIAISON ÉTABLIE » que l'app
+n'affiche plus ; `docs/LAUNCH_KIT.md` met `vestiges_published` dans le
+spectre, à tort.
+
+## 5. Sécurité — durcir en portant
+
+Les invariants à porter tels quels : lecture unique atomique (`FOR
+UPDATE SKIP LOCKED`, jamais ses propres échos) ; `encrypted_text` et
+`key_seal` ne fuient pas avant consommation ; la clé transite une fois ;
+un scellé qui ne s'ouvre pas est un écho mort, jamais une erreur ; URL
+de porte toujours reconstruite ; ROSE réservé à la destruction ; PII et
+soin avertissent, ne bloquent jamais ; soin 100 % local ; contenu
+jamais traduit.
+
+Ce que le port ajoute :
+
+1. **Une frontière à réécrire d'abord.** Cinq fichiers de règles du
+   dépôt disent « Flutter/Dart only » (`.clinerules`,
+   `.cursorrules`, `.windsurfrules`, `.repomix/instructions.md`,
+   `.github/copilot-instructions.md`). Ils sont **générés** : la source
+   de vérité est la carte `FORBIDDEN` de
+   `portfolio-os/scripts/sync-repomix-configs.sh` (ligne `["kenos"]`) et
+   la fiche `portfolio-os/vault/fiches/kenos.md`. On corrige là, on
+   relance le sync pour `kenos`, on commite les fichiers régénérés.
+   Tant qu'ils disent cela, toute session d'agent refuse le chantier.
+   **Fait le 29/12 au soir** : la source corrigée dans portfolio-os
+   (branche `chantier/kenos-frontiere-web-v4`, `9c843a1` — locale, à
+   pousser et merger : tant qu'elle n'est pas sur `main`, un sync lancé
+   depuis l'ancienne source réécrirait les cinq fichiers), le sync
+   relancé pour kenos seul, les cinq fichiers commités (`5a25d15`). La
+   fiche du vault se rafraîchira au rituel de la vague.
+2. **CSP stricte** (`vercel.json`) : `self`, l'origine Supabase, rien
+   d'autre — sauf le mot d'Hugo sur le rivage (dérive 15 : au plus deux
+   hôtes nommés dans `connect-src`, ou pas de rivage) ; `script-src` sans `unsafe-inline` (Vite hash ses modules) ;
+   `object-src 'none'` ; `base-uri 'self'` ; `frame-ancestors 'none'` ;
+   `Referrer-Policy: no-referrer`. Aucun script tiers. Sentry : optionnel,
+   `sendDefaultPii: false`, miettes DOM filtrées (le texte d'une
+   révélation ne part jamais en télémétrie).
+3. **Le DOM est une surface nouvelle.** Tout contenu utilisateur —
+   révélation, trace, ligne de poème, vestige, murmure — passe par
+   `textContent`, jamais `innerHTML` ; un test statique le garantit
+   (grep + lint `no-unsanitized`).
+4. **Portes culturelles** : analyse stricte, reconstruction canonique,
+   liste d'hôtes allowlistée, `window.open(…, 'noopener,noreferrer')`.
+5. **Clés** : jamais sur disque ; la clé d'un écho vit le temps du
+   scellement ; les jetons de session suivent `supabase-js` ; les
+   clés locales restent sans texte (loi actuelle) — et le document ne
+   dit plus « sécurisé » à leur sujet (localStorage chiffré n'est pas
+   un trousseau : niveau équivalent, pas supérieur).
+6. **La chaîne** : lockfile, `pnpm audit` et mimosa profond en CI avant
+   chaque MEP ; budget de bundle (voir §6) ; smoke prod lit le bundle
+   neuf.
+7. **Mimosa** : son hook de commit signale un scan incomplet
+   (`library_source`, `callgraph` partiels) — un audit profond du
+   dossier `client/` se lance avant chaque MEP, et on ne dit jamais
+   « le projet est sûr ».
+
+## 6. Optimisations — ce que le port gagne
+
+- **Bundle** : `main.dart.js` et le runtime Flutter (plusieurs Mo)
+   contre un bundle escompté < 350 Ko gz au chargement (three
+   ~170 Ko gz, le reste en morceaux par route). Budget posé en CI.
+- **Rendu** : un appel de dessin par nuage (billboards instanciés),
+   37 appels au total ; 60 fps avec bloom sur le Mac à 1× et 2× ;
+   bloom qui se retire seul sous 48 fps ; ratio de pixels plafonné à 2 ;
+   nébuleuse à demi-résolution. Le POC le prouve ; le téléphone reste à
+   mesurer (vrai appareil, pas l'émulation).
+- **Une boucle** au lieu d'un ticker par étoile ; pas de widget
+   pipeline ; zéro WAV (son synthétisé).
+- **Accessibilité** : feuilles en DOM (lecteurs d'écran), focus géré,
+   ESPACE, radiogroup des intentions, `prefers-reduced-motion` regardé
+   en direct.
+- **Voix** : une table, deux langues, zéro oubli (la dérive 13 ferme).
+- **Correctifs emportés** : les dérives 3, 4, 5, 7 – 12 du §4.
+
+## 7. Phasage — objectifs, portes, stop conditions
+
+Chaque phase : objectif, périmètre, DoD, stop condition. WIP : une
+phase à la fois ; rien en prod avant la phase 5.
+
+**Phase 0 — La frontière et l'échafaudage.** Réécrire les cinq fichiers
+de règles (« Flutter/Dart pour le backend et l'app legacy ; TypeScript
+dans `client/` pour le client web V4 »), créer `client/` (Vite, TS
+strict, pnpm, lockfile), CI (lint, typecheck, test, build), CSP dans
+`vercel.json` d'un déploiement de *prévisualisation*. DoD : `pnpm build`
+vert, budget tenu, mimosa profond sur `client/` rendu. Stop : un mot
+d'Hugo sur D1/D2.
+
+> **Rendu le 29/12 au soir** (« Go » d'Hugo sur D1/D2), branche locale
+> `poc/web-client` (`5a25d15`, `f2f0e51`) : `client/` existe —
+> TypeScript 6.0 strict (7.1 est publié, `typescript-eslint` ne le lit
+> pas encore), Vite 8 sur Rolldown, three.js 0.188 en morceau propre,
+> Vitest 5, ESLint 10 + `no-unsanitized` (le filet DOM est prouvé sur
+> le lint du dossier), `pnpm-lock.yaml` ; la CI locale (`pnpm check`)
+> verte de bout en bout ; `client/vercel.json` porte la CSP stricte ;
+> `.github/workflows/client.yml` porte les cinq pas. DoD : `pnpm build`
+> vert, budget tenu (0,5 Ko gz au chargement, plafond 350), scan mimosa
+> profond rendu sur `client/` — 0 constat, 0 hypothèse, 11 paquets
+> scannés, 0 avis associé (preuve statique seule). Détails dans
+> `client/README.md`.
+>
+> **Poussée le 29/12 à 23 h** sur « Faut aller au bout des choses ! » :
+> `poc/web-client` est sur origin (23 commits au-dessus de `main`) et
+> porte la PR Jahoz/kenos#38 — ciel V4 + plan + phase 0, un seul merge,
+> par Hugo. La frontière source est en PR Jahoz/portfolio-os#4, à
+> merger avant (voir §5.1). La prévisualisation tient sur
+> <https://kenos-web-v4.vercel.app> : projet Vercel `kenos-web-v4`,
+> séparé du projet `kenos` de l'app en prod, racine `client/` — CSP,
+> `Referrer-Policy`, `X-Content-Type-Options` et `Permissions-Policy`
+> vérifiés dans les en-têtes servis, assets en cache immuable, aucune
+> violation en console. (La première pose d'un projet Vercel est sa
+> production à lui : l'URL est donc un domaine de production — pour une
+> page d'échafaudage.) Même soir, par parité avec `care_moment.dart` :
+> le dialogue de soin du lecteur porte le titre du produit, « AVANT QUE
+> ÇA DÉRIVE ».
+
+**Phase 1 — Le ciel et la boucle, sur l'éther réel.** Le ciel V4 en TS
+avec le hash stable et la réduction qui calme (dérive 14) ; Seuil, Aube
+et pacte, HUD et ses murmures, portes, nœud d'origine, plaque céleste,
+CARTE, voyage, haptique, manifest PWA ; Miroir texte, lancement, tenue,
+lecture, destin, trace, signal ; **la couche statistiques côté
+voyageur** (`client/stats/` : registre, Impact, extinction — §10.2) ;
+le mode démo et ses dépôts locaux. Session anonyme, `launch_echo`,
+`fetch_map_sector`, `consume-media`, `rebound_echo`, `leave_trace`,
+`fetch_receptions`, `burn_reception`.
+**Parité croisée** : un écho lancé depuis le V4 est lu par le Flutter
+de prod, et l'inverse, sur une stack Supabase locale montée depuis les
+migrations. DoD : la liste §3 fermée pour ces lignes, tests nommés,
+captures datées. Stop : la parité croisée rouge deux fois de suite.
+
+**Phase 2 — Médias, portes, gardes.** Image (canvas de
+redimensionnement), son (`MediaRecorder`, webm/opus reconnu par magic
+bytes), aperçu du brouillon, scellement des média, porte culturelle,
+garde PII, garde douce, signalement, aperçu Spotify, rivage (selon la
+dérive 15). DoD : un écho image et un écho son lancés du V4 se lisent
+dans le Flutter.
+
+**Phase 3 — La culture.** Constellations, salons, vestiges et
+bibliothèque, partager et copier, Symphonie V4 sur le réseau
+(spatialisée ; jonction, tenue et phrase selon §9), Braise (forge,
+claim, extinction, QR), **l'Observatoire** (registre, RETRANCHER, VOIR
+DANS LE CIEL, semeur, CSV à quinze colonnes — §10.2). DoD : idem,
+ligne par ligne.
+
+**Phase 4 — La porte de parité.** La liste §3 fermée en entier ; le
+smoke prod, `check-schema-drift` et le `Makefile` lisent le client
+neuf ; lecture de l'ancien format local prouvée sur un profil Chrome
+qui a servi le Flutter ; budget de bundle ; audit mimosa profond ;
+son et haptique sur un vrai téléphone (Android, S25). Stop : trois
+défauts bloquants ou plus → retour à la phase qui les porte.
+
+**Phase 5 — La bascule.** `make deploy-web` construit le V4 et pose
+sur Vercel ; le Flutter reste déployable à l'identique pendant sept
+jours (les deux clients lisent le même backend) ; à sept jours sans
+régression : l'arbre Flutter part en `archive/flutter-client-v3.94`
+et quitte `main`. **Chaque geste de cette phase attend le oui d'Hugo**
+(déploiement, puis suppression).
+
+## 8. Ce qui attend un mot d'Hugo
+
+1. **Merger les deux PR, dans cet ordre** — Jahoz/portfolio-os#4 (la
+   frontière, à la source), puis Jahoz/kenos#38 (ciel V4 + plan + phase
+   0 : branche `poc/web-client`, poussée le 29/12 à 23 h, 23 commits
+   au-dessus de `main`). L'ordre compte : voir §5.1.
+2. **D1 / D2** — TypeScript + Vite sans framework, dossier `client/` :
+   dit « Go » le 29/12 au soir ; la phase 0 est rendue (§7).
+3. **Les dérives 1, 2, 6, 13** (§4) : hash stable, comètes en réel,
+   mémoire d'artefacts à l'extinction, liste « jamais traduit ».
+4. **Le déploiement de prévisualisation** de la phase 0 — posé le
+   29/12 à 23 h : <https://kenos-web-v4.vercel.app> (§7).
+5. **La Symphonie sur le réseau** (§9) : poll ou temps réel ; et le go
+   à la vague backend qui porte jonction, tenue et phrase — sans elle,
+   le port livre la Symphonie V4 **sans** ces trois gestes entre
+   voyageurs (ils restent jouables en solo, la chorale en moins).
+6. **L'iso-features** (audit du 29/12, §3) : la liste est complète à
+   date ; elle se referme ligne par ligne, test nommé ou capture datée.
+   Trois dérives du même audit attendent un mot : 14 (la réduction
+   calme, jamais ne fige — le POC la suit déjà, vérifié le 29/12 : le
+   README du POC, « Les corrections de parité », avec la tenue à 42 px,
+   l'intention facultative et la porte fermée d'une page vide, les deux
+   portes du signal, les filantes de 9 à 22 s), 15 (le rivage et
+   la CSP), 16 (la session persistée).
+7. **La couche statistiques** (§10) : trois mots — S3 (le nombre de
+   l'Aube), S4 (compter les ondes), S18 (la durée de vie du registre du
+   serveur).
+
+## 9. Roadmap+ — la Symphonie sur le réseau
+
+Ce que le POC joue en solo, avec sa chorale de fantômes, demande trois
+choses au backend (`supabase/migrations/0005_frequencies.sql`, lu le
+29/12) pour devenir vrai entre voyageurs. Rien n'est exécuté : D4 tiens,
+c'est une vague séparée, avec ses pgTAP.
+
+**Ce qui existe.** `kenos_frequencies` (auteur, `x` et `y` dans
+`[0, 1]`, note 0 – 19, teinte 0 – 3) ; `emit_frequency` — authentifié,
+**3 ondes au plus par 5 s** par émetteur (`KENOS_RATE_LIMIT`) ;
+`fetch_nearby_frequencies` (rayon 0,35, 50 au plus, **jamais les siennes**) ;
+purge au-delà de 60 s ; aucun Realtime — le Flutter interroge toutes
+les 2 s. Un autre voyageur n'apprend jamais qui a joué.
+
+**Ce qu'il manque.**
+
+| Geste du POC | Ce que le réseau doit porter | Pourquoi |
+|---|---|---|
+| Tenir la note | `hold_ms` sur l'onde (0 – 9000), écrite au relâchement | L'autre entend une note tenue, pas une pluie de coups. |
+| Glisser une phrase | `path` (jsonb : points et notes, 24 au plus) sur la même onde | 24 appels `.rpc` prendraient `KENOS_RATE_LIMIT` au troisième. |
+| Rejoindre une onde | `parent_id` (uuid, nul par défaut), contrôlé par le serveur : l'onde rejointe existe, a moins de 14 s, et est à moins de 0,045 | Le fil de lumière entre deux ondes — et jamais un nom. |
+| L'accord de l'éther | rien : il se calcule chez chacun, sur les ondes reçues | Trois ondes de deux mains en 5,2 s. |
+| Vite | une décision : **poll** (2 s → 0,5 s, aucune surface nouvelle) ou **Realtime** (`postgres_changes` sur les inserts, il faut alors une politique SELECT — la table est RPC-only) | Une onde rejointe à 14 s, un accord à 5,2 s : à 2 s de poll, l'autre a souvent fini de sonner. |
+
+**Dépendance.** La dérive 7 (trois domaines de coordonnées) : le POC
+joue sur `[−0,2, 1,2]`, la table refuse hors de `[0, 1]`. Tant que la
+vague SQL n'élargit pas la contrainte, le client resserre la Symphonie
+au carré du dépôt — au nord (`y < 0`) et au sud (`y > 1`), le ciel est
+alors muet.
+
+**Gardes à garder en portant.** La limite par émetteur devient **une
+onde par appel**, la phrase comprise ; un `path` est validé point par
+point (bornes, 24 points, notes 0 – 19) ; `parent_id` n'expose jamais
+`author_id` ; le client ne fait confiance ni au rayon ni à l'âge
+d'une onde — le serveur les vérifie.
+
+## 10. La couche statistiques — reprise, corrigée, et mieux
+
+Posée le 29/12 sur la demande d'Hugo (« iso features, même mieux ;
+retrouver notre couche statistiques »), d'après un inventaire lecture
+seule du code (`lib/` et `supabase/`, HEAD `70b51a2`) — pas de la doc,
+qui dérive par endroits (S19).
+
+### 10.1 Ce qui existe
+
+**Côté voyageur — tout local, rien ne part.** Une clé, `kenos.user_stats`
+(JSON, neuf champs — `user_stats_store.dart`), effacée par « ÉTEINDRE CE
+CORPS » et portée chiffrée par la Braise :
+
+| Champ | Écrit quand (`local_echo_store.dart`) | Montré où |
+|---|---|---|
+| `totalEchosSent` | après un envoi réussi | Impact « Échos créés » ; l'Aube « Tes N échos dérivent encore… » |
+| `totalReceptionsReceived` | à l'arrivée d'une réception — pas pendant l'absence (S1) | Impact « Réceptions reçues » |
+| `totalTracesLeft` | quand le serveur confirme une trace | Impact « Traces laissées » |
+| `readCount` | à l'interception d'un écho | Impact « Échos lus » |
+| `stardust` | + 1 par écho lu, + 1 par réception reçue | nœud d'origine : jusqu'à 9 poussières en orbite, et sa chaleur ; jamais en chiffre |
+| `seenReceptions` | à la fermeture de l'Aube, si elle a parlé | la différence avec le total : les signaux qui attendent |
+| `constellationsTouched` | après une ligne acceptée | l'Aube « Ta main porte des poèmes d'étrangers. » ; jamais en chiffre |
+| `lastVisitAt` | avec `seenReceptions` | la logique de l'Aube |
+| `lastEchoSentAt` | avec `totalEchosSent` | **nulle part** — `secondsUntilNextEcho` n'a aucun appel (S5) |
+
+Trois voix les lisent : `resonanceMessage` (cinq phrases, « CE QUI A
+RÉSONNÉ » sur l'Impact), `awakeningLines` (l'Aube), et les signaux en
+attente (« UN SIGNAL ATTEND… », « N SIGNAUX ATTENDENT… »). Autour, la
+même famille — des états, pas des compteurs : les cicatrices de lecture
+(`kenos.read_scars`, 80 au plus, fondu de 30 jours), la mémoire
+d'artefacts (lus : 7 jours ; gardés : 7 au plus), les ancres de salon
+(7 jours), les échos scellés (50 au plus, sans texte). En session
+seulement, rien sur disque : la ligne deux du HUD (« DÉRIVE… », « N
+SCELLÉES », « N CONSTELLATIONS », « N VESTIGES ») et la télémétrie à
+quatre doigts (« TELEM Z… T… C… »).
+
+**Côté gardien — des formes et des comptes, jamais un texte.**
+`kenos_metrics_daily` : quinze compteurs, un par colonne et par jour,
+incrémentés **dans la transaction des RPC** par `kenos_metrics_touch`
+(quatorze sortes : `launched`, `consumed`, `rebound`, `trace`, `report`,
+`corpse_seeded`, `corpse_closed`, `line`, `new_user`, `salon_seeded`,
+`corpse_reported`, `corpse_retracted`, `vestige_published`,
+`braise_passed`), les naissances par un trigger. `admin_fetch_metrics`
+(90 jours au plus) rend la série, dix compteurs en direct, la heatmap
+8×8, les dérivés, le recensement. L'Observatoire les montre (spectre
+7 / 30 / 90 jours, quatre souffles, lune contre lune, grille, âge de la
+dérive), liste les signalements, archive la série en CSV, sème les
+éclats. La porte : `app_metadata.role` seulement.
+
+**Les règles que la couche garde :**
+
+- Règle 01 du Seuil — « Aucun profil, aucun nom, aucune trace de toi. » :
+  une statistique ne porte ni nom ni profil.
+- Règle 03 — « Rien à gagner. » : d'où « Aucun rang. Rien à
+  collectionner. » et la poussière « impact, never a score », plafonnée
+  à 9.
+- Local par contrat — « Ces traces ne quittent pas cet appareil. »
+  (l'Impact) ; les cicatrices et la mémoire d'artefacts, même loi.
+- La Braise ne touche pas le fil : le registre voyage chiffré dans le
+  fragment, jamais dans un corps de requête.
+- Le registre serveur est sans contenu — « shapes and counts only, never
+  texts, never identifiers » ; incrémenté dans la transaction, aucune
+  lecture nouvelle.
+- La porte du gardien lit `app_metadata`, jamais `user_metadata`.
+- Un signalement est un code de motif, jamais un texte.
+- Une naissance se compte, elle ne se décrit pas.
+- Le soin ne se mesure pas : la garde douce est sur l'appareil et ne
+  cite jamais les mots de l'auteur.
+- Aucun analytic externe ; Sentry en crash seul, sans PII ; les
+  brûlures de trace ne se comptent pas, exprès.
+
+### 10.2 Ce que le port reprend — ligne par ligne
+
+| Élément | Source | Le port | Phase |
+|---|---|---|---|
+| Le registre local | `user_stats_store.dart`, `local_echo_store.dart` | `client/stats/ledger.ts` : les neuf champs, mêmes noms, lus d'abord dans leur format Flutter (D5), réécrits au format du client, versionné | 1 |
+| Les points d'écriture | idem | envoi réussi, réception reçue — **y compris pendant l'absence** (S1) —, trace confirmée, lecture interceptée, ligne acceptée, visite ; et, sur un mot, rebond, signalement, ondes (S4) | 1, 3 |
+| L'Impact | `impact_screen.dart` | les quatre compteurs, « CE QUI A RÉSONNÉ » (les cinq phrases), « Aucun rang. Rien à collectionner. », « Ces traces ne quittent pas cet appareil. », « ÉTEINDRE CE CORPS » | 1 |
+| L'Aube et le pacte | `awakening_sas.dart` | le sas et ses lignes (S2, S3), les signaux qui attendent, le pacte en cinq paragraphes, `kenos.aube_pact` (`pact-1`) | 1 |
+| Le nœud d'origine | `origin_node.dart` | les poussières (9 au plus), la chaleur, la pastille braise ; tap = Impact, appui long = Observatoire | 1 |
+| La ligne deux du HUD, la télémétrie | `map_screen.dart` | les mêmes compteurs ; `TELEM` lit le vrai rig (zoom, dérive, vitesse) | 1 |
+| La cicatrice comme donnée | `read_scar_controller.dart`, `read_scar.dart` | `kenos.read_scars` lu au format Flutter ; 80 au plus, fondu de 30 jours | 1 |
+| La Braise | `braise_ballot.dart` | le registre voyage chiffré dans le fragment, jamais sur le fil ; règles de fusion écrites et testées (S12) | 3 |
+| L'Observatoire | `observatory_screen.dart`, `guardian_gate_sheet.dart`, `vestige_module_screen.dart` | porte du gardien (`app_metadata`, `autocomplete="off"` — S14), registre, direct, heatmap, dérivés, recensement, listes de signalements, RETRANCHER, VOIR DANS LE CIEL, semeur | 3 |
+| Le CSV | `ledger_csv.dart` | la série entière, quinze colonnes (S6) | 3 |
+| Les crashs | `main.dart` | Sentry en crash seul, `sendDefaultPii: false`, optionnel (§5) | 1 |
+
+### 10.3 Les dérives de la couche — le port ne les copie pas
+
+Mêmes règles qu'au §4 : **H** attend un mot d'Hugo ; « vague backend »
+suit D4 (rien ne bouge au serveur pendant le port).
+
+| # | Dérive | Preuve | Traitement | Où |
+|---|---|---|---|---|
+| S1 | **« Réceptions reçues » ignore l'absence.** Le premier chargement rend déjà ce qui est arrivé pendant l'absence, sans le compter : pour ces signaux, le compteur, la poussière et les signaux qui attendent restent à 0 — l'Aube, qui raconte l'absence, se tait sur son sujet. | `reception_controller.dart` (`_refresh` ne compte que si un état précédent existe) ; en réel, pas de flux, seulement le poll de 30 s. À confirmer à l'exécution. | La première lecture compte tout ce qui est plus récent que `lastVisitAt`. | Client |
+| S2 | **L'Aube se rouvre sans nouvelle** dès que la poussière atteint 3 ou qu'une ligne a été donnée — sa promesse : se taire quand il n'y a rien à dire. | `user_stats_store.dart` (`hasAwakeningToTell`) contre `awakening_sas.dart` | L'Aube ne dit que du non-vu : réceptions depuis la visite, lignes données depuis la visite, premier envoi jamais raconté. | Client |
+| S3 | **« Tes N échos dérivent encore »** : le client ignore combien dérivent encore (la carte exclut ses propres échos) ; au singulier, « Tes 1 échos ». | `user_stats_store.dart` | Retirer le nombre (« Tes échos dérivent encore, quelque part, intacts ») — recommandé — ou demander le compte au serveur (une lecture de plus). **H** | Client |
+| S4 | **Phénix, signalements, ondes : aucun compteur local**, alors que le serveur compte les rebonds et les signalements ; « Échos créés » exclut les phénix. | `map_controller.dart`, `reveal_sheet.dart` | Le registre les compte (`reboundCount`, `reportsFiled` ; ondes jouées, rejointes, accords tenus) ; l'Impact garde ses quatre chiffres, la Braise emporte le reste. **H** pour les ondes (donnée neuve). | Client |
+| S5 | **`lastEchoSentAt` stocké, jamais lu** ; la cadence de 20 s n'a ni compte à rebours ni affichage — seulement le refus du serveur. | `user_stats_store.dart`, `seal_echo.dart` | Le compte à rebours s'affiche (le POC l'a déjà). | Client |
+| S6 | **Le CSV a 14 colonnes sur 15** : `vestiges_published` et `braises_passed` manquent — et l'omission est épinglée par un test. | `ledger_csv.dart`, `observatory_gate_test.dart` | Quinze colonnes dans le port ; le test du Flutter reste vrai jusqu'à la bascule. | Client |
+| S7 | **Huit compteurs jamais montrés** : six de la série (`reports_filed`, `salons_seeded`, `corpses_reported`, `corpses_retracted`, `vestiges_published`, `braises_passed`), deux du direct (`salons_open`, `vestige_proposals_pending`) ; « Signalements » est un nombre sans liste. | `observatory_screen.dart` | L'Observatoire les montre tous, et ouvre la liste des signalements d'écho. | Client |
+| S8 | **`vestiges_published` est absent du spectre**, que `docs/LAUNCH_KIT.md` y place. | `spectrum_bars.dart` | Dans le spectre ; LAUNCH_KIT corrigé. | Client + doc |
+| S9 | **`kenos.artifact_memory` survit à l'extinction** et ne suit pas la Braise. | `local_echo_store.dart` (`eraseAll`), `braise_ballot.dart` | Dérive 6 du §4. **H** | Client |
+| S10 | **Contributions et fermetures racontées jamais élaguées**, alors que les anneaux meurent à 7 ou 30 jours. | `artifact_memory.dart` | Élaguées à la mort de l'anneau. | Client |
+| S11 | **« ÉTEINDRE CE CORPS » garde la session anonyme** : le renaissant garde un corps éteint, et `launch_echo` refusera. À vérifier à l'exécution. | aucun `signOut` ; `echo_providers.dart` ; en démo, `kenos.uid` est bien effacé | Le port ferme la session et en ouvre une neuve : le renaissant peut lancer. | Client |
+| S12 | **Fusion Braise** : `seenReceptions` prend le max, le total la somme — les signaux depuis la visite peuvent surcompter après un claim. | `braise_ballot.dart` | Conservé, écrit noir sur blanc dans le module — et testé. | Client |
+| S13 | **La démo n'est pas iso-sémantique** : cinq compteurs de l'Observatoire y restent à zéro. | `local_admin_repository.dart` | La démo du port sème un Observatoire cohérent. | Client |
+| S14 | **La porte du gardien accepte l'autofill du courriel**, quand la feuille promet que rien n'est retenu. | `guardian_gate_sheet.dart` | `autocomplete="off"`. | Client |
+| S15 | **La heatmap ignore le ciel hors du carré** : `least(floor(coord × 8), 7)`, sans plancher. | `0004_sector_culling.sql`, `sector_grid.dart` | Vague backend, avec la dérive 7 ; le client accepte toute cellule ≥ 0. | Backend |
+| S16 | **`new_users` compte le smoke nocturne**, qui s'inscrit et dissout son corps sans décompter. | trigger de l'observatoire, `smoke_prod.sh`, `dissolve_body.sql` | Vague backend : le smoke s'inscrit sous un drapeau exclu, ou la dissolution décompte. | Backend |
+| S17 | **Le pli des lecteurs actifs est perdu** : la purge horaire brûle `kenos_reads` sans plier, et le test qui le garantit passe pour une autre raison. | `kenos_purge` finale, `supabase/tests/rpc.sql` | Vague backend : rendre le pli à la purge, avec un test qui le prouve seul. | Backend |
+| S18 | **`kenos_metrics_daily` n'a aucune rétention** : le 90 jours est une fenêtre de lecture, pas une durée de vie. | aucune purge dans les migrations | Vague backend : rétention à décider. **H** | Backend |
+| S19 | **Des docs contredisent le code** : les réceptions « non lues » (tout part à 30 jours), le cron « commenté » (il est câblé), `prod_watch.sql` resté à dix compteurs, un commentaire de l'Observatoire qui nie un lien qu'il porte. | `CLAUDE.md`, `README.md`, `supabase/snippets/prod_watch.sql`, `observatory_screen.dart` | Alignés en phase 3. | Doc |
+
+### 10.4 Ce que le port amène en mieux — Roadmap+, chacun sur un mot
+
+1. **Un module, pas trois fichiers** (D9) : `client/stats/` — `ledger.ts`
+   (les champs, les points d'écriture, la version, l'export Braise,
+   l'effacement), `impact.ts`, `awakening.ts`, `observatory.ts` ;
+   typé, testé ; aucun compteur écrit ailleurs.
+2. **Le compte à rebours de la cadence** — le POC l'a (« Le ciel souffle
+   — N s ») ; le Flutter ne montrait que le refus (S5).
+3. **La télémétrie dit vrai** — même geste à quatre doigts, mêmes
+   lettres ; les nombres viennent du rig.
+4. **L'Observatoire montre tout** — quinze compteurs, la liste des
+   signalements, le spectre complet (S6, S7, S8).
+5. **L'Observatoire en direct** — aujourd'hui `active_readers` ne vit
+   qu'à l'ouverture du seuil ; le port le rafraîchit tant que le
+   gardien regarde.
+6. **L'effacement dit ce qu'il efface** — « ÉTEINDRE CE CORPS » rend
+   compte de ce qui part (N échos, N cicatrices…), sans jamais rien
+   citer. **H**
+7. **Le registre du serveur a une durée de vie** (S18). **H**
+8. **Les ondes comptent** (S4). **H**
+
+### 10.5 La preuve dans le POC (29/12)
+
+La couche côté voyageur est posée dans `poc/sky3d` et vérifiée dans le
+navigateur (`poc/sky3d/README.md`, « La couche statistiques ») :
+`src/stats.js` (le registre, les voix), la porte IMPACT, le nœud
+d'origine et ses poussières, l'Aube et le pacte, le Seuil franchi une
+fois. S2 et S3 y sont appliquées — S3 reste un mot d'Hugo. Deux écarts
+assumés avec le produit : l'extinction du corps est offerte sans braise
+(dans le produit, on n'éteint qu'un corps qui a transmis), et l'éther de
+démo oublie ses étoiles au rechargement — la ligne « UN SIGNAL ATTEND »
+ne se montre donc que sur une étoile qui pulse encore. Ce que le POC ne
+porte pas et qui reste à la phase 1 : le format Flutter lu par D5 (le
+POC écrit et relit le sien), la cicatrice et la mémoire d'artefacts
+comme données, la ligne deux du HUD, la télémétrie, la fusion Braise.
