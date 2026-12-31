@@ -30,6 +30,7 @@ Par défaut, réversibles tant que la phase 1 n'est pas commencée.
 | D7 | **Les garde-fous lisent le client neuf** : `smoke_prod`, `check-schema-drift`, `Makefile` suivent. | Ils dérivent aujourd'hui leurs listes du Dart. |
 | D8 | **La Symphonie se joue à sa place dans le ciel** (Symphonie V4 du POC, 29/12) : HRTF, l'oreille sous l'œil, quatre timbres, tenue, phrase, jonction, accord de l'éther, pupitre. La chorale de fantômes du POC est un leurre de démo, jamais une feature : elle part quand le réseau arrive. | Posé par Hugo le 29/12 (« passer un niveau »). Sur le réseau, la moitié dépend du backend : §9. |
 | D9 | **La couche statistiques est un module nommé du client** (`client/stats/`) : le registre local d'abord (les neuf champs de `kenos.user_stats`, lus dans leur format Flutter — D5), puis ses deux visages, l'Impact et l'Observatoire. Aucun compteur ne s'écrit ailleurs ; rien de personnel n'y entre jamais. | Demandé par Hugo le 29/12 (« retrouver notre couche statistiques »). L'inventaire (§10) l'a trouvée dispersée sur trois fichiers et vingt-et-une fois dérivée. |
+| D10 | **L'interface de la V4 n'est pas une copie de la V3.** La parité (§3) porte sur les fonctionnalités, pas sur le dessin : les portes, la place des mots, l'aspect des choses — la V4 décide pour la main du voyageur. Chaque écart est mesuré, daté au §7 et relu au §8. | Posé par Hugo le 31/12 (« on ne cherche pas forcément à être iso Flutter V3, on est dans une amélioration concrète pour la V4 »), au rapport des vestiges. Ne touche ni aux lois du produit (un écho lu une seule fois, le pacte, le scellement) ni aux contrats (routes, RPC, clés locales). |
 
 ## 1. Ce qui existe — l'inventaire en une page
 
@@ -834,6 +835,56 @@ cette phase attend le oui d'Hugo** (déploiement ; suppression à part).
 > avis de la finition, la couverture incomplète ; `scanner_enobufs` sans
 > conclusion aux commits du galet, du premier ciel et de la CARTE.
 >
+> **Les vestiges, le 31/12** (même branche, quatre commits de plus —
+> `75e7806`, `9424e82`, `1bcfe7a`, `5a9b9e1` —, PR #43). Deuxième rapport
+> d'Hugo sur la prévisualisation : « bug d'affichage quand on clique sur
+> un vestige » ; « graphiquement on a du mal à les distinguer dans
+> l'univers ». Et un cap : l'interface de la V4 ne cherche pas l'iso
+> Flutter V3 (décision D10).
+>
+> Ce qui était vrai : deux défauts que le doigt seul montrait — et que
+> toutes les preuves du téléphone avaient manqués, elles cliquaient à la
+> souris même sous une fenêtre de téléphone. (1) Le tap du ciel se résout
+> au relâchement du doigt ; la feuille du vestige vient se placer sous le
+> doigt, et le `click` que le navigateur fabrique ensuite tombe sur elle —
+> sa propre porte de fermeture : elle s'ouvrait et se refermait dans le
+> même geste. (2) Le réticule de la souris (`#cursor`, z 50) s'allumait à
+> chaque toucher et restait peint au-dessus des feuilles. Et l'aspect : un
+> losange mat de 7 px à 0,42, sans aura — lu comme de la poussière parmi
+> les lumières.
+>
+> Quatre lots. **La garde du clic fantôme des gestes du ciel** (`75e7806`,
+> `app/ghost-click.ts`) : armée quand un geste du ciel fait changer la
+> phase du rituel — une tenue qui s'achève, un tap —, elle prend, à la
+> fenêtre, le premier clic à 48 px du doigt, et rien d'autre (700 ms).
+> **Le réticule à la souris seule** (`9424e82`) : seul
+> `pointerType === "mouse"` allume la main ; tout autre pointeur
+> l'éteint. **L'éclat de culture** (`1bcfe7a`) : un losange gravé — un
+> filet, une face voilée, un cœur de lumière — dans une aura de la même
+> coupe, un éclat lent à l'heure de chaque éclat (la phase vient de là où
+> il repose : stable sur tout appareil), jamais la lueur ronde d'une
+> étoile ; les trois états gardent leur loi (le nouveau-né en lumière
+> pure et son anneau creux, le gardé en braise et un souffle plus grand,
+> le lu en fantôme visible) ; immobile sous « réduire les animations » ;
+> LA CARTE porte le même losange. **Les portes discrètes sous un doigt**
+> (`5a9b9e1`) : 39 → 45 px sur un pointeur grossier (« LE GARDER DANS MON
+> CIEL » mesurait 39).
+>
+> Porte : 93 fichiers / 750 tests, premier chargement 319,7 Ko gz,
+> `fonts:check` tenu. Rejoués, sur le build de démo puis sur la
+> prévisualisation reposée : le vestige au doigt (360×687, avec et sans
+> barre — la feuille tient, « garder » répond, rien de peint au-dessus),
+> la lecture tenue par un vrai doigt (CDP, 3,5 s) sur l'étoile d'autrui,
+> la bibliothèque au appui long, les portes du ciel au doigt — les Ondes
+> et leur guide, « ← LA CARTE », l'Impact, le Miroir, un anneau —, les
+> trois états de l'éclat (captures téléphone et bureau), le premier ciel,
+> LA CARTE à 360×687. Non vérifié : un vrai téléphone. Mimosa, à chaque
+> commit : les trois avis (`main.ts:402` et `:1060` après décalage), la
+> couverture incomplète, `scanner_enobufs` sans conclusion. Une leçon
+> pour le harnais : une preuve « téléphone » qui clique à la souris
+> n'éprouve pas le doigt — `lib.mjs` presse désormais au pointeur de sa
+> fenêtre.
+>
 > **La bascule, en commandes — chaque geste attend le oui d'Hugo.**
 > 1. Les fusions, dans l'ordre : portfolio-os #4, puis kenos #38, #39,
 >    #40, puis la PR de la phase 3–4 (#42), puis celle du premier ciel
@@ -1098,6 +1149,34 @@ cette phase attend le oui d'Hugo** (déploiement ; suppression à part).
 31. **Une clé de corps de plus** : `kenos.tutorial` rejoint les onze du
     produit et les deux du port dans `BODY_KEYS` — « ÉTEINDRE CE CORPS »
     l'efface, et le premier ciel se montre de même à corps neuf.
+32. **L'aspect de l'éclat de culture** (`1bcfe7a`, à valider ou à
+    reprendre) : un losange gravé — un filet, une face voilée, un cœur de
+    lumière — dans une aura de la même coupe, avec un éclat lent (une
+    heure de cinq secondes, propre à chaque éclat). C'est un choix de la
+    V4, pas celui du peintre Dart (un losange plein de sept pixels). Le
+    même losange se lit sur LA CARTE. À regarder sur le téléphone d'Hugo,
+    parmi les étoiles et les nœuds ; à reprendre si l'aura en dit trop.
+33. **La garde du clic fantôme des gestes du ciel** (`75e7806`, à
+    relire) : quand un geste du ciel ouvre une feuille — la tenue qui
+    s'achève, le tap —, le `click` que le navigateur fabrique après le
+    relâchement du doigt est pris s'il tombe à moins de 48 px, pendant
+    700 ms. Trouvée parce que la feuille d'un vestige se refermait dans
+    le geste qui l'ouvrait. Elle ne prend que ce clic-là : le second
+    toucher d'une double tape passe.
+34. **Le réticule réservé à la souris** (`9424e82`) : sur un écran
+    tactile qui a aussi une souris, un doigt ou un stylet n'allume jamais
+    le réticule — et l'éteint s'il brûlait. Trouvé peint au-dessus de la
+    feuille d'un vestige, sur un téléphone.
+35. **Le cap : la V4 n'est pas iso V3** (mot d'Hugo du 31/12, décision
+    D10). Ce qu'il rouvre : les mots de la prod qui surprennent (16) et
+    les mots que le V4 invente (14) se lisent désormais du côté de la
+    main, pas du côté de la copie — chacun reste un mot d'Hugo. Une
+    liste courte d'améliorations concrètes est proposée le 31/12, aucune
+    posée : un cadre visible sur les portes discrètes des feuilles (sur
+    un téléphone, « LE GARDER DANS MON CIEL » se lit comme une légende) ;
+    refermer une feuille d'un glissement vers le bas, la grammaire du
+    téléphone ; enseigner le premier vestige rencontré (le premier ciel
+    n'en dit rien).
 
 ## 9. Roadmap+ — la Symphonie sur le réseau
 
