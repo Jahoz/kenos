@@ -761,10 +761,83 @@ cette phase attend le oui d'Hugo** (déploiement ; suppression à part).
 > le 30/12 : seize fichiers, 389 assertions, aucune en échec — et un test
 > de la faucheuse qui ne tenait qu'avant vingt heures (« vingt heures
 > plus tôt » n'est pas toujours hier), ancré au jour (`6d1ff84`).
-
+>
+> **Le premier ciel, le 31/12** (branche `ux/premier-ciel`, sept commits
+> au-dessus de `a7c2709`, empilée sur la PR de phase 3–4). Parti de trois
+> remarques d'Hugo sur la prévisualisation, lues sur son téléphone
+> (Chrome, 360 px de large) : « il manque des écrans tutos et
+> acceptation au lancement initial » ; « l'interface est souvent trop
+> chargée — les boutons principaux prennent beaucoup de place,
+> l'en-tête » ; « côté Ondes on ne comprend pas bien ce qui se passe
+> quand on active, et il faut désactiver via le menu pour retrouver les
+> autres fonctionnalités ».
+>
+> Ce qui était vrai, mesuré avant de toucher : au premier lancement,
+> Seuil, pacte (« J'accepte — je rentre ») puis le guide des anneaux, une
+> fois par appareil — une acceptation existe, comme en prod ; mais aucun
+> écran n'enseigne les gestes ni l'écran. Et trois écarts que le
+> téléphone seul montrait : les Ondes n'avaient pas de sortie visible (la
+> prod dit « ← LA CARTE ») ; la barre d'installation couvrait les
+> cadrans ; une étoile sous le doigt mangeait la note des Ondes.
+>
+> Sept lots. **Les Ondes, un mode** (`13de7de`) : ouvrir les Ondes prend
+> le ciel — l'en-tête se replie (37 px au téléphone), Impact, CARTE,
+> Recalibrer et le nœud d'origine s'effacent, « ← LA CARTE » rend la main
+> en première porte ; le ciel invite (« TOUCHE L'ESPACE — le haut respire
+> l'espérance — le bas, la mélancolie ») et la conduite de la main dit
+> l'étape (touche · tiens · glisse · rejoins une onde) ; le retour du
+> navigateur, Échap et la porte referment, le guide des Ondes ne reste
+> jamais suspendu ; une étoile sous le doigt ne prend plus la note.
+> **La barre d'installation** (`b85b103`) : 91 → 54 px à 360 (64 sur
+> iOS), deux lignes, plus rien de couvert — tout ce qui se tient au pied
+> du ciel monte de la hauteur qu'elle déclare (`--kenos-bar-h`).
+> **Le clic fantôme** (`b7cc839`) : le toucher qui lève un voile finissait
+> sous lui — le galet s'ouvrait seul après le guide des anneaux, trouvé
+> par un tap du harnais qui n'arrivait plus à le joindre ; la garde prend
+> le clic suivant à la fenêtre (trois secondes,
+> ou le relâchement). **L'en-tête** (`8b1df21`) : 104 → 70 px à 360, les
+> cinq portes sur une rangée (320 : 97 px, deux rangées ; bureau
+> inchangé) ; **les portes du galet** (`442a181`) : 264/221 → 225/178 px.
+> **LE PREMIER CIEL** (`32d5906`) : trois voiles entre le pacte et le
+> ciel — VOYAGER (glisser, pincer), LIRE UN ÉCHO (tenir trois secondes ;
+> lu une seule fois, jamais par soi), L'ÉCRAN (en haut, au pied, à
+> gauche) — un toucher par voile, la porte compte un pointeur une seule
+> fois, Entrée au clavier, PASSER ; la barre attend la levée
+> (`kenos-entered` y est dit) ; la clé `kenos.tutorial` rejoint
+> `BODY_KEYS` ; « REVOIR LE TUTORIEL » dans LA CARTE ; voix française et
+> anglaise. **LA CARTE sur un écran court** (`531152f`), trouvé en
+> rejouant les preuves : à 360×687 la feuille débordait de 90 px —
+> REFERMER sous le pli, quand la prod tient sa carte entière (ses cibles
+> à 32 px contre 44 au port) ; le carré cède le premier (267 px, 213 avec
+> la barre, jamais sous 200), les sept corps se plient en 4 + 3, le pied
+> reste épinglé quand la feuille défile.
+>
+> Porte : 90 fichiers / 738 tests, premier chargement 319,0 Ko gz,
+> `fonts:check` tenu (149,5 Ko en première visite). Rejoués sur le build
+> de démo final : le premier ciel (téléphone français et anglais, bureau),
+> les Ondes avant et après, la barre, l'en-tête, le galet, LA CARTE en
+> huit tailles — la barre debout et partie : l'élément qu'un toucher
+> atteint au centre de chaque porte est la porte —, LA CARTE du port aux
+> deux formats (départs exacts, REFERMER, Échap, le voile, l'appui long
+> vers la bibliothèque), le clavier sur les six voiles, la langue (trois
+> cas), les constellations et les fantômes, les cinq regards, la braise
+> (8/8), les salons, l'Observatoire (37/37), le routeur, la bibliothèque
+> tactile, les tranches (le premier ciel ne demande aucune), le manifeste
+> (0 erreur). Une leçon du rejoué : un toucher à coordonnées fixes sur le
+> ciel vivant peut tomber sur un monde — sa plaque ouvre, l'en-tête se
+> cache sous la feuille, et une route ouverte survit au rechargement ; la
+> preuve du premier ciel a perdu ce toucher (quatorze passes de suite).
+> Non rejoués : les feuilles à deux voyageuses et toutes les
+> preuves de l'éther réel (stack arrêtée ; rien n'y a changé), les
+> 1 536 dessins TTF (build TTF), `p3-shell`/`p3-carte`/`p4-portrait`
+> (ils écrivent dans `docs/assets`). Mimosa, à chaque commit : les trois
+> avis de la finition, la couverture incomplète ; `scanner_enobufs` sans
+> conclusion aux commits du galet, du premier ciel et de la CARTE.
+>
 > **La bascule, en commandes — chaque geste attend le oui d'Hugo.**
 > 1. Les fusions, dans l'ordre : portfolio-os #4, puis kenos #38, #39,
->    #40, puis la PR de la phase 3–4.
+>    #40, puis la PR de la phase 3–4, puis celle du premier ciel
+>    (`ux/premier-ciel`).
 > 2. L'éther : pour chaque migration nouvelle (`20261230051000`,
 >    `20261230060000`, `20261230120000`, `20261230130000`) la répétition
 >    `PROD_ADMIN_DRY=1 bash scripts/prod_admin.sh filemulti <fichier>`,
@@ -972,6 +1045,59 @@ cette phase attend le oui d'Hugo** (déploiement ; suppression à part).
     lecture d'un écho pendant sa fenêtre — l'écho est oublié, aucune
     chute ne joue, comme le retour du système dans le Dart. Se reprend
     sur un mot.
+25. **Les mots du premier ciel** (`32d5906`, à valider ou à reprendre) :
+    trois voiles — « VOYAGER — Glisse le ciel : tu dérives. — Écarte deux
+    doigts pour approcher les étoiles, rapproche-les pour reculer. » (au
+    bureau : « La molette approche le ciel — comme le pincement des
+    doigts. ») ; « LIRE UN ÉCHO — Maintiens une étoile trois secondes, à
+    portée de ton œil. — Un écho ne se lit qu'une seule fois, par une
+    seule personne — jamais toi. Puis le vide. » ; « L'ÉCRAN — Trois
+    endroits à connaître. — EN HAUT — le son, les Ondes, l'impact, la
+    carte du ciel. AU PIED — ÉCRIRE : formuler un écho, semer une
+    constellation. À GAUCHE — ton nœud d'origine : ce que tu as donné. »
+    ; les portes « TOUCHE POUR CONTINUER », « TOUCHE POUR ENTRER »,
+    « PASSER », et « REVOIR LE TUTORIEL » dans LA CARTE. La version
+    anglaise dit « THE FIRST SKY — TRAVEL — READ AN ECHO — THE SCREEN »,
+    « TOUCH TO CONTINUE », « SKIP », « SEE THE TUTORIAL AGAIN ». La
+    troisième veille apprend à l'écran ce que la prod ne dit nulle part :
+    si l'un de ces trois endroits doit changer de place, la veille suit.
+26. **Les Ondes, un mode** (`13de7de`, à relire) : « ← LA CARTE » en
+    première porte — le mot de la prod ; pendant le mode, Impact, CARTE,
+    Recalibrer et le nœud d'origine s'effacent (il reste Son et Ondes) ;
+    le ciel invite (« TOUCHE L'ESPACE — le haut respire l'espérance — le
+    bas, la mélancolie ») et quatre lignes conduisent la main (« TIENS LA
+    NOTE, GLISSE UNE PHRASE. », « TOUCHE UNE ONDE POUR LA REJOINDRE. »,
+    « TOUCHE · TIENS · GLISSE · REJOINS UNE ONDE ») — des mots pris au
+    guide des Ondes, pas inventés ; la légende du pupitre ne se montre
+    qu'à la première note ; le retour du navigateur referme le mode.
+27. **Le dessin du téléphone** (`8b1df21`, `442a181`, `b85b103`,
+    `531152f`, à relire) : l'en-tête tient en trois lignes et les cinq
+    portes sur une rangée (la loi du test `hud-compact` change :
+    RECALIBRER n'a plus sa rangée à 360) ; les portes du galet sont plus
+    étroites ; la barre d'installation tient en deux lignes (54 px, 64 sur
+    iOS) et tout le mobilier du pied monte de sa hauteur ; LA CARTE garde
+    la chambre que laisse la barre, son carré cède avant elle (jamais sous
+    200 px), ses sept corps se plient en 4 + 3, son pied reste épinglé ;
+    la consigne de la carte se balance sur deux lignes (`text-wrap:
+    balance`, ignoré des vieux navigateurs).
+28. **La garde du clic fantôme** (`b7cc839`, à relire) : le toucher qui
+    lève le dernier voile finit sur le voile — le clic qui suit est pris
+    à la fenêtre pendant trois secondes, ou jusqu'au relâchement du
+    doigt. Trouvée parce que le galet s'ouvrait seul après le guide des
+    anneaux — un tap du harnais n'arrivait plus à le joindre.
+29. **Le mot « entered » à la levée du premier ciel** (`32d5906`) : sur un
+    appareil neuf, la barre d'installation attend la fin du tutoriel (ou
+    PASSER) au lieu de tomber au milieu des trois voiles. La loi V3.94
+    n'est pas changée — le délai reste le même, il part plus tard.
+    Proposition Roadmap+ : reculer la barre tant que le premier ciel n'a
+    pas été vu ; ça change la loi du shell et six harnais, rien n'est posé.
+30. **Non vérifié sur un vrai téléphone** : le premier ciel, les Ondes, la
+    barre, LA CARTE à 360×687 — mesurés dans Chrome sous émulation (360,
+    390, 412 px, trois de densité), jamais sur le S25. Le son, l'haptique
+    et le clavier visuel du premier ciel restent à entendre et à voir.
+31. **Une clé de corps de plus** : `kenos.tutorial` rejoint les onze du
+    produit et les deux du port dans `BODY_KEYS` — « ÉTEINDRE CE CORPS »
+    l'efface, et le premier ciel se montre de même à corps neuf.
 
 ## 9. Roadmap+ — la Symphonie sur le réseau
 
