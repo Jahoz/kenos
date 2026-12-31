@@ -3,9 +3,9 @@
 // FRENCH IS CANONICAL — the product's own tongue, everywhere, for
 // everyone. English serves only the FIRST JOURNEY (the threshold, the
 // two gates, the Mirror, the revelation, the artifact reading) and only
-// when the traveller's platform speaks English: a stranger who evaluates
-// the sanctuary in thirty seconds must see the ritual, not a wall of
-// French.
+// when the traveller's platform speaks English FIRST: a stranger who
+// evaluates the sanctuary in thirty seconds must see the ritual, not a
+// wall of French.
 //
 // The laws this voice obeys:
 //  - USER CONTENT IS NEVER TRANSLATED (V3.16): sealed thoughts cross
@@ -14,6 +14,10 @@
 //  - Everything beyond the first journey stays French — the sky, the
 //    HUD, the territories, the salons. Deep travellers accept the
 //    sanctuary as it speaks.
+//  - THE FIRST LANGUAGE ALONE DECIDES: the Dart listens to the
+//    platform's one locale (platformDispatcher.locale). A French phone
+//    that carries English second is a French platform — measured on the
+//    30/12: the Flutter says ENTRER there; the first client said ENTER.
 
 export type Voice = 'french' | 'english';
 
@@ -24,10 +28,10 @@ export interface Speaker {
   pick(fr: string, en: string): string;
 }
 
-/** Pure resolution: English for an English platform, the canonical voice everywhere else. */
+/** Pure resolution: English when the platform's first language is English, the canonical voice everywhere else. */
 export function resolveVoice(platformLanguages: readonly string[]): Voice {
-  const english = platformLanguages.some((language) => language.toLowerCase().startsWith('en'));
-  return english ? 'english' : 'french';
+  const first = platformLanguages[0]?.toLowerCase() ?? '';
+  return first.startsWith('en') ? 'english' : 'french';
 }
 
 /** The canonical voice as a speaker — what every factory falls back on when no speak option came (tests in node, the French default). */

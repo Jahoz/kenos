@@ -4,14 +4,26 @@
 // one contract — the production one or the demo, whichever the page
 // opened (ether/service.ts) — and the sky's sync (ether/sync.ts).
 
+import './fonts.css';
 import * as THREE from 'three';
 import { createAudio } from './audio/audio';
 import { createSymphony } from './audio/symphony';
+import { carriesRpc, createSupabaseWaves } from './audio/waves-ether';
+import { createBraise } from './braise/braise';
+import { doorsOver } from './braise/anchor';
+import { linkOrigin } from './braise/link';
+import { createBraiseSheets } from './braise/sheets';
 import { createAuthor, type Author } from './ether/author';
 import { breathLine, headline, silentSegments, BOOT_LABEL, LIVE_LABEL } from './app/breath';
 import { CARE_MOMENT, helpLines, readerCare } from './guards/care';
-import { createCorpseStore, type CorpseRing } from './culture/corpse';
+import { createRingStore, untoldClosure, type CorpseRing } from './culture/corpse';
 import { CORPSE_WORDS, createCorpseSheets } from './culture/corpse-sheets';
+import { createDemoConstellations, DemoConstellations } from './culture/demo';
+import type { ConstellationRepository } from './culture/repository';
+import type { Echo } from './ether/echo';
+import { SupabaseConstellations, wireOf } from './culture/supabase';
+import { createConstellationSync } from './culture/sync';
+import { createSalons } from './culture/salons';
 import { createCursor } from './app/cursor';
 import { createSkyClock } from './sky/clock';
 import { createStarKeys } from './app/focus';
@@ -19,11 +31,20 @@ import { pulse as haptic, type KenosPulse } from './app/haptics';
 import { createGuards } from './guards/guards';
 import { createHud, type Hud } from './app/hud';
 import { createInput } from './sky/input';
+// ── Observatoire ──
+import { openGuardianRepository } from './observatory/repository';
+import { createObservatorySheets } from './observatory/sheets';
+// ── End of the observatoire ──
 import { makeDemoAudio, makeDemoImage } from './ether/media';
 import { createMirrorSide } from './ether/mirror';
 import { orbitLine, plaqueWord } from './sky/plaque';
 import { createPost } from './sky/post';
 import { createRitual, type Ritual } from './app/ritual';
+import { mountPortraitVeil } from './app/portrait';
+import { createHashRouter, HASH_SPACE, hashOf, parseHash, shareLink, SPACE, windowHost, type Route, type RouteKind } from './app/router';
+import { shareOrCopy, webShareHost } from './app/share';
+import { mountShell, tellShell, webShellHost } from './app/shell';
+import { watchVeils } from './app/veil';
 import { createSealedStore, sealedToEcho } from './ether/sealed';
 import { awakeningLines, createLedger, hasAwakeningToTell, receptionsSinceLastVisit, signalsLine, type Ledger, type UserStats } from './stats/stats';
 import { TravelRig, BASE_DISTANCE, MAX_ZOOM, MIN_ZOOM, degToRad } from './sky/rig';
@@ -32,12 +53,16 @@ import { createSkyMap } from './app/skymap';
 import { createTilt } from './sky/tilt';
 import { BODIES, PALETTE, STANCE } from './sky/tokens';
 import { StableRandom, TAU, TERRITORIES, clamp, displayScale, droneFactor, echoPosition, etherPresence, parallaxCalm, planetPosition } from './sky/laws';
-import { VESTIGES } from './ether/demo';
-import type { Vestige } from './ether/echo';
+import { createVestigeRepository, vestigeClientOf } from './culture/vestige-repository';
+import { createVestigeSheets } from './culture/vestige-sheets';
+import { createVestiges, VESTIGE_BREATH_MS } from './culture/vestiges';
 import { bootEther, readEtherEnv, type BootedEther } from './ether/service';
 import { ETHER_VOICES, etherFailure } from './ether/wire';
 import { QUIET_BEAT_MS, VIEW_BUDGET, createMapSync, type SkyRect } from './ether/sync';
 import { openKeystore } from './state/keystore';
+import { createEyeGuide, EYE_WHISPER_MS, type EyeGuide } from './state/eye-guide';
+import { openReadScars, type ReadScars } from './state/read-scars';
+import { openSalonAnchors, type SalonAnchors } from './state/salon-anchors';
 import { createSpeaker, readPlatformLanguages } from './voice/voice';
 
 // Switches for the judgment only (the proof's, kept):
@@ -65,7 +90,6 @@ const exposeHandle = import.meta.env.DEV || params.has('debug');
 const METEOR_MIN_MS = 9000;
 const METEOR_SPAN_MS = 13000;
 const METEOR_FIRST_MS = 9000;
-const HINT_DISMISS_MS = 14000;
 // The fold of the doors of writing (map_screen.dart, V3.70): under the
 // survey zoom plus this breath they kneel into the pebble; the pebble's
 // tap pins them, and a pinch of more than the release (V3.71) un-pins.
@@ -102,9 +126,16 @@ export interface Sky3dHandle {
   readonly ritual: Ritual;
   readonly author: Author;
   readonly symphony: ReturnType<typeof createSymphony>;
-  readonly corpses: ReturnType<typeof createCorpseStore>;
+  readonly rings: ReturnType<typeof createRingStore>;
   readonly corpse: ReturnType<typeof createCorpseSheets>;
+  // ── Salons ── the doors this device holds, their layers, and their memory.
+  readonly salons: ReturnType<typeof createSalons>;
+  readonly salonAnchors: SalonAnchors;
   readonly sealed: ReturnType<typeof createSealedStore>;
+  // ── Reading scars ── The reader's trail, in the product's own format.
+  readonly readScars: ReadScars;
+  // ── The wheel whisper ── the eye's guide: whether the whisper stands.
+  readonly eyeGuide: EyeGuide;
   readonly guards: ReturnType<typeof createGuards>;
   readonly post: ReturnType<typeof createPost>;
   readonly mode: 'demo' | 'live';
@@ -113,7 +144,8 @@ export interface Sky3dHandle {
   readonly mapVisible: boolean;
   readonly entered: boolean;
   readonly drawCalls: number;
-  // The sky's clock — a fifth of the real stride under « reduce animations ».
+  // The sky's clock — the wall's own stride, under « reduce animations »
+  // as ever (clock.ts).
   readonly skyNow: number;
 }
 
@@ -134,14 +166,13 @@ function demoScenery(): { image?: ReturnType<typeof makeDemoImage>; audio?: Retu
 }
 
 // Without a backend the shards are the ones the app bundles
-// (assets/vestiges.json), at their bundled positions; the poems arrive
-// with the constellations.
-function bundledVestiges(): Vestige[] {
-  return VESTIGES.map((shard) => ({ ...shard, at: { x: shard.x, y: shard.y } }));
-}
+// (assets/vestiges.json): the Vestiges block below lays them (culture/vestiges.ts).
 
 async function boot(): Promise<void> {
   const canvas = byId<HTMLCanvasElement>('sky');
+  // The page holds still behind the veils of the first journey, whatever
+  // stands when the boot begins.
+  watchVeils();
   const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   const wantsReducedMotion = (): boolean => options.forcedReducedMotion || motionQuery.matches;
   // Haptics is a comfort, not a law: the vocabulary is the product's, the
@@ -158,6 +189,13 @@ async function boot(): Promise<void> {
   // app's own format — a traveller crossing keeps everything (D5).
   const storage = await openKeystore(window.localStorage);
   const ledger = createLedger(storage);
+  // ── The wheel whisper ── map_screen.dart, _isDesktopEye: the PWA on a
+  // desktop OS is the only place a wheel exists — the web says it with a
+  // pointer that hovers and is fine. The guide keeps the memory under
+  // `kenos.eye_guide` (state/eye-guide.ts).
+  const desktopEye = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const eyeGuide = createEyeGuide(storage, () => desktopEye.matches);
+  // ── End of the wheel whisper ──
 
   // The 2D sky is canvas-painted with no linear workflow: the client
   // keeps that law — every colour blends as authored.
@@ -170,9 +208,9 @@ async function boot(): Promise<void> {
   const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 40);
   const rig = new TravelRig();
   const tilt = createTilt();
-  // The sky keeps its own clock, started at load: the real time's stride,
-  // a fifth of it under « reduce animations » — never a freeze, never a
-  // jump when the flag turns.
+  // The sky keeps its own clock, started at load and read off the wall
+  // ever after: the real time's stride, under « reduce animations » too —
+  // never a freeze, never a jump when the flag turns (clock.ts).
   const epochMs = Date.now();
 
   // Which ether, and its sky. The author is told of a demo signal the
@@ -185,9 +223,41 @@ async function boot(): Promise<void> {
   });
   const repository = booted.repository;
   const live = booted.mode === 'live';
+  // ── Vestiges ──────────────────────────────────────────────────────────
+  // The curated culture drifting in the void (map_screen.dart:
+  // _loadVestiges, _layRestingBodies, _skyBreath). The repository is the
+  // ether's when the page has one — fetch_vestiges, then the bundle — and
+  // the bundle's otherwise; the day's rotation and the reliquaire are the
+  // page's hand (culture/vestiges.ts). The first lay is the bundle's; the
+  // ether's library arrives with the session (V3.58c) and on the 90 s
+  // breath. The shards' sheets: the panel the ritual opens — the
+  // reliquaire's door — and the library a long press on CARTE opens.
+  const vestigeRepository = createVestigeRepository(live ? vestigeClientOf(booted.repository.client) : null);
+  const vestiges = createVestiges({ repository: vestigeRepository, storage, memory: () => rings.memory, now: Date.now });
+  const carteGate = document.querySelector<HTMLElement>('[data-gate="map"]');
+  if (carteGate === null) throw new Error('The page lacks the CARTE door.');
+  const vestigeSheets = createVestigeSheets({
+    vestiges,
+    memory: () => rings.memory,
+    rig,
+    pulse,
+    // A shard read or kept: the day is laid again — the sky's marks, the HUD's count.
+    onChange: () => vestiges.refresh(),
+    // The panel is the ritual's lecture: it closes by the ritual's hand.
+    onClose: () => ritual.closeLecture(),
+    gate: carteGate,
+  });
+  const vestigeBreath = (): void => void vestiges.load();
+  vestigeRepository.onSessionSettled(vestigeBreath);
+  window.setInterval(vestigeBreath, VESTIGE_BREATH_MS);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') vestigeBreath();
+  });
+  vestigeBreath();
+  // ── End of the vestiges ────────────────────────────────────────────────
   const skyEther: SkyEther = live
-    ? { echoes: [], vestiges: bundledVestiges(), artifacts: [] as Artifact[] }
-    : booted.sky;
+    ? { echoes: [], vestiges: vestiges.sky, artifacts: [] as Artifact[] }
+    : { ...booted.sky, vestiges: vestiges.sky };
   const echoes = skyEther.echoes;
 
   // The traveller's own stars come back at every start (LocalEchoStore):
@@ -198,19 +268,15 @@ async function boot(): Promise<void> {
     const echo = sealedToEcho(row);
     if (!echoes.some((known) => known.id === echo.id)) echoes.push(echo);
   }
+  // ── Reading scars ── The reader's trail (read_scar_controller.dart):
+  // the device's store under `kenos.read_scars`, in the product's own
+  // format (D5) — local only, contentless, fading with the ether's thirty
+  // days. The sky paints what it holds, nothing of its own.
+  const readScars = openReadScars(storage);
   const sky = new Sky({ ether: skyEther, flatCourts: options.flatCourts, renderer, epochMs });
+  sky.setScars(readScars.all());
+  // ── End of the reading scars ──
   scene.add(sky.group);
-
-  // The Exquisite Corpse: its rings rest in serene real estate, laid after
-  // the vestiges and the artifacts — never stacked on another body. On the
-  // production ether the rings are the ether's (phase 3): the demo's five
-  // are not passed off as strangers' poems.
-  const corpses = createCorpseStore({
-    storage,
-    demoSeeds: !live,
-    occupied: [...skyEther.vestiges, ...skyEther.artifacts].map((body) => body.at),
-  });
-  sky.setConstellations(corpses);
 
   // The frame goes through a composer: the sky, then its bloom. The
   // counters read the whole pipeline, not the last pass.
@@ -348,13 +414,14 @@ async function boot(): Promise<void> {
     isQuiet,
   });
   // A camera pulse arms the quiet beat — only the production ether is
-  // asked: the demo's sky is already whole.
+  // asked: the demo's sky is already whole. The ether is not asked before
+  // its session is born: the first ask would only take a 401.
   function cameraPulse(wallMs: number): void {
     const key = `${rig.x.toFixed(6)}|${rig.y.toFixed(6)}|${rig.zoom.toFixed(6)}|${rig.pitch.toFixed(6)}|${rig.yaw.toFixed(6)}`;
     if (key === lastPulseKey) return;
     lastPulseKey = key;
     lastPulseMs = wallMs;
-    if (live) sync.schedule(visibleRect());
+    if (live && sessionReady) sync.schedule(visibleRect());
   }
 
   // The production ether's session: one silent attempt at boot; a
@@ -366,6 +433,9 @@ async function boot(): Promise<void> {
       await repository.ensureSession();
       sessionReady = true;
       await sync.refreshViewport(visibleRect());
+      // The rings ride the first gaze (the Constellations block below):
+      // the session is the ether's door for them too.
+      await ringSync.refresh();
     } catch (cause) {
       hud.machineWhisper(ETHER_VOICES[etherFailure(cause).code]);
     }
@@ -384,6 +454,132 @@ async function boot(): Promise<void> {
   // The guards' dialog, and the Mirror's side: what travels with the
   // thought, and the origin line.
   const guards = createGuards(document.body);
+
+  // ── Constellations (real ether) ──────────────────────────────────────
+  // The Exquisite Corpse behind one contract (culture/repository.ts): the
+  // production ether or the demo, whichever the page opened — the same
+  // law. The page holds what the sync lands (culture/sync.ts), and the sky
+  // paints that and nothing else: on the production ether the rings are
+  // strangers' own, never a bundled poem.
+  const rings = createRingStore({
+    storage,
+    occupied: [...skyEther.vestiges, ...skyEther.artifacts].map((body) => body.at),
+  });
+  const culture: ConstellationRepository = booted.mode === 'live'
+    ? new SupabaseConstellations(wireOf(booted.repository.client))
+    : await createDemoConstellations({ held: (id) => rings.isHeld(id) });
+  // The demo's choir of ghosts (null on the production ether: there, the
+  // strangers are real).
+  const ghosts = culture instanceof DemoConstellations ? culture : null;
+
+  // V3.45 — a corpse these hands helped write has closed: told ONCE, then
+  // the ember orbit and the souffle carry it. A poem already lived with
+  // (read, kept) is remembered without a word.
+  function tellClosure(closed: CorpseRing | null): void {
+    if (closed === null) return;
+    const memory = rings.memory;
+    if (memory === null || !memory.contributedTo(closed.id) || memory.closureTold(closed.id)) return;
+    memory.markClosureTold(closed.id);
+    if (memory.isRead(closed.id) || memory.isKept(closed.id)) return;
+    hud.territoryWhisper(CORPSE_WORDS.closureTitle, CORPSE_WORDS.closureLine);
+  }
+  // After every landing — the breath, the return to the sky, a line given
+  // — a ring of these hands that closed meanwhile is told: one poem at a
+  // time, the next landing tells the next (map_screen.dart, _tellClosedPoems).
+  function tellClosedPoems(): void {
+    tellClosure(untoldClosure(rings.rings, rings.memory));
+  }
+  // The doors this device holds are read before the sync: an open salon
+  // is hidden by law, and the sync must not take its absence for a death.
+  const salonAnchors = openSalonAnchors(storage);
+  const ringSync = createConstellationSync({
+    repository: culture,
+    store: rings,
+    onLanded: tellClosedPoems,
+    held: () => salonAnchors.open().map((anchor) => anchor.id),
+  });
+  sky.setConstellations(rings);
+
+  // The rings' sheets: sowing, the blind line, the reading of what closed.
+  const corpse = createCorpseSheets(document.body, {
+    repository: culture,
+    store: rings,
+    sync: ringSync,
+    storage,
+    audio,
+    guards,
+    hud,
+    rig,
+    pulse,
+    speak,
+    wantsReducedMotion,
+    // A line accepted: one constellation touched — and a closure of these
+    // hands is told at once.
+    onGiven: (ring, given) => {
+      ledger.recordConstellationTouched();
+      if (given.closed) tellClosure(ring);
+    },
+    // ── Salons ── a ring sown behind a door: the anchor, the first line
+    // behind the door, then the link — once (the Salons block below).
+    onSalonSeeded: (seeded, at) => salons.seeded(seeded, at),
+  });
+
+  // The demo ether's clock — the purge, the ghosts' lines — lands as the
+  // ether's truth; a closure of these hands is told as it lands.
+  async function settleGhosts(): Promise<void> {
+    if (ghosts === null || !ghosts.dueNow()) return;
+    if ((await ghosts.tick()).length === 0) return;
+    await ringSync.refresh();
+  }
+  // The sky breathes every ninety seconds, and back from the background
+  // the ether has written meanwhile (map_screen.dart, _skyBreath and
+  // didChangeAppLifecycleState). On the production ether the first ask
+  // rides the first gaze, once the session stands (reachEther).
+  ringSync.start();
+  if (!live) void ringSync.refresh();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && sessionReady) void ringSync.refresh();
+  });
+  // ── End of the Constellations block ──────────────────────────────────
+  // ── Salons ──────────────────────────────────────────────────────────
+  // LE SALON (V3.19, V3.31, V3.53): the doors this device holds — ember
+  // seeds on the sky, visible to their holder alone — the invited guest's
+  // threshold on `#/c/<key>`, and the link, shown once (culture/salons.ts;
+  // the memory is state/salon-anchors.ts, in the product's own format —
+  // opened above, where the rings' sync reads it).
+  const salons = createSalons(document.body, {
+    repository: culture,
+    anchors: salonAnchors,
+    memory: rings.memory,
+    store: rings,
+    occupied: [...skyEther.vestiges, ...skyEther.artifacts].map((body) => body.at),
+    hud,
+    pulse,
+    shareHost: webShareHost(),
+    origin: () => window.location.origin,
+    onboarded: () => ledger.hasOnboarded(),
+    // The anonymous session must exist before a door is knocked — the
+    // ether's own attempt, one at a time.
+    awaitSession: async () => {
+      if (live) await repository.ensureSession();
+    },
+    contribute: (ring, door) => corpse.openContribute(ring, door),
+    readArtifact: (ring) => corpse.openReading(ring),
+    sync: ringSync,
+    toVoid: () => router.replace(SPACE),
+    // The demo's guests may come once a link left this device; on the
+    // production ether the strangers are real.
+    onLinkShared: ghosts === null ? undefined : (id) => ghosts.inviteGuests(id),
+  });
+  // Each held door is asked the ether's truth in the background once the
+  // session stands, and again when the traveller comes back to the sky
+  // (map_screen.dart, _loadSalonDoors) — on the boot's own reach, never a
+  // second one.
+  void reachEther().then(() => salons.refreshDoors());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && sessionReady) void salons.refreshDoors();
+  });
+  // ── End of the Salons block ────────────────────────────────────────
   const mirrorSide = createMirrorSide(document.body, {
     onWord: (text) => hud.mirrorWord(text),
     onAttached: (attached) => hud.setMirrorAttached(attached),
@@ -392,6 +588,34 @@ async function boot(): Promise<void> {
 
   // The author's side and the reading ritual: two hands on the same sky —
   // and every act of theirs a line in the ledger.
+  // ── The falls ── V3.82, THE HOLE FED UNSEEN (map_screen.dart): a fall
+  // fed while the gouffre sits outside the frame still happens, and the
+  // sky says it once — the death is never rumor. Phoenix rises stay silent.
+  const HOLE_OFFSTAGE_MARGIN_PX = 40;
+  function holeOffStage(): boolean {
+    const hole = new THREE.Vector3(0, 0, 0).project(camera);
+    const sx = (hole.x + 1) * 0.5 * window.innerWidth;
+    const sy = (1 - hole.y) * 0.5 * window.innerHeight;
+    return hole.z > 1 || sx < -HOLE_OFFSTAGE_MARGIN_PX || sx > window.innerWidth + HOLE_OFFSTAGE_MARGIN_PX || sy < -HOLE_OFFSTAGE_MARGIN_PX || sy > window.innerHeight + HOLE_OFFSTAGE_MARGIN_PX;
+  }
+  function whisperTheHoleFedUnseen(): void {
+    if (holeOffStage()) hud.machineWhisper("LE GOUFFRE S'EST NOURRI.");
+  }
+  // The burned signal's fall (mindful_hold_star.dart, _onSealedTap, V3.86):
+  // fed once the sheet's future resolves — the curtain fully lifted, the
+  // whole spiral visible — from where the star stands, in its theme's core.
+  // Never under « reduce animations », as every fall of the client.
+  const SHEET_CURTAIN_MS = 550;
+  function feedTheBurnedFall(echo: Echo): void {
+    if (wantsReducedMotion()) return;
+    const at = echoPosition(echo, skyNowMs());
+    const color = new THREE.Color(echo.theme.core);
+    window.setTimeout(() => {
+      sky.feedHole({ x: at.x, y: at.y }, color, performance.now(), false);
+      whisperTheHoleFedUnseen();
+    }, SHEET_CURTAIN_MS);
+  }
+  // ── End of the falls ──
   author = createAuthor({
     sky,
     hud,
@@ -405,11 +629,16 @@ async function boot(): Promise<void> {
       ledger.recordEchoSent();
       sealed.add(echo);
     },
-    // A new signal lands: the device feels it (map_screen.dart).
-    onReception: () => {
-      ledger.recordReceptionReceived();
+    // A new signal lands: the device feels it (map_screen.dart). It is
+    // received once on this device — a signal left for later pulses
+    // again after a reload, it is not received twice.
+    onReception: (echoId) => {
+      if (ledger.countReception(echoId)) ledger.recordReceptionReceived();
       pulse('signal');
     },
+    // ── The falls ── BRÛLER lets the signal fall; PLUS TARD never does.
+    onBurnedFall: (burned) => feedTheBurnedFall(burned),
+    // ── End of the falls ──
   });
   const ritual = createRitual({
     sky,
@@ -426,11 +655,22 @@ async function boot(): Promise<void> {
     onRebound: (phoenix) => {
       if (!echoes.some((known) => known.id === phoenix.id)) author?.addRebound(phoenix);
       sealed.add(phoenix);
+      // The server counts the rebirth; so does the ledger (S4).
+      ledger.recordRebound();
       return true;
     },
+    // A report the ether recorded (S4).
+    onReport: () => ledger.recordReportFiled(),
     // The echo leaves the sky for good: read to its end, or intercepted
     // elsewhere. The ether stops returning it, the page stops painting it.
     onForget: (id) => sync.forget(id),
+    // ── Reading scars ── the reading leaves its mark: the trail grows by
+    // one place, and the sky paints it at once.
+    onScar: (mark) => {
+      readScars.record(mark);
+      sky.setScars(readScars.all());
+    },
+    // ── End of the reading scars ──
     // The signal of a reception: seeing it is not burning it — BRÛLER is,
     // PLUS TARD leaves the star pulsing (reception_sheet.dart).
     onViewSignal: (echo) =>
@@ -447,8 +687,8 @@ async function boot(): Promise<void> {
     onTrace: () => ledger.recordTraceLeft(),
     // A tap on a ring of the Exquisite Corpse opens it.
     onConstellation: (ring) => {
-      const held = corpses.ringById(ring.id);
-      if (held !== null) corpse.touch(held);
+      const held = rings.ringById(ring.id);
+      if (held !== null) void corpse.touch(held);
     },
     // The plaque of a world (celestial_plaque.dart): its words; for an
     // anchor, what orbits it — the loaded echoes of its intention, never
@@ -484,58 +724,38 @@ async function boot(): Promise<void> {
           ritual.closePlaque();
           if (anchor !== null) rig.travelTo(sight.x, sight.y, !wantsReducedMotion());
         },
+        onShare: () => void shareThePlace(sight.x, sight.y),
       });
     },
-    // A fall fed the gouffre: said when the hole is out of frame — more
-    // than forty pixels away (map_screen.dart) — so the eye knows what it
-    // missed. A phoenix stays silent.
-    onFall: () => {
-      const hole = new THREE.Vector3(0, 0, 0).project(camera);
-      const sx = (hole.x + 1) * 0.5 * window.innerWidth;
-      const sy = (1 - hole.y) * 0.5 * window.innerHeight;
-      const margin = 40;
-      if (hole.z > 1 || sx < -margin || sx > window.innerWidth + margin || sy < -margin || sy > window.innerHeight + margin) {
-        hud.machineWhisper("LE GOUFFRE S'EST NOURRI.");
-      }
-    },
-    // A vestige read leaves the count of the HUD (artifact_memory.dart).
-    onVestigeRead: (id) => {
-      if (corpses.memory !== null) corpses.memory.markRead(id);
-    },
+    onFall: () => whisperTheHoleFedUnseen(),
+    // A vestige opened — held or tapped: the page's panel — it marks the
+    // read, and carries the reliquaire's door (showVestigeSheet).
+    openVestige: (vestige) => vestigeSheets.openPanel(vestige),
     guards,
   });
-  const skymap = createSkyMap({ canvas: hud.mapCanvas(), sky, rig, wantsReducedMotion });
+  // ── LA CARTE DU CIEL ── the sheet as the product's (sky_map_sheet.dart):
+  // the schematic, the seven departures, the legend, REFERMER; its veil
+  // closes it, and a departure closes it before the eye glides.
+  const skymap = createSkyMap({ canvas: hud.mapCanvas(), sheet: byId<HTMLElement>('skymap'), sky, rig, wantsReducedMotion, onClose: () => setMapVisible(false) });
+  // ── End of LA CARTE DU CIEL ──
   // The Symphonie Collective: the sky as an instrument, heard in space.
-  const symphony = createSymphony({ sky, audio, hud, rig, camera, pulse });
-
-  // V3.45 — a corpse these hands helped write has closed: told ONCE, then
-  // the ember orbit and the souffle carry it. A poem already lived with
-  // (read, kept) is remembered without a word.
-  function tellClosure(ring: CorpseRing | null): void {
-    if (ring === null) return;
-    const memory = corpses.memory;
-    if (memory === null || !memory.contributedTo(ring.id) || memory.closureTold(ring.id)) return;
-    memory.markClosureTold(ring.id);
-    if (memory.isRead(ring.id) || memory.isKept(ring.id)) return;
-    hud.territoryWhisper(CORPSE_WORDS.closureTitle, CORPSE_WORDS.closureLine);
-  }
-
-  // The rings' sheets: sowing, the blind line, the reading of what closed.
-  const corpse = createCorpseSheets(document.body, {
-    store: corpses,
-    storage,
+  // On the production ether the others are real — the instrument speaks
+  // through the client the page already holds (never a ghost passing
+  // for a stranger); the demo keeps its choir, and pays for none of it.
+  const rpcDoor = 'client' in repository ? repository.client : null;
+  const symphony = createSymphony({
+    sky,
     audio,
-    guards,
     hud,
     rig,
+    camera,
     pulse,
-    speak,
-    wantsReducedMotion,
-    // A line accepted: one constellation touched — and a closure of these
-    // hands is told at once.
-    onGiven: (ring, result) => {
-      ledger.recordConstellationTouched();
-      if (result.closed) tellClosure(ring);
+    ether: live && carriesRpc(rpcDoor) ? createSupabaseWaves(rpcDoor) : undefined,
+    // The ledger keeps the instrument's three gestures (S4).
+    count: {
+      wavePlayed: () => void ledger.recordWave('played'),
+      waveJoined: () => void ledger.recordWave('joined'),
+      answerHeld: () => void ledger.recordWave('answer'),
     },
   });
 
@@ -563,8 +783,26 @@ async function boot(): Promise<void> {
     // The door's own note: the seal's E5.
     audio.bell('seal');
     hud.closeSeuil();
-    window.setTimeout(() => hud.dismissHint(), HINT_DISMISS_MS);
+    // ── The wheel whisper ── map_screen.dart, _readEyeGuide: when the sky
+    // opens, a desktop eye that never heard it hears it once.
+    speakEyeWhisper();
+    // ── End of the wheel whisper ──
   }
+
+  // ── The wheel whisper ────────────────────────────────────────────────
+  // map_screen.dart: eight seconds, then it goes by itself; or at the
+  // first turn of the wheel — "the eye found the wheel: the whisper has
+  // nothing left to teach". Seen either way: it never speaks twice.
+  function speakEyeWhisper(): void {
+    if (!eyeGuide.read()) return;
+    hud.showEyeWhisper();
+    window.setTimeout(closeEyeWhisper, EYE_WHISPER_MS);
+  }
+  function closeEyeWhisper(): void {
+    if (eyeGuide.dismiss()) hud.dismissHint();
+  }
+  window.addEventListener('wheel', closeEyeWhisper, { passive: true, capture: true });
+  // ── End of the wheel whisper ──
 
   // L'Aube (awakening_sas.dart): what happened during the absence, told
   // once at the threshold — never a notification afterwards; and, for a
@@ -573,6 +811,11 @@ async function boot(): Promise<void> {
     const stats = ledger.stats;
     const pactPending = !ledger.hasPact();
     const news = hasAwakeningToTell(stats);
+    // The page is told which door stands (shell_word_web.dart): no accord
+    // waiting — the traveller stands on the sky; a waiting accord holds
+    // the install bar aside until its own button crossed it.
+    if (pactPending) tellShell('kenos-accord-waiting');
+    else tellShell('kenos-entered');
     if (!pactPending && !news) return Promise.resolve();
     // A signal waits only where a star still pulses.
     const waiting = news ? Math.min(receptionsSinceLastVisit(stats), author?.waitingSignals ?? 0) : 0;
@@ -588,14 +831,20 @@ async function boot(): Promise<void> {
         // The visit is recorded only when the sas has spoken: what was
         // unseen becomes seen, next time it stays silent about it.
         if (news) ledger.recordVisit();
-        if (pactPending) ledger.recordPact();
+        // The accord closes only one way — the button: reaching here with
+        // a pending pact means it was pressed, and the page may know.
+        if (pactPending) {
+          ledger.recordPact();
+          tellShell('kenos-entered');
+        }
       });
   }
 
   function crossTheSeuil(): void {
     enter();
     ledger.recordOnboarded();
-    void afterTheAube();
+    // The threshold has spoken; the door the traveller came for opens back.
+    void afterTheAube().then(() => router.replace(parseHash(returnTo)));
   }
   hud.onEnter(crossTheSeuil);
 
@@ -617,6 +866,135 @@ async function boot(): Promise<void> {
     });
   }
 
+  // ── The routes (lib/app/router.dart, decision D3) ────────────────────
+  // The links in circulation keep their shape. Each door registers its
+  // landing; the threshold is read at each navigation — a fresh visitor
+  // meets the rules first, and the door opens back after ENTRER.
+  const landings = new Map<RouteKind, (route: Route) => void>();
+  let returnTo: string = HASH_SPACE;
+  const router = createHashRouter(
+    {
+      onboarded: () => ledger.hasOnboarded(),
+      resolve: (route) => {
+        if (route.kind === 'seuil') {
+          returnTo = route.returnTo;
+          return;
+        }
+        leaveDoors(route.kind);
+        landings.get(route.kind)?.(route);
+      },
+    },
+    windowHost(),
+  );
+  // The doors of the address bar: leaving one closes what it opened.
+  function leaveDoors(except?: RouteKind): void {
+    if (except !== 'mirror' && (author?.mirrorOpen ?? false)) author?.close();
+    if (except !== 'impact' && hud.impactOpen) hud.closeImpact();
+    if (except !== 'frequencies' && symphony.open) symphony.setOpen(false);
+    if (except !== 'cadavre' && corpse.open) corpse.close();
+    // ── Salons ── the claim and the question go; the link's panel stands until its own word.
+    if (except !== 'salon') salons.leave();
+    // ── LA CARTE DU CIEL ── the sheet is a root dialog in the Dart: a door
+    // of the address bar that lands closes it first — nothing opens under its veil.
+    if (mapVisible) setMapVisible(false);
+    // ── End of LA CARTE DU CIEL ──
+  }
+  // A door that closed by its own hand leaves the address bar (router.dart
+  // pops): read each frame — cheaper than a callback in every sheet.
+  function reconcileRoute(): void {
+    const kind = router.current().kind;
+    const gone =
+      (kind === 'mirror' && !(author?.mirrorOpen ?? false)) ||
+      (kind === 'impact' && !hud.impactOpen) ||
+      (kind === 'frequencies' && !symphony.open) ||
+      (kind === 'cadavre' && !corpse.open);
+    if (gone) router.replace(SPACE);
+  }
+  // A reading in progress wins over any door: the landing waits for a
+  // free sky, and the frame brings the address bar back.
+  const landDoor = (open: () => void) => (): void => {
+    if (ritual.phase === 'idle') open();
+  };
+  landings.set('mirror', landDoor(() => author?.open()));
+  landings.set('cadavre', landDoor(() => corpse.openSeed()));
+  // ── One sheet at a time ── The Dart's routes are full screens: once one
+  // stands, nothing beneath it can be reached (router.dart, _fade pages),
+  // so the product never stacks the Impact over the Mirror. The page's
+  // sheets stack in the DOM instead — the router's landing is the law:
+  // leaveDoors closes the Mirror, a ring and the Symphonie first, and the
+  // Impact opens alone. A sheet that will not leave yet (the Mirror
+  // sealing — author.close refuses) keeps the sky to itself: the Dart's
+  // node was out of reach under that route too.
+  landings.set('impact', landDoor(() => {
+    if (!(author?.mirrorOpen ?? false)) hud.openImpact(ledger.stats);
+  }));
+  // ── End of one sheet at a time ──
+  // The Symphonie opens — the first time, it explains itself
+  // (frequencies_screen.dart): the veil takes the touch that dismisses
+  // it, never a note.
+  function openSymphony(): void {
+    if (symphonyFailed) return;
+    symphony.setOpen(true);
+    if (!ledger.hasSeenSymphonyGuide()) hud.showSymphonyGuide(() => ledger.markSymphonyGuideSeen());
+  }
+  landings.set('frequencies', landDoor(openSymphony));
+  // ── Salons ── LE SALON carries its OWN threshold (router.dart): a fresh
+  // guest on `#/c/<key>` reads the rules first — the Seuil already stands
+  // — and the door opens back after ENTRER; a traveller who crossed it
+  // meets the claim, which judges the key and says so.
+  landings.set('salon', (route) => {
+    if (route.kind !== 'salon') return;
+    if (!ledger.hasOnboarded()) {
+      returnTo = `#/c/${route.token}`;
+      return;
+    }
+    void salons.claim(route.token);
+  });
+  // A place in the void (V3.49): the eye lands where a stranger stood —
+  // and the HUD says so. Coordinates only: the sky's own public metadata.
+  landings.set('ciel', (route) => {
+    if (route.kind !== 'ciel' || route.at === null) return;
+    rig.travelTo(route.at.x, route.at.y, false);
+    hud.machineWhisper('UN ŒIL T\u2019A CONDUIT ICI.');
+  });
+  // « PARTAGER CE LIEU » (celestial_plaque.dart): the place as a link —
+  // the system sheet where the device has one, the clipboard otherwise.
+  async function shareThePlace(x: number, y: number): Promise<void> {
+    const outcome = await shareOrCopy(webShareHost(), shareLink(window.location.origin, { kind: 'ciel', at: { x, y } }), 'KENOS');
+    if (outcome === 'copied') hud.machineWhisper('LIEN COPIÉ.');
+  }
+
+  // ── Observatoire ──────────────────────────────────────────────────────
+  // The guardian's Observatory (lib/features/observatory): the threshold,
+  // the ledger and its nine panels, RETRANCHER, the CSV, the Shard Sower
+  // (observatory/sheets.ts). Its repository follows the ether's own
+  // branch — the production one when the page has an ether, the demo's
+  // otherwise (observatory/repository.ts) — and its session is a second
+  // client's, kept in memory only, alive as long as the tab: never the
+  // celestial client's. The two landings are the router's two routes.
+  const observatory = createObservatorySheets({
+    repository: await openGuardianRepository(readEtherEnv()),
+    pulse,
+    toObservatory: () => router.replace({ kind: 'observatoire' }),
+    toEclats: () => router.go({ kind: 'eclats' }),
+    toSky: (x, y) => router.go({ kind: 'ciel', at: { x, y } }),
+    toSpace: () => router.replace(SPACE),
+  });
+  landings.set('observatoire', () => {
+    void observatory.open();
+  });
+  landings.set('eclats', () => {
+    void observatory.openSower();
+  });
+  // The hidden door (origin_node.dart, onLongPress): a long press on the
+  // origin node, or Maj+Entrée on the focused one. The tap keeps opening
+  // the Impact.
+  hud.onOriginHold(() => {
+    pulse('themePick');
+    router.go({ kind: 'observatoire' });
+  });
+  // ── End of the observatoire ──
+
   // ── The gates ──────────────────────────────────────────────────────────
   function setMapVisible(visible: boolean): void {
     mapVisible = visible;
@@ -624,22 +1002,26 @@ async function boot(): Promise<void> {
     hud.setGateActive('map', visible);
   }
 
+  // The gates that are doors of the address bar walk the router: the
+  // link is in the history, and the back button closes what it opened.
   function toggleGate(gate: string): void {
     if (gate === 'mirror') {
-      if (author?.mirrorOpen) author.close();
-      else author?.open();
+      if (author?.mirrorOpen) router.replace(SPACE);
+      else router.go({ kind: 'mirror' });
     } else if (gate === 'sow') {
       // The seed's sheet stands on a free sky; a second touch takes it back.
-      if (corpse.open) corpse.close();
-      else if (skyIsFree()) corpse.openSeed();
+      if (corpse.open) router.replace(SPACE);
+      else router.go({ kind: 'cadavre' });
     } else if (gate === 'map') {
       setMapVisible(!mapVisible);
     } else if (gate === 'sound') {
       hud.setSoundMuted(audio.toggleMute());
     } else if (gate === 'impact') {
-      hud.toggleImpact(ledger.stats);
-    } else if (gate === 'waves' && !symphonyFailed) {
-      symphony.toggle();
+      if (hud.impactOpen) router.replace(SPACE);
+      else router.go({ kind: 'impact' });
+    } else if (gate === 'waves') {
+      if (symphony.open) router.replace(SPACE);
+      else router.go({ kind: 'frequencies' });
     }
   }
   hud.onGate(toggleGate);
@@ -675,22 +1057,115 @@ async function boot(): Promise<void> {
     if (hud.impactOpen) hud.renderImpact(stats);
   }
   ledger.subscribe(drawLedger);
+  // ── One sheet at a time ── origin_node.dart: the node's tap is
+  // `context.push('/impact')` — a door of the address bar, over a free sky
+  // and never over a sheet. The tap walks the router (as the HUD's IMPACT
+  // door does): its landing closes what stood, then opens the Impact.
   hud.onOriginTap(() => {
-    // A tap on the node is a tap on a door (origin_node.dart).
     pulse('themePick');
-    hud.openImpact(ledger.stats);
+    router.go({ kind: 'impact' });
   });
+  // ── End of one sheet at a time ──
   hud.onImpactClose(() => {
     pulse('themePick');
     hud.closeImpact();
   });
-  hud.onImpactExtinguish(() => {
+  // The body goes dark — the ember's own extinction (LA BRAISE), the one
+  // road the Dart offers: the forge refused by the ether for a body that
+  // already transmitted, behind the rose barrier (impact_screen.dart,
+  // _forge). The Impact has no other line for it.
+  const extinguishBody = (): void => {
     ledger.eraseAll();
     // The body's own stars go with it.
     sealed.erase();
+    // ── Salons ── every held door goes dark at once (impact_screen.dart, eraseAll).
+    salons.eraseAll();
     hud.closeImpact();
-    window.location.reload();
+    // The newborn lands on the sky, not on the door it just left.
+    window.history.replaceState(window.history.state, '', HASH_SPACE);
+    if (!live) {
+      window.location.reload();
+      return;
+    }
+    // S11: the anonymous session dies with the body. The product kept
+    // it — the re-born inherited an extinguished body, and launch_echo
+    // refused. The session leaves this device even when the ether
+    // cannot be reached to hear it; the newborn opens another at the
+    // next start. Nothing waits on the ether for more than a breath.
+    const closed = repository.closeSession === undefined ? Promise.resolve() : repository.closeSession().catch(() => undefined);
+    const breath = new Promise<void>((resolve) => window.setTimeout(resolve, 2500));
+    void Promise.race([closed, breath]).then(() => window.location.reload());
+  };
+
+  // ── Braise (LA BRAISE) ──────────────────────────────────────────────
+  // The ember's three stages (braise/sheets.ts) and the page's hand over
+  // them (braise/braise.ts): the passage's landing, the Impact's forge
+  // line, the extinction on the forge's refusal — behind the ember's
+  // barrier, in the Dart's words. The doors this body holds are the
+  // salons' own store, opened above where the rings' sync reads it: ONE
+  // memory for the ember marks on the sky and for the doors the ballot
+  // carries — a door the claim replants is seen by the sky at once, and
+  // never overwritten by a list that ignored it.
+  const braiseDoors = doorsOver(salonAnchors);
+  const braiseSheets = createBraiseSheets(document.body, {
+    share: webShareHost(),
+    pixelRatio: () => Math.min(window.devicePixelRatio || 1, 2),
   });
+  // A device the ballot vouched for never heard the Aube: its pact is
+  // asked at the threshold of the sky, as every crossing asks it.
+  let braiseArrival = false;
+  const braise = createBraise({
+    ether: repository,
+    memory: ledger,
+    doors: braiseDoors,
+    sheets: braiseSheets,
+    origin: () => linkOrigin(window.location),
+    crossed: () => ledger.hasOnboarded(),
+    showThreshold: () => hud.standSeuil(),
+    liftThreshold: () => hud.closeSeuil(),
+    enterAtFirstGesture: () => {
+      braiseArrival = true;
+      window.addEventListener('pointerdown', () => enter(), { capture: true, once: true });
+      window.addEventListener('keydown', () => enter(), { once: true });
+    },
+    toTheVoid: () => {
+      braiseSheets.hideClaim();
+      // The rules stand again on a device that never crossed them: its
+      // way back to the void is the door's.
+      if (!ledger.hasOnboarded()) hud.standSeuil();
+      if (braiseArrival) {
+        braiseArrival = false;
+        void afterTheAube().then(() => router.replace(SPACE));
+        return;
+      }
+      router.replace(SPACE);
+    },
+    // The barrier said its word: the writes still pending land first,
+    // so that none of them resurrects a key the extinction erases.
+    extinguish: () => void storage.flush().then(extinguishBody),
+    whisper: (word) => hud.machineWhisper(word),
+  });
+  hud.onImpactForge(() => braise.forge());
+  landings.set('passage', (route) => {
+    if (route.kind !== 'passage') return;
+    // The claim carries its own threshold: on a fresh device, the Seuil's
+    // ENTRER must open back on the passage.
+    if (!ledger.hasOnboarded()) returnTo = hashOf(route);
+    if (ritual.phase !== 'idle') ritual.leave();
+    void braise.land(route.payload).then(() => {
+      // The ether remapped the inherited echoes and rings to this body:
+      // the gaze forgets what it saw and reads again, so the sky hides
+      // its own — the author never re-reads, on this body as on the last.
+      if (braise.phase === 'arrived' && live) {
+        sync.invalidate();
+        void sync.refreshViewport(visibleRect());
+        void ringSync.refresh();
+      }
+    });
+  });
+  // The sky takes its stage back whenever the traveller lands on it.
+  landings.set('space', () => braiseSheets.hideClaim());
+  // ── End of the Braise ────────────────────────────────────────────────
   hud.onStance((name) => setStance(name));
   hud.onRecenter(() => {
     rig.recenter();
@@ -704,16 +1179,22 @@ async function boot(): Promise<void> {
   hud.onLectureClose(() => ritual.closeLecture());
 
   // Échap closes what is open — the page, a ring's sheet, the lecture, the
-  // signal, the map, or the sheet of a fate not yet decided (it leaves,
-  // carrying its event).
+  // signal, the map, the reading of an echo or the sheet of a fate not yet
+  // decided (both leave, the second carrying its event).
   window.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
-    if (guards.open) guards.takeBack();
+    // The library of the void stands over everything: it goes first.
+    if (vestigeSheets.escape()) {
+      // The library closed.
+    } else if (guards.open) guards.takeBack();
     else if (mirrorSide.escape()) {
       // The door's dialog closed empty.
     } else if (author?.mirrorOpen) author.close();
     else if (corpse.escape()) {
       // The ring's sheet closed — a song in the air with it.
+    } else if (salons.escape()) {
+      // ── Salons ── the claim or the untouched door's question closed; the
+      // link's panel never does, and nothing beneath it answers.
     } else if (ritual.phase === 'lecture') ritual.closeLecture();
     else if (ritual.phase === 'plaque') ritual.closePlaque();
     else if (ritual.phase === 'reception') ritual.closeReception();
@@ -726,7 +1207,7 @@ async function boot(): Promise<void> {
   // ── Gestures ───────────────────────────────────────────────────────────
   // While a sheet speaks — the reading, the Mirror, a ring's — the sky
   // listens but does not travel.
-  const skyIsFree = (): boolean => ritual.phase === 'idle' && !(author?.mirrorOpen ?? false) && !corpse.open;
+  const skyIsFree = (): boolean => ritual.phase === 'idle' && !(author?.mirrorOpen ?? false) && !corpse.open && !vestigeSheets.libraryOpen && !salons.open;
 
   const actions = {
     holdStart(x: number, y: number): boolean {
@@ -751,7 +1232,6 @@ async function boot(): Promise<void> {
     panBy(dx: number, dy: number): void {
       if (!skyIsFree()) return;
       rig.panBy(dx, dy);
-      hud.dismissHint();
     },
     // DriftGlide — except under « reduce animations »: the voyage then rides
     // successive taps, never inertia (V3.7's guard). Nor while a sheet
@@ -858,9 +1338,13 @@ async function boot(): Promise<void> {
       ritual,
       author: pen,
       symphony,
-      corpses,
+      rings,
       corpse,
+      salons,
+      salonAnchors,
       sealed,
+      readScars,
+      eyeGuide,
       guards,
       post,
       mode: live ? 'live' : 'demo',
@@ -881,6 +1365,31 @@ async function boot(): Promise<void> {
     };
   }
 
+  // ── The hovered world's name ── map_screen.dart, _onFieldHover: on a
+  // desktop the world under the pointer whispers its name — only then: a
+  // touch never hovers (the Dart's own MouseRegion), and a sheet, the map
+  // or the Impact speaking, the sky keeps its names.
+  const hovering = window.matchMedia('(hover: hover)');
+  let pointerAt: { x: number; y: number } | null = null;
+  window.addEventListener(
+    'pointermove',
+    (event) => {
+      pointerAt = event.pointerType === 'touch' ? null : { x: event.clientX, y: event.clientY };
+    },
+    { passive: true },
+  );
+  window.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'touch') pointerAt = null;
+  });
+  document.documentElement.addEventListener('pointerleave', () => {
+    pointerAt = null;
+  });
+  window.addEventListener('blur', () => {
+    pointerAt = null;
+  });
+  // ── End of the hovered world's name ──
+
+  let skyDrawn = false;
   function frame(wallMs: number): void {
     const dtMs = Math.min(64, wallMs - lastWallMs);
     lastWallMs = wallMs;
@@ -897,6 +1406,8 @@ async function boot(): Promise<void> {
     cameraPulse(wallMs);
 
     sky.update(skyNowMs(), wallMs, view);
+    // ── Salons ── the held doors follow the eye.
+    salons.layout({ camera, width: view.width, height: view.height, zoom: rig.zoom });
     starKeys.update(entered);
     ritual.update(wallMs);
     author?.update();
@@ -914,11 +1425,9 @@ async function boot(): Promise<void> {
       }
       updateMeteors(wallMs);
     }
-    // The ether's clock: the purge, and the ghosts' lines — a corpse these
-    // hands helped write that just closed is told, once.
-    for (const event of corpses.tick()) {
-      if (event.type === 'line' && event.closed) tellClosure(event.ring);
-    }
+    // The demo ether's clock: the purge, and the ghosts' lines — landed as
+    // the ether's truth, a closure of these hands told as it lands.
+    void settleGhosts();
     // The drone thins as the eye leaves the heart (audio_controller.dart).
     audio.setDroneDepth(droneFactor(Math.hypot(rig.x - 0.5, rig.y - 0.5)));
     watchTerritory();
@@ -941,12 +1450,14 @@ async function boot(): Promise<void> {
           drift: rig.driftLabel,
           territory: TERRITORIES[rig.territory].hud,
           sealed: mine,
-          constellations: corpses.shown().length,
-          vestiges: skyEther.vestiges.filter((vestige) => corpses.memory === null || !corpses.memory.isRead(vestige.id)).length,
+          // The ether's rings alone are counted (map_screen.dart:
+          // _constellations.length) — a kept relic is not a ring in the sky.
+          constellations: rings.rings.length,
+          vestiges: vestiges.unread(),
           breath: breathLine({
             echoes,
-            rings: corpses.shown(),
-            memory: corpses.memory,
+            rings: rings.shown(),
+            memory: rings.memory,
             eye: { x: rig.x, y: rig.y },
             nowMs: skyNowMs(),
             echoPosition,
@@ -965,7 +1476,7 @@ async function boot(): Promise<void> {
     // Whatever takes the foot of the sky — a sheet of the ritual, the
     // Mirror, a ring, the impact, the map, the desk, a question — makes
     // the doors of writing step back.
-    hud.setFoldAway(SHEET_PHASES.has(ritual.phase) || (author?.mirrorOpen ?? false) || corpse.open || hud.impactOpen || mapVisible || symphony.open || guards.open);
+    hud.setFoldAway(SHEET_PHASES.has(ritual.phase) || (author?.mirrorOpen ?? false) || corpse.open || hud.impactOpen || mapVisible || symphony.open || guards.open || salons.open);
     // The page's reduced stance, for what only CSS can hold.
     document.body.classList.toggle('is-reduced', view.reducedMotion);
     if (stance !== lastStanceShown) {
@@ -976,14 +1487,26 @@ async function boot(): Promise<void> {
     hud.setGateActive('sow', corpse.open);
     hud.setGateActive('impact', hud.impactOpen);
     hud.setGateActive('waves', !symphonyFailed && symphony.open);
+    reconcileRoute();
     // A trace waits at home: the origin's ember says where.
     hud.setSignalWaiting(author?.waitingSignals ?? 0);
-    hud.labels(sky.bodySights);
+    const over = pointerAt !== null && hovering.matches && skyIsFree() && !mapVisible && !hud.impactOpen ? ritual.hoverBody(pointerAt.x, pointerAt.y) : null;
+    hud.labels(sky.bodySights, over);
 
     renderer.info.reset();
-    post.render();
-    guardBloom(wallMs);
+    // A held phone lying flat meets the portrait veil
+    // (portrait_guard.dart): under it, the sky draws nothing.
+    if (!portrait.standing()) {
+      post.render();
+      guardBloom(wallMs);
+    }
     countFrame(wallMs);
+    // The first frame the sky drew is the page's own: the branded veil
+    // leaves (web/index.html listened for flutter-first-frame).
+    if (!skyDrawn) {
+      skyDrawn = true;
+      shell.ready();
+    }
     window.requestAnimationFrame(frame);
   }
 
@@ -1000,6 +1523,11 @@ async function boot(): Promise<void> {
     hud.skipSeuil();
     window.addEventListener('pointerdown', () => enter(), { capture: true, once: true });
     window.addEventListener('keydown', () => enter(), { once: true });
+    // ── The wheel whisper ── a returning traveller's sky opens now
+    // (map_screen.dart reads the guide at the map's init): a desktop eye
+    // that never heard it hears it now, not at its first gesture.
+    speakEyeWhisper();
+    // ── End of the wheel whisper ──
     // The Aube waits at the threshold if it has anything to tell; the
     // guide to the rings follows it — or the first gesture, whichever.
     void afterTheAube();
@@ -1011,6 +1539,9 @@ async function boot(): Promise<void> {
       { once: true },
     );
   }
+  // The address bar lands the traveller (router.dart): a door, a place,
+  // or the sky — and walks with the back button from here on.
+  router.start();
 
   // The production ether: the session, the first gaze, the signals' poll.
   void reachEther();
@@ -1027,10 +1558,22 @@ async function boot(): Promise<void> {
   window.requestAnimationFrame(frame);
 }
 
+// The portrait guard (portrait_guard.dart): a held phone lying flat meets
+// the quiet veil — mounted first, above the branded veil itself.
+const portrait = mountPortraitVeil(document);
+
+// The page's shell (web/index.html): the branded veil until the sky's first
+// frame, the invitation to install, the whisper of a fresher ether. It
+// mounts before the sky opens — the veil's safety net (the first touch)
+// must already listen, whatever the opening meets.
+const shell = mountShell(document, webShellHost());
+
 boot().catch((error: unknown) => {
   // A page that cannot open its sky says so, in its own tongue — and
-  // leaves the console to the one who looks.
+  // leaves the console to the one who looks. The veil lifts: the word
+  // must be readable.
   console.error('KENOS could not open its sky.', error);
+  shell.ready();
   const headline = document.getElementById('headline');
   if (headline !== null) headline.textContent = ETHER_VOICES.unreachable;
 });

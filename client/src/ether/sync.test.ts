@@ -75,6 +75,23 @@ describe('the sync', () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
+  it('an invalidated sync asks the ether again for a rect it just saw — an arrival remapped the sky', async () => {
+    const echoes: Echo[] = [];
+    let answer: Echo[] = [light('a', 0.5, 0.5)];
+    const fetch = vi.fn<SectorFetch>(async () => answer);
+    const sync = createMapSync({ echoes, fetch });
+    await sync.refreshViewport(full);
+    // The ether no longer returns the star — it became the traveller's own
+    // (claim_passage remapped it): a seen rect asks nothing, the sky lies.
+    answer = [];
+    await sync.refreshViewport(full);
+    expect(echoes.map((echo) => echo.id)).toEqual(['a']);
+    sync.invalidate();
+    await sync.refreshViewport(full);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(echoes).toEqual([]);
+  });
+
   it('holds the answer while the hand travels, lands it at the quiet beat', async () => {
     const echoes: Echo[] = [light('old', 0.5, 0.5)];
     let quiet = false;
@@ -94,6 +111,42 @@ describe('the sync', () => {
     expect(echoes.map((echo) => echo.id)).toEqual(['old']);
     sync.applyPendingSky();
     expect(echoes.map((echo) => echo.id)).toEqual(['old']);
+    sync.cancel();
+  });
+
+  it('a held answer lands by itself once the hand is still — a sky that stopped moving needs no pulse', async () => {
+    vi.useFakeTimers();
+    try {
+      const echoes: Echo[] = [];
+      let quiet = false;
+      const sync = createMapSync({ echoes, fetch: async () => [light('a', 0.5, 0.5)], isQuiet: () => quiet });
+      await sync.refreshViewport(full);
+      expect(echoes).toEqual([]);
+      quiet = true;
+      await vi.advanceTimersByTimeAsync(QUIET_BEAT_MS);
+      expect(echoes.map((echo) => echo.id)).toEqual(['a']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a hand still moving at the beat keeps the sky waiting, then lands it — the ether asked once', async () => {
+    vi.useFakeTimers();
+    try {
+      const echoes: Echo[] = [];
+      let quiet = false;
+      const fetch = vi.fn<SectorFetch>(async () => [light('a', 0.5, 0.5)]);
+      const sync = createMapSync({ echoes, fetch, isQuiet: () => quiet });
+      await sync.refreshViewport(full);
+      await vi.advanceTimersByTimeAsync(QUIET_BEAT_MS);
+      expect(echoes).toEqual([]);
+      quiet = true;
+      await vi.advanceTimersByTimeAsync(QUIET_BEAT_MS);
+      expect(echoes.map((echo) => echo.id)).toEqual(['a']);
+      expect(fetch).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('an unreachable ether leaves the sky standing', async () => {
@@ -101,6 +154,26 @@ describe('the sync', () => {
     const sync = createMapSync({ echoes, fetch: async () => { throw new Error('down'); } });
     await sync.refreshViewport(full);
     expect(echoes.map((echo) => echo.id)).toEqual(['old']);
+  });
+
+  it('a refused ask leaves no mark — the next beat asks again, not in five minutes', async () => {
+    const echoes: Echo[] = [];
+    let refuses = true;
+    const fetch = vi.fn<SectorFetch>(async () => {
+      if (refuses) throw new Error('401 — the session is still being born');
+      return [light('a', 0.5, 0.5)];
+    });
+    let now = 1_000_000;
+    const sync = createMapSync({ echoes, fetch, clock: () => now });
+    await sync.refreshViewport(full);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(echoes).toEqual([]);
+    // A second later — far inside the TTL — the ether answers.
+    now += 1000;
+    refuses = false;
+    await sync.refreshViewport(full);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(echoes.map((echo) => echo.id)).toEqual(['a']);
   });
 
   it('the quiet beat waits 350 ms, then lands and asks', async () => {

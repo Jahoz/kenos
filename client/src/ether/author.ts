@@ -1,12 +1,13 @@
 import { ECHO_MAX_CHARS, LAUNCH_CADENCE_MS } from './demo';
 import { careMoment, careThemes, carriesIdentity, helpLines, piiWarning } from '../guards/care';
 import { THEMES } from '../sky/tokens';
-import { clamp, driftLabel, launchCoords } from '../sky/laws';
+import { clamp, launchCoords } from '../sky/laws';
+import { distanceLabel, receptionDriftLabel } from './reception-words';
 import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
 import type { Echo } from './echo';
 import type { KenosPulse } from '../app/haptics';
 import type { Guards } from '../guards/guards';
-import type { MirrorBusyOptions, MirrorDraft, ReceptionOptions } from '../app/hud';
+import type { MirrorBusyOptions, MirrorDraft, ReceptionOptions, SignalWaitingOptions } from '../app/hud';
 import type { MirrorSide } from './mirror';
 import type { EtherRepository, Reception } from './repository';
 import { launchFailureMessage } from './wire';
@@ -23,8 +24,6 @@ import { launchFailureMessage } from './wire';
 // mirror_screen.dart: the send's bell, then half a second before the
 // sheet leaves.
 const SEND_LINGER_MS = 500;
-// The speed of the void, poetics: the distance a thought travelled.
-const LIGHT_YEARS_PER_HOUR = 0.37;
 
 // The sky (sky.ts), as the author seeds and signals it.
 export interface AuthorSky {
@@ -35,7 +34,7 @@ export interface AuthorSky {
 
 // The sky's bells (audio.ts), as the author rings them.
 export interface AuthorAudio {
-  bell(sound: 'seal' | 'send'): void;
+  bell(sound: 'seal' | 'send' | 'reveal'): void;
 }
 
 // The HUD (hud.ts), as the author drives the Mirror and the signal's sheet.
@@ -49,6 +48,7 @@ export interface AuthorHud {
   restoreMirrorDraft(text: string): void;
   machineWhisper(text: string): void;
   openReception(options: ReceptionOptions): void;
+  openSignalWaiting(options: SignalWaitingOptions): void;
 }
 
 // The author's wiring: the sky, the HUD, the bells, the Mirror's side,
@@ -62,7 +62,13 @@ export interface AuthorOptions {
   readonly mirrorSide: MirrorSide;
   readonly guards?: Guards | undefined;
   readonly onLaunched?: ((echo: Echo) => void) | undefined;
-  readonly onReception?: (() => void) | undefined;
+  // A signal this hand did not know: the echo's id travels with it, so
+  // the device can remember it across a reload.
+  readonly onReception?: ((echoId: string) => void) | undefined;
+  // The burned signal falls (mindful_hold_star.dart, _onSealedTap): told
+  // when a signal is let go by the hand — never by PLUS TARD — for the
+  // page to feed the gouffre where the star stands.
+  readonly onBurnedFall?: ((echo: Echo) => void) | undefined;
   // The hand's haptic vocabulary (haptics.ts) — the page carries the
   // device's hand and the rule of calm.
   readonly pulse?: ((name: KenosPulse) => void) | undefined;
@@ -96,7 +102,7 @@ export interface Author {
   update(): void;
 }
 
-export function createAuthor({ sky, hud, audio, ether, mirrorSide, guards, onLaunched, onReception, pulse, speak = FRENCH_SPEAKER }: AuthorOptions): Author {
+export function createAuthor({ sky, hud, audio, ether, mirrorSide, guards, onLaunched, onReception, onBurnedFall, pulse, speak = FRENCH_SPEAKER }: AuthorOptions): Author {
   let sealing = false;
   let lastLaunchAtMs = -Infinity;
   let shownCooldown = -1;
@@ -240,40 +246,53 @@ export function createAuthor({ sky, hud, audio, ether, mirrorSide, guards, onLau
       }
       receptions.set(reception.echoId, { driftSeconds: reception.driftSeconds, reply: reception.reply });
       sky.signal(reception.echoId);
-      if (onReception !== undefined) onReception();
+      if (onReception !== undefined) onReception(reception.echoId);
     },
 
     // Touching one's pulsing sealed star: the signal shows. Seeing it is
     // not burning it — BRÛLER is, and PLUS TARD leaves the star pulsing
-    // (reception_sheet.dart).
+    // (reception_sheet.dart). Before anyone read the echo, the same sheet
+    // says it still drifts: the tap's bell rings either way
+    // (mindful_hold_star.dart, _onSealedTap), the sheet's own bell only
+    // when a signal came back (reception_sheet.dart, initState).
     viewSignal(echo: Echo, { onBurn, onLater, onCare }: SignalOptions): boolean {
+      audio.bell('seal');
       const reception = receptions.get(echo.id);
-      if (reception === undefined) return false;
-      // The speed of the void, poetics: the distance a thought travelled.
-      const travelled = ((reception.driftSeconds / 3600) * LIGHT_YEARS_PER_HOUR).toFixed(1);
+      if (reception === undefined) {
+        hud.openSignalWaiting({ createdAtMs: echo.createdAt, onBack: onLater });
+        return true;
+      }
+      // The signal's two measures (reception.dart): the drift in hours and
+      // minutes, and the distance the thought travelled at the speed of
+      // the void — kilometres, then astronomical units when it gets huge.
       hud.openReception({
-        drift: driftLabel(reception.driftSeconds),
-        distance: travelled,
+        drift: receptionDriftLabel(reception.driftSeconds),
+        distance: distanceLabel(reception.driftSeconds),
         trace: reception.reply ?? 'Aucune trace. Le silence est aussi une réponse.',
         hasTrace: reception.reply !== null,
         onBurn,
         onLater,
         onCare,
       });
-      audio.bell('seal');
+      audio.bell('reveal');
       return true;
     },
 
     // By the hand: the signal exists once — burning it lets it go for
     // good, on the device and on the ether alike.
     burnSignal(echo: Echo): void {
-      receptions.delete(echo.id);
+      // A star that waits no longer has nothing left to let fall.
+      const waiting = receptions.delete(echo.id);
       sky.unsignal(echo.id);
       // BRÛLER: the mourning strike (reception_sheet.dart).
       pulse?.('burn');
       void ether.burnReception(echo.id).catch(() => {
         // The ether will hear of it at the next poll; the page has let go.
       });
+      // V3.86 — the burned signal's fall is fed HERE, once the sheet's
+      // future resolves (mindful_hold_star.dart, _onSealedTap): what
+      // died here FALLS. The page owns the curtain and the gouffre.
+      if (waiting && onBurnedFall !== undefined) onBurnedFall(echo);
     },
 
     // The cadence, told: one echo every twenty seconds (launch_echo).

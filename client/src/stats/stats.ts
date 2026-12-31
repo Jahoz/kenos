@@ -7,17 +7,21 @@
 // `storage` is a Storage (window.localStorage) or anything with
 // getItem / setItem / removeItem — nothing here needs the window.
 
-export const STATS_KEY = 'kenos.user_stats';
-export const PACT_KEY = 'kenos.aube_pact';
-export const ONBOARDED_KEY = 'kenos.onboarded';
+// The body's keys live in one list (keys.ts): what is erased together
+// is named together.
+import { BODY_KEYS, CORPSE_GUIDE_KEY, COUNTED_KEY, EYE_GUIDE_KEY, FREQ_GUIDE_KEY, ONBOARDED_KEY, PACT_KEY, STATS_KEY } from './keys';
+
+export { ONBOARDED_KEY, PACT_KEY, STATS_KEY } from './keys';
 // app_meta.dart: kAubePactVersion.
 export const PACT_VERSION = 'pact-1';
-// artifact_memory.dart and local_echo_store.dart: what the Exquisite
-// Corpse keeps on the device — erased with the body.
-const ARTIFACT_MEMORY_KEY = 'kenos.artifact_memory';
-const CORPSE_GUIDE_KEY = 'kenos.corpse_guide';
-// local_echo_store.dart: the traveller's own stars, erased with the body.
-const SEALED_KEY = 'kenos.sealed_echoes';
+// A signal lives thirty days on the ether; two hundred ids is a long
+// memory for one hand.
+const COUNTED_MAX = 200;
+
+// The three one-time veils the Braise carries (local_echo_store.dart):
+// the Symphonie's, the rings', and the wheel whisper's (desktop eye).
+export type GuideVeil = 'freq' | 'corpse' | 'eye';
+const VEIL_KEYS: Readonly<Record<GuideVeil, string>> = Object.freeze({ freq: FREQ_GUIDE_KEY, corpse: CORPSE_GUIDE_KEY, eye: EYE_GUIDE_KEY });
 
 // Anything with the three hands of a key-value store (window.localStorage
 // does) — nothing here needs the window.
@@ -27,7 +31,9 @@ export interface LedgerStorage {
   removeItem(key: string): void;
 }
 
-// The nine counts and the two dates the product remembers.
+// The nine counts and the two dates the product remembers — and five
+// more the port keeps (PORT_WEB_V4, S4): the phoenix, the report, the
+// wave. The Impact keeps its four figures; the Braise carries the rest.
 export interface UserStats {
   totalEchosSent: number;
   totalReceptionsReceived: number;
@@ -39,6 +45,15 @@ export interface UserStats {
   constellationsTouched: number;
   seenConstellations: number;
   lastVisitAt: string | null;
+  // « Échos créés » leaves the phoenix out, as the product kept it; the
+  // ledger does not.
+  reboundCount: number;
+  reportsFiled: number;
+  // The Symphonie: waves played, waves of one's own a stranger joined,
+  // accords the ether held.
+  wavesPlayed: number;
+  wavesJoined: number;
+  answersHeld: number;
 }
 
 const DATE_FIELDS: readonly (keyof UserStats)[] = Object.freeze(['lastEchoSentAt', 'lastVisitAt']);
@@ -61,6 +76,11 @@ export function emptyStats(): UserStats {
     constellationsTouched: 0,
     seenConstellations: 0,
     lastVisitAt: null,
+    reboundCount: 0,
+    reportsFiled: 0,
+    wavesPlayed: 0,
+    wavesJoined: 0,
+    answersHeld: 0,
   };
 }
 
@@ -79,6 +99,40 @@ export function statsFromJson(json: unknown): UserStats {
     }
   }
   return stats;
+}
+
+// ── LA BRAISE: the same being, two bodies (braise_ballot.dart,
+// mergedStats) ───────────────────────────────────────────────────────
+// Counters add up, watermarks take the latest. `seenReceptions` is a
+// watermark too: what the Aube may still speak of is the difference,
+// and the server's own reply_seen flags travelled with the rows. S12
+// (PORT_WEB_V4 §10.3): kept on purpose, written here, tested — the
+// signals since the visit may over-count once after a claim.
+// The port's six fields travel the same law: the seen-watermark at the
+// max, the rest at the sum. The Dart ignores unknown keys; so does this.
+export function mergeStats(here: UserStats, travelled: UserStats): UserStats {
+  const latest = (a: string | null, b: string | null): string | null => {
+    if (a === null) return b;
+    if (b === null) return a;
+    return Date.parse(a) > Date.parse(b) ? a : b;
+  };
+  return {
+    totalEchosSent: here.totalEchosSent + travelled.totalEchosSent,
+    totalReceptionsReceived: here.totalReceptionsReceived + travelled.totalReceptionsReceived,
+    totalTracesLeft: here.totalTracesLeft + travelled.totalTracesLeft,
+    lastEchoSentAt: latest(here.lastEchoSentAt, travelled.lastEchoSentAt),
+    readCount: here.readCount + travelled.readCount,
+    stardust: here.stardust + travelled.stardust,
+    seenReceptions: here.seenReceptions > travelled.seenReceptions ? here.seenReceptions : travelled.seenReceptions,
+    constellationsTouched: here.constellationsTouched + travelled.constellationsTouched,
+    lastVisitAt: latest(here.lastVisitAt, travelled.lastVisitAt),
+    seenConstellations: here.seenConstellations > travelled.seenConstellations ? here.seenConstellations : travelled.seenConstellations,
+    reboundCount: here.reboundCount + travelled.reboundCount,
+    reportsFiled: here.reportsFiled + travelled.reportsFiled,
+    wavesPlayed: here.wavesPlayed + travelled.wavesPlayed,
+    wavesJoined: here.wavesJoined + travelled.wavesJoined,
+    answersHeld: here.answersHeld + travelled.answersHeld,
+  };
 }
 
 // impact_screen.dart: the quiet observation, never a score.
@@ -145,11 +199,19 @@ export interface Ledger {
   recordEchoSent(now?: Date): UserStats;
   /** A reception landed: counted when it arrives, never when it is seen. */
   recordReceptionReceived(): UserStats;
+  /** True when this device never received this signal — and remembers it (a signal left for later is not received twice at the next load). */
+  countReception(echoId: string): boolean;
   /** The trace reached someone (the demo ether says yes). */
   recordTraceLeft(): UserStats;
   /** The interception: an echo read, a mote of stardust. */
   recordEchoRead(): UserStats;
   recordConstellationTouched(): UserStats;
+  /** A phoenix rose from a read echo (S4: the server counts it, the ledger did not). */
+  recordRebound(): UserStats;
+  /** A report the ether recorded. */
+  recordReportFiled(): UserStats;
+  /** The Symphonie: a wave of one's own let go, one's own wave joined, an accord held. */
+  recordWave(event: 'played' | 'joined' | 'answer'): UserStats;
   /** The visit is recorded only when the sas has spoken. */
   recordVisit(now?: Date): UserStats;
   hasOnboarded(): boolean;
@@ -157,9 +219,21 @@ export interface Ledger {
   /** The pact is remembered per version; a re-born body signs again. */
   hasPact(): boolean;
   recordPact(): void;
+  /** The Symphonie's veil (frequencies_screen.dart): shown once per body. */
+  hasSeenSymphonyGuide(): boolean;
+  markSymphonyGuideSeen(): void;
+  // ── LA BRAISE ───────────────────────────────────────────────────────
+  /** One of the three one-time veils the ember carries (local_echo_store.dart): read here, marked seen here — the forge seals them, the transplant replants them. */
+  hasSeenGuide(veil: GuideVeil): boolean;
+  markGuideSeen(veil: GuideVeil): void;
+  /** The transplant only (local_echo_store.dart: writeStats): the ledger written whole — the merged memories of a passed identity. Everything else keeps the incremental record* path. */
+  writeStats(stats: UserStats): UserStats;
   /** « ÉTEINDRE CE CORPS »: returns how many keys left, for the one who asked. */
   eraseAll(): number;
 }
+
+// The fields a single gesture adds one to.
+type CountedField = 'totalTracesLeft' | 'constellationsTouched' | 'reboundCount' | 'reportsFiled' | 'wavesPlayed' | 'wavesJoined' | 'answersHeld';
 
 export function createLedger(storage: LedgerStorage): Ledger {
   let stats: UserStats | null = null;
@@ -211,10 +285,19 @@ export function createLedger(storage: LedgerStorage): Ledger {
     return stats;
   }
 
-  function count(field: 'totalTracesLeft' | 'constellationsTouched', amount = 1): UserStats {
+  function count(field: CountedField, amount = 1): UserStats {
     const patch: Partial<UserStats> = {};
     patch[field] = current()[field] + amount;
     return change(patch);
+  }
+
+  function readList(key: string): string[] {
+    try {
+      const parsed: unknown = JSON.parse(read(key) ?? '[]');
+      return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : [];
+    } catch {
+      return [];
+    }
   }
 
   return {
@@ -243,6 +326,16 @@ export function createLedger(storage: LedgerStorage): Ledger {
       });
     },
 
+    // The signals this device received, by their echo's id: the ether
+    // returns every unburned one at each load, and a signal left for
+    // later must pulse again — not count again.
+    countReception(echoId: string): boolean {
+      const counted = readList(COUNTED_KEY);
+      if (counted.includes(echoId)) return false;
+      write(COUNTED_KEY, JSON.stringify([...counted, echoId].slice(-COUNTED_MAX)));
+      return true;
+    },
+
     // The trace reached someone (the demo ether says yes).
     recordTraceLeft(): UserStats {
       return count('totalTracesLeft');
@@ -255,6 +348,20 @@ export function createLedger(storage: LedgerStorage): Ledger {
 
     recordConstellationTouched(): UserStats {
       return count('constellationsTouched');
+    },
+
+    // A phoenix rose, a report reached the ether, a wave was played:
+    // counted once each, on the device and nowhere else.
+    recordRebound(): UserStats {
+      return count('reboundCount');
+    },
+
+    recordReportFiled(): UserStats {
+      return count('reportsFiled');
+    },
+
+    recordWave(event: 'played' | 'joined' | 'answer'): UserStats {
+      return count(event === 'played' ? 'wavesPlayed' : event === 'joined' ? 'wavesJoined' : 'answersHeld');
     },
 
     // The visit is recorded only when the sas has spoken: what was
@@ -285,14 +392,44 @@ export function createLedger(storage: LedgerStorage): Ledger {
       write(PACT_KEY, PACT_VERSION);
     },
 
-    // « ÉTEINDRE CE CORPS »: everything this device kept goes — the
-    // ledger, the pact, the crossing of the Seuil, the memory of
-    // artifacts and the guide to the rings. Returns how many keys left,
-    // for the one who asked.
+    // The Symphonie's veil: once per body, as the product kept it.
+    hasSeenSymphonyGuide(): boolean {
+      return read(FREQ_GUIDE_KEY) === '1';
+    },
+
+    markSymphonyGuideSeen(): void {
+      write(FREQ_GUIDE_KEY, '1');
+    },
+
+    // ── LA BRAISE ─────────────────────────────────────────────────────
+    // The three one-time veils (local_echo_store.dart): seen is a '1'
+    // under the product's own key — the rings' sheet reads the same one.
+    hasSeenGuide(veil: GuideVeil): boolean {
+      return read(VEIL_KEYS[veil]) === '1';
+    },
+
+    markGuideSeen(veil: GuideVeil): void {
+      write(VEIL_KEYS[veil], '1');
+    },
+
+    // The transplant's wholesale write: the merged ledger replaces the
+    // page's, and the ones who draw it are told.
+    writeStats(whole: UserStats): UserStats {
+      stats = { ...whole };
+      write(STATS_KEY, JSON.stringify(stats));
+      for (const listener of listeners) listener(stats);
+      return stats;
+    },
+
+    // « ÉTEINDRE CE CORPS »: everything this device kept goes — the one
+    // list of keys.ts, the product's eleven and the port's two: the
+    // ledger, the pact, the crossing of the Seuil, the demo's id and
+    // signals, the sealed stars, the scars, the three veils, the salon
+    // anchors, the memory of artifacts. An absent key is nothing to
+    // erase. Returns how many keys left, for the one who asked.
     eraseAll(): number {
-      const keys = [STATS_KEY, PACT_KEY, ONBOARDED_KEY, ARTIFACT_MEMORY_KEY, CORPSE_GUIDE_KEY, SEALED_KEY];
-      const kept = keys.filter((key) => read(key) !== null);
-      for (const key of keys) remove(key);
+      const kept = BODY_KEYS.filter((key) => read(key) !== null);
+      for (const key of BODY_KEYS) remove(key);
       stats = emptyStats();
       for (const listener of listeners) listener(stats);
       return kept.length;

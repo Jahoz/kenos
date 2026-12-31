@@ -16,8 +16,10 @@
 // demo never pays for it.
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { clamp } from '../sky/laws';
+import { clamp, FIELD_MAX, FIELD_MIN } from '../sky/laws';
 import { THEMES } from '../sky/tokens';
+import type { WavePoint } from '../audio/waves-ether';
+import { claimPassageOn, braiseWireOf, forgePassageOn } from '../braise/wire';
 import type { ReportReason } from '../guards/report';
 import { base64ToBytes, bytesToBase64, randomBytes } from './bytes';
 import type { Echo, EchoMedia } from './echo';
@@ -25,21 +27,45 @@ import { excerptFromRef, excerptRef, type Excerpt } from './excerpt';
 import type { ConsumedEcho, EtherRepository, ReboundInput, Reception, SendEchoInput } from './repository';
 import { MAX_PER_SECTOR, MAX_TOTAL } from './sector-grid';
 import { openBytes, openOrNull, seal, sealBytesWithKey, sealMediaBytes } from './seal';
-import { EtherError, echoFromRow, etherFailure, parseMoment, type ConsumedBundle, type LaunchedRow, type MapSectorRow, type ReceptionRow, type ReboundRow } from './wire';
+import { EtherError, echoFromRow, etherFailure, parseMoment, type ConsumedBundle, type LaunchedRow, type MapSectorRow, type NearbyWaveRow, type ReceptionRow, type ReboundRow, type VestigeRow } from './wire';
+import type {
+  ContributeBundle,
+  ConstellationLineTableRow,
+  ConstellationReportTableRow,
+  ConstellationReadTableRow,
+  ConstellationRow,
+  ConstellationTableRow,
+  InvitedRow,
+  ReadBundle,
+  SealedLine,
+  SeededRow,
+} from '../culture/wire';
 
 // The slice of the backend this ether speaks, in supabase-js's own
 // shape — hand-written from the migrations, so every rpc below is typed
 // at the call instead of cast at the answer. Later phases add their own
-// functions here (constellations, Braise, the Observatoire).
+// functions here (the Observatoire).
 export interface KenosDatabase {
   public: {
-    Tables: Record<string, never>;
+    Tables: {
+      // ── The constellations' tables (culture/wire.ts) — RPC-only: revoked
+      //    from anon and authenticated, never read nor written by the page.
+      //    Insert and Update stay closed.
+      kenos_constellations: { Row: ConstellationTableRow; Insert: never; Update: never; Relationships: [] };
+      kenos_constellation_lines: { Row: ConstellationLineTableRow; Insert: never; Update: never; Relationships: [] };
+      kenos_constellation_reads: { Row: ConstellationReadTableRow; Insert: never; Update: never; Relationships: [] };
+      kenos_constellation_reports: { Row: ConstellationReportTableRow; Insert: never; Update: never; Relationships: [] };
+    };
     Views: Record<string, never>;
     Functions: {
       fetch_map_sector: {
         Args: { p_min_x: number; p_min_y: number; p_max_x: number; p_max_y: number; p_max_per_sector: number; p_max_total: number };
         Returns: MapSectorRow[];
       };
+      // The curated library, locale-first with the French canon as the
+      // honest fallback (20260917180000_vestige_freshness.sql). Read
+      // through the VestigeRepository (culture/vestige-repository.ts).
+      fetch_vestiges: { Args: { p_locale?: string }; Returns: VestigeRow[] };
       launch_echo: {
         Args: {
           p_ciphertext: string;
@@ -70,6 +96,69 @@ export interface KenosDatabase {
       report_echo: { Args: { p_echo_id: string; p_reason_code: ReportReason }; Returns: boolean };
       fetch_receptions: { Args: Record<never, never>; Returns: ReceptionRow[] };
       burn_reception: { Args: { p_echo_id: string }; Returns: undefined };
+      // The Symphonie (20261230051000): one door each, the three new
+      // arguments defaulting to silence — the Flutter call still crosses.
+      emit_frequency: {
+        Args: {
+          p_x: number;
+          p_y: number;
+          p_note_index: number;
+          p_hue_index: number;
+          p_hold_ms?: number;
+          p_path?: WavePoint[] | null;
+          p_parent_id?: string | null;
+        };
+        // The wave's id — the hand learns which wave is its own.
+        Returns: string;
+      };
+      fetch_nearby_frequencies: {
+        Args: { p_x?: number; p_y?: number; p_radius?: number; p_limit?: number };
+        Returns: NearbyWaveRow[];
+      };
+      // ── LA BRAISE (20260919100000_braise_passage.sql, 20260919140000_
+      //    braise_census.sql): the forge returns the plaintext key once;
+      //    the claim is the remap and answers nothing. Both are the
+      //    ether's contract (braise/wire.ts).
+      forge_passage: { Args: Record<never, never>; Returns: string };
+      claim_passage: { Args: { p_key: string }; Returns: undefined };
+      // ── The constellations (culture/supabase.ts) — 20260905_constellation_
+      //    salon.sql, 20260927110000_seed_one_law.sql, 20260907100000_daily_
+      //    read_quotas.sql, 20260904103000_has_contributed.sql, 20260916120000_
+      //    artifact_reports.sql, 20260917090000_salon_reseed.sql. The salons'
+      //    two doors are typed with the rest: the next chantier calls them.
+      seed_constellation: {
+        Args: { p_seed_x: number; p_seed_y: number; p_kind?: string; p_invited?: boolean };
+        Returns: SeededRow[];
+      };
+      contribute_line: {
+        Args: { p_constellation_id: string; p_ciphertext: string; p_key: string; p_invite_token?: string | null };
+        Returns: ContributeBundle | null;
+      };
+      peek_previous_line: { Args: { p_constellation_id: string; p_invite_token?: string | null }; Returns: SealedLine | null };
+      fetch_constellations: { Args: { p_min_x: number; p_min_y: number; p_max_x: number; p_max_y: number }; Returns: ConstellationRow[] };
+      read_constellation: { Args: { p_constellation_id: string }; Returns: ReadBundle | null };
+      has_contributed: { Args: { p_constellation_id: string }; Returns: boolean };
+      report_constellation: { Args: { p_constellation_id: string; p_reason_code: ReportReason }; Returns: boolean };
+      fetch_invited_constellation: { Args: { p_token: string }; Returns: InvitedRow };
+      reseed_salon_key: { Args: { p_constellation_id: string }; Returns: string };
+      // ── Observatoire ── The guardian's seven RPCs
+      // (lib/features/observatory), hand-written from the SQL — the args
+      // as the signatures declare them, the defaults optional. The
+      // answers are jsonb, void or boolean and stay `unknown`/bare: the
+      // Observatory re-reads every row with suspicion
+      // (observatory/metrics.ts). 20260919140000_braise_census.sql,
+      // 20260916120000_artifact_reports.sql,
+      // 20260917140000_vestige_sower.sql, 20260924140000_vestige_spread.sql.
+      admin_fetch_metrics: { Args: { p_days?: number }; Returns: unknown };
+      admin_list_constellation_reports: { Args: Record<never, never>; Returns: unknown };
+      admin_retract_constellation: { Args: { p_constellation_id: string }; Returns: undefined };
+      admin_list_vestige_proposals: { Args: Record<never, never>; Returns: unknown };
+      // p_approve is a boolean and nothing else: the SQL reads null as a
+      // discard, the typing refuses it.
+      admin_decide_vestige_proposal: { Args: { p_proposal_id: string; p_approve: boolean }; Returns: boolean };
+      admin_fetch_vestiges: { Args: { p_locale?: string }; Returns: unknown };
+      admin_set_vestige_live: { Args: { p_id: string; p_locale?: string; p_live?: boolean }; Returns: undefined };
+      // ── End of the observatoire ──
     };
     Enums: Record<string, string>;
     CompositeTypes: Record<string, never>;
@@ -149,8 +238,23 @@ export class SupabaseEther implements EtherRepository {
     });
   }
 
-  /** Anonymous session: silent sign-in, one attempt; a kept one is reused. */
-  async ensureSession(): Promise<void> {
+  // The attempt in flight: two hands asking at once would sign in twice —
+  // two anonymous bodies for one device. The boot's reach and a landing
+  // ask together, whether a salon's or a passage's (the passage lands
+  // before the first gaze resolves: the claim would carry the ember to
+  // the body the page then loses). One attempt at a time.
+  private sessionAttempt: Promise<void> | null = null;
+
+  /** Anonymous session: silent sign-in, one attempt; a kept one is reused. A second ask while one is in flight waits for it. */
+  ensureSession(): Promise<void> {
+    if (this.sessionAttempt !== null) return this.sessionAttempt;
+    this.sessionAttempt = this.openSession().finally(() => {
+      this.sessionAttempt = null;
+    });
+    return this.sessionAttempt;
+  }
+
+  private async openSession(): Promise<void> {
     try {
       const { data } = await this.client.auth.getSession();
       if (data.session !== null) return;
@@ -161,13 +265,37 @@ export class SupabaseEther implements EtherRepository {
     }
   }
 
+  // « ÉTEINDRE CE CORPS » (PORT_WEB_V4 S11): the anonymous session dies
+  // with the body. The ether is asked to revoke it; unreachable, the
+  // session still leaves this device (local scope) — the newborn opens
+  // another at the next start, and may launch.
+  async closeSession(): Promise<void> {
+    const { error } = await this.client.auth.signOut({ scope: 'global' });
+    if (error !== null) await this.client.auth.signOut({ scope: 'local' });
+  }
+
+  // ── LA BRAISE (braise_repository.dart) ─────────────────────────────
+  // The old body mints its ember: the 16-byte hex key, in the clear,
+  // once — the ether keeps only the fingerprint, for ten minutes.
+  async forgePassage(): Promise<string> {
+    return forgePassageOn(braiseWireOf(this.client));
+  }
+
+  // The new body receives it: the claim IS the remap, and answers
+  // nothing. Missing, wrong, expired, already claimed — all alike.
+  async claimPassage(key: string): Promise<void> {
+    await claimPassageOn(braiseWireOf(this.client), key);
+  }
+
   async fetchStarMapInSector(minX: number, minY: number, maxX: number, maxY: number, maxTotal = MAX_TOTAL): Promise<Echo[]> {
     try {
       const { data, error } = await this.client.rpc('fetch_map_sector', {
-        p_min_x: clamp(minX, 0, 1),
-        p_min_y: clamp(minY, 0, 1),
-        p_max_x: clamp(maxX, 0, 1),
-        p_max_y: clamp(maxY, 0, 1),
+        // The ether's field, not the old square (dérive 7): a thought
+        // sown in the void is fetched where it stands.
+        p_min_x: clamp(minX, FIELD_MIN, FIELD_MAX),
+        p_min_y: clamp(minY, FIELD_MIN, FIELD_MAX),
+        p_max_x: clamp(maxX, FIELD_MIN, FIELD_MAX),
+        p_max_y: clamp(maxY, FIELD_MIN, FIELD_MAX),
         p_max_per_sector: MAX_PER_SECTOR,
         p_max_total: maxTotal,
       });
@@ -268,8 +396,8 @@ export class SupabaseEther implements EtherRepository {
       const launched = await this.client.rpc('launch_echo', {
         p_ciphertext: sealed.payloadB64,
         p_key: sealed.keyB64,
-        p_x: clamp(input.coordX, 0, 1),
-        p_y: clamp(input.coordY, 0, 1),
+        p_x: clamp(input.coordX, FIELD_MIN, FIELD_MAX),
+        p_y: clamp(input.coordY, FIELD_MIN, FIELD_MAX),
         p_z: clamp(input.coordZ, 0.05, 1),
         p_theme: input.theme.wire,
         p_media_kind: mediaKindWire,
@@ -315,8 +443,8 @@ export class SupabaseEther implements EtherRepository {
       const { data, error } = await this.client.rpc('rebound_echo', {
         p_source_id: input.sourceId,
         p_parent_momentum: input.parentMomentum,
-        p_x: clamp(input.coordX, 0, 1),
-        p_y: clamp(input.coordY, 0, 1),
+        p_x: clamp(input.coordX, FIELD_MIN, FIELD_MAX),
+        p_y: clamp(input.coordY, FIELD_MIN, FIELD_MAX),
         p_z: clamp(input.coordZ, 0.05, 1),
         p_ciphertext: sealed.payloadB64,
         p_key: sealed.keyB64,

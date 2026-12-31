@@ -40,6 +40,13 @@ export const BLACK_HOLE_EXCLUSION = 0.22;
 export const ECHO_FAR_BAND = 0.15;
 export const WANDERER_COUNT = 4;
 
+// The ether's field (V3.77, beyond the square): every coordinate the
+// storage accepts, the client accepts too — launches, phoenixes, waves,
+// links and the map's box read this one law (PORT_WEB_V4, dérive 7).
+// The eye itself rides a little past it (rig.ts).
+export const FIELD_MIN = -0.6;
+export const FIELD_MAX = 1.6;
+
 // parallax_math.dart: the traveller's reception field (V3.64).
 export const RECEPTION_RADIUS = 0.085;
 export const RECEPTION_FADE = 0.12;
@@ -96,12 +103,25 @@ export function wandererPosition(index: number, nowMs: number): Vec2 {
   };
 }
 
+// heavens.dart, launchCoordsForPlanet — THE moon law (PORT_WEB_V4,
+// dérive 1: "une seule loi de lune"). A moon-companion's lune is read
+// from its birth instant alone, in buckets of eight milliseconds. The
+// Dart read the orbit's lune from the id's hash (kenos_system.dart,
+// echoPosition: `hashCode >> 7`): two laws — the companion born beside
+// one lune orbited another. The birth's key is the one both ends can
+// read: the author knows only its clock when it drops the thought — the
+// server mints the id and the stored instant (launch_echo) — and the
+// render reads that same instant back.
+export function moonIndexOf(createdAtMs: number): number {
+  return ((Math.floor(createdAtMs / 8) % WANDERER_COUNT) + WANDERER_COUNT) % WANDERER_COUNT;
+}
+
 // heavens.dart: launchCoordsForPlanet — a thought is born beside its body.
 // `seededRand` draws a birth place for the demo sky only: scenery, never a
 // key or a secret.
 export function launchCoords(planetIndex: number, createdAtMs: number, seededRand: () => number): Vec2 {
   const body = ridesAMoon(createdAtMs)
-    ? wandererPosition(Math.floor(createdAtMs / 8) % WANDERER_COUNT, createdAtMs)
+    ? wandererPosition(moonIndexOf(createdAtMs), createdAtMs)
     : planetPosition(planetIndex, createdAtMs);
   const radius = 0.015 + seededRand() * 0.035;
   const angle = seededRand() * TAU;
@@ -200,10 +220,10 @@ export function echoPosition(echo: OrbitEcho, nowMs: number, hash: Hash = stable
     const p = cometPositionAt(echo, nowMs, 0, hash);
     return { ...p, body: BLACK_HOLE };
   }
-  const h = hash(echo.id);
   const moonCourt = ridesAMoon(echo.createdAt);
+  // One moon law (moonIndexOf): the lune the thought was born beside.
   const body = moonCourt
-    ? wandererPosition((h >> 7) % WANDERER_COUNT, nowMs)
+    ? wandererPosition(moonIndexOf(echo.createdAt), nowMs)
     : planetPosition(echo.theme.planetIndex, nowMs);
   const aphelion = orbitAphelion(echo, nowMs, hash);
   const e = liaisonEccentricity(echo, hash);
@@ -241,6 +261,14 @@ export function displayScale(shortestSide: number): number {
   return clamp(shortestSide / 900, 0.4, 1.15);
 }
 
+// parallax_math.dart: starDiameter (V3.29) — the box a star and its charge
+// ring take, `22 + 42 z`: the hold's target and the keyboard's mark are
+// measured on it (app/hold-ring.ts, app/focus.ts). The old 30 + 62 z had a
+// deep sealed ring measure half a phone's screen.
+export function starDiameter(depth: number): number {
+  return 22 + 42 * depth;
+}
+
 // parallax_math.dart: driftZ — one's own echoes are launched against the
 // eye and slowly sink into the depth (the full drift takes ~11 hours).
 export function driftZ(sentAtMs: number, nowMs: number, minZ = 0.12): number {
@@ -248,8 +276,9 @@ export function driftZ(sentAtMs: number, nowMs: number, minZ = 0.12): number {
   return clamp(1 - hours / 11, minZ, 1);
 }
 
-// V3.26 — the drift as the ether counts it (reveal_sheet.dart, _liveDrift;
-// the author-side signal speaks the same): days » hours » minutes.
+// V3.26 — the drift as the ether counts it (reveal_sheet.dart, _liveDrift):
+// days » hours » minutes. The signal's own drift counts no days
+// (ether/reception-words.ts, reception.dart).
 export function driftLabel(ageSeconds: number): string {
   if (ageSeconds >= 86400) {
     const days = Math.floor(ageSeconds / 86400);

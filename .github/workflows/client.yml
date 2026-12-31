@@ -1,7 +1,7 @@
 name: client
 
-# The V4 web client (client/, docs/PORT_WEB_V4.md): lint, typecheck,
-# test, build, and the bundle's budget — on every pull request that
+# The V4 web client (client/, docs/PORT_WEB_V4.md): dependency audit, lint,
+# typecheck, test, build, and the bundle's budget — on every pull request that
 # touches it, and on main.
 on:
   push:
@@ -16,7 +16,7 @@ on:
 
 jobs:
   client:
-    name: lint + typecheck + test + build + budget
+    name: audit + lint + typecheck + test + build + budget
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -35,6 +35,10 @@ jobs:
           cache: pnpm
           cache-dependency-path: client/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      # docs/PORT_WEB_V4.md, §5.6: the chain audits its dependencies
+      # before every release — a high or critical advisory in the
+      # lockfile stops the build here, not on the page.
+      - run: pnpm audit --audit-level=high
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test

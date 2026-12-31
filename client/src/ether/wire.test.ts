@@ -54,6 +54,7 @@ describe('the ether’s refusals, each with its voice', () => {
   });
 
   it('the four once lost in « injoignable », and the rest of the server’s words', () => {
+    expect(etherFailure(new Error('KENOS_PASSAGE_UNKNOWN')).code).toBe('passageUnknown');
     expect(etherFailure(new Error('KENOS_DAILY_QUOTA')).code).toBe('dailyQuota');
     expect(etherFailure(new Error('KENOS_REBOUND_DENIED')).code).toBe('reboundDenied');
     expect(etherFailure(new Error('KENOS_STILL_OPEN')).code).toBe('stillOpen');

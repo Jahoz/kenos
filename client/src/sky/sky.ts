@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { BillboardCloud } from './billboards';
 import { createBodies, type Bodies, type WorldSight } from './bodies';
 import { createBlackHole, type BlackHole } from './blackhole';
-import { GENRES, starAt, type CorpseRing, type CorpseStore } from '../culture/corpse';
-import { createNebula, type Nebula } from './nebula';
+import { GENRES, starAt, type CorpseRing, type RingStore } from '../culture/corpse';
+import { HEARTH_MIN_GLOW, createNebula, hearthGlowOf, hearthRim, type HearthSight, type Nebula } from './nebula';
+import { pickUnderPoint, type SkyPick } from './pick';
 import { liftOf, PHRASE_MAX, WAVE_FADE_MS } from '../audio/symphony';
 import { SHAPE } from './shapes';
 import { PALETTE, THEMES, DURATIONS, type ThemeWire } from './tokens';
@@ -21,10 +22,12 @@ import {
   planetPosition,
   receptionIntensity,
   stableHash,
+  starDiameter,
   type DustMote,
   type Vec2,
 } from './laws';
 import type { Echo, Vestige } from '../ether/echo';
+import { SCAR_CULL_MARGIN_PX, SCAR_TICK_TO_PX, scarIsVisible, scarOpacity, scarTickAngle, type ReadScar } from '../state/read-scars';
 
 // ── The laws the proof ADDS to go 3D (everything else is ported) ──────
 // Court inclination: each bound echo's ellipse is tilted around its body
@@ -45,7 +48,9 @@ const BACKDROP_COUNT = 420;
 // pass close to the camera and slide fast — the depth is felt, not told.
 const NEAR_MOTE_COUNT = 64;
 const NEAR_MOTE_BOX = 1.3;
-const SCAR_CAP = 80; // CLAUDE.md: cicatrices, cap 80
+// scar_field_painter.dart: the mark's quad holds the tick whole, a hair of
+// stroke beyond it — a fixed count of CSS pixels, as the Dart's painter.
+const SCAR_QUAD_PX = SCAR_TICK_TO_PX + 1;
 // V3.11b — the figure emerges at the golden angle, station after station.
 const GOLDEN_ANGLE = (137.5 * Math.PI) / 180;
 const STATION_RADIUS_BASE = 0.016;
@@ -81,7 +86,6 @@ const COLOR = {
   ember: new THREE.Color(PALETTE.ember),
   rose: new THREE.Color(PALETTE.rose),
   roseText: new THREE.Color(PALETTE.roseText),
-  scar: new THREE.Color(0x8f98ab),
   dust: new THREE.Color(0xc9cfdd),
   warm: new THREE.Color(0xf3ddba),
   // The ether holding the note: the void's own colour, a breath of teal.
@@ -98,6 +102,7 @@ const _screen = new THREE.Vector3();
 const _from = new THREE.Vector3();
 const _to = new THREE.Vector3();
 const _color = new THREE.Color();
+const _scarSpot: ScreenSpot = { onScreen: false, sx: 0, sy: 0 };
 
 // A line of the sky: its geometry and its ink.
 export type SkyLine = THREE.Line<THREE.BufferGeometry, THREE.LineBasicMaterial>;
@@ -120,6 +125,10 @@ export interface ScreenSpot {
 export interface EchoSight extends ScreenSpot {
   alive: boolean;
   radiusPx: number;
+  // The box the star shares with its charge ring (parallax_math.dart,
+  // starDiameter: 22 + 42 z, in the sky's own currency) — the hold ring's
+  // and the focus ring's measure (app/hold-ring.ts).
+  boxPx: number;
   reception: number;
   readonly world: WorldPoint;
 }
@@ -172,44 +181,9 @@ export interface SymphonyWave {
   gone: boolean;
 }
 
-// A pick result: the nearest holdable light under a screen point, by kind.
-export interface EchoPick {
-  readonly kind: 'echo';
-  readonly index: number;
-  readonly echo: Echo;
-  readonly distance: number;
-  readonly reach: number;
-  readonly inRange: boolean;
-  readonly signalled: boolean;
-}
-
-export interface ConstellationPick {
-  readonly kind: 'constellation';
-  readonly ring: CorpseRing;
-  readonly color: number;
-  readonly distance: number;
-  readonly reach: number;
-  readonly inRange: boolean;
-}
-
-export interface ArtifactPick {
-  readonly kind: 'artifact';
-  readonly index: number;
-  readonly station: ArtifactStation;
-  readonly distance: number;
-  readonly reach: number;
-  readonly inRange: boolean;
-}
-
-export interface VestigePick {
-  readonly kind: 'vestige';
-  readonly index: number;
-  readonly distance: number;
-  readonly reach: number;
-  readonly inRange: boolean;
-}
-
-export type SkyPick = EchoPick | ConstellationPick | ArtifactPick | VestigePick;
+// What a tap, a press or a focus asks of the sky — the layers' order and
+// their shapes live in pick.ts, a pure function under test.
+export type { ArtifactPick, ConstellationPick, EchoPick, SkyPick, VestigePick } from './pick';
 
 // What the sky reads of the ether: the echoes it paints (the callers
 // push to it, the sky only reads), the vestiges and the artifacts at rest.
@@ -242,6 +216,8 @@ export interface RigView {
   readonly x: number;
   readonly y: number;
   readonly zoom: number;
+  // The rest zoom of the format (rig.ts): the gouffre reads its approach against it.
+  readonly zoomFloor: number;
   readonly yaw: number;
   readonly pitch: number;
 }
@@ -273,6 +249,8 @@ export interface FrameContext {
   readonly heldId: string | null;
   readonly frozenAt: number | null;
   readonly presence: number;
+  // The hearth (background_painters.dart, V3.63): home seen from the far country.
+  readonly hearth: HearthSight;
   readonly pxPerWorld: (x: number, y: number, z: number) => number;
   readonly far: (skyX: number, skyY: number) => number;
 }
@@ -374,6 +352,26 @@ function toScreen(x: number, y: number, z: number, camera: THREE.Camera, width: 
   out.onScreen = _screen.z < 1 && _screen.x > -1.2 && _screen.x < 1.2 && _screen.y > -1.2 && _screen.y < 1.2;
 }
 
+/**
+ * The hearth (map_screen.dart, _AmbientBackground; background_painters.dart,
+ * V3.63): the ether's heart — the sky's (0.5, 0.5), the world's origin —
+ * projected on the frame as fractions, and clamped to the rim: a compass
+ * in home's true direction. Its glow is the distance itself (1 − presence).
+ * In front of the eye, the projection says where home stands; behind it —
+ * farther than the stance can see — the side it stands on does.
+ */
+function hearthOf(camera: THREE.PerspectiveCamera, presence: number): HearthSight {
+  const glow = hearthGlowOf(presence);
+  if (glow <= HEARTH_MIN_GLOW) return { x: 0.5, y: 0.5, glow };
+  _point.set(0, 0, 0).applyMatrix4(camera.matrixWorldInverse);
+  if (_point.z < 0) {
+    _point.applyMatrix4(camera.projectionMatrix);
+    return { x: hearthRim((_point.x + 1) * 0.5), y: hearthRim((1 - _point.y) * 0.5), glow };
+  }
+  const side = (value: number): number => (value === 0 ? 0.5 : value > 0 ? 1 : 0);
+  return { x: side(_point.x), y: 1 - side(_point.y), glow };
+}
+
 function circlePoints(radius: number, segments = 192): THREE.Vector3[] {
   const points: THREE.Vector3[] = [];
   for (let i = 0; i <= segments; i += 1) {
@@ -438,15 +436,17 @@ function buildReceptionField(): THREE.Mesh<THREE.CircleGeometry, THREE.ShaderMat
       }`,
     transparent: true,
     depthWrite: false,
-    // A guide, not a thing: the eye's reach is drawn whole, over the
-    // hole itself — never half-swallowed by its shadow.
+    // A guide, not a thing: drawn before the solid sky, so the gouffre's
+    // shadow swallows it whole (system_painter.dart paints the heart
+    // opaque over everything in the plane) — never a teal ring across
+    // the black disc the eye rests on at the arrival.
     depthTest: false,
     blending: THREE.AdditiveBlending,
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.y = 0.003;
-  mesh.renderOrder = 4;
+  mesh.renderOrder = 0.5;
   mesh.frustumCulled = false;
   return mesh;
 }
@@ -529,7 +529,7 @@ function buildAnswerRings(): SkyLine[] {
 }
 
 function newSight(): EchoSight {
-  return { alive: false, onScreen: false, sx: 0, sy: 0, radiusPx: 0, reception: 0, world: { x: 0, y: 0, z: 0 } };
+  return { alive: false, onScreen: false, sx: 0, sy: 0, radiusPx: 0, boxPx: 0, reception: 0, world: { x: 0, y: 0, z: 0 } };
 }
 
 export class Sky {
@@ -539,7 +539,9 @@ export class Sky {
   readonly consumed: Set<string>;
   // Own echoes whose reception waits to be seen: the star pulses ember.
   readonly signalled: Set<string>;
-  scars: WorldPoint[];
+  // The reader's trail (state/read-scars.ts): the sky paints what the
+  // device's store knows — nothing of its own.
+  scars: ReadScar[];
   bursts: Burst[];
   falls: Fall[];
   waves: SymphonyWave[];
@@ -573,7 +575,7 @@ export class Sky {
   readonly stations: ArtifactStation[];
   readonly artifactLines: SkyLine[];
 
-  corpses: CorpseStore | null;
+  corpses: RingStore | null;
   ringVersion: number;
   ringDraws: RingDraw[];
 
@@ -681,7 +683,7 @@ export class Sky {
 
   // The Exquisite Corpse: the sky draws what the store knows — nothing
   // of its own. The version is the store's; a change rebuilds the lines.
-  setConstellations(store: CorpseStore): void {
+  setConstellations(store: RingStore): void {
     this.corpses = store;
     this.ringVersion = -1;
   }
@@ -744,6 +746,20 @@ export class Sky {
     this.sightIds = echoes.map((echo) => echo.id);
   }
 
+  // ── Vestiges ────────────────────────────────────────────────────────
+  // The library changes under the sky (map_screen.dart, _layRestingBodies):
+  // the daily rotation, a shard kept in the reliquaire, the ether's
+  // harvests on the breath. The page rewrites the list in place; the
+  // sights follow its length — a newcomer gets a blank spot.
+  private alignVestigeSights(): void {
+    const count = this.ether.vestiges.length;
+    const sights = this.vestigeSights;
+    if (sights.length === count) return;
+    if (sights.length > count) sights.splice(count, sights.length - count);
+    while (sights.length < count) sights.push({ onScreen: false, sx: 0, sy: 0 });
+  }
+  // ── End of the vestiges ──────────────────────────────────────────────
+
   signal(id: string): void {
     this.signalled.add(id);
   }
@@ -768,9 +784,9 @@ export class Sky {
     this.falls.push({ x: origin.x, y: origin.y, color, startMs: wallMs, rising });
   }
 
-  scar(world: WorldPoint): void {
-    this.scars.push({ x: world.x, y: world.y, z: world.z });
-    if (this.scars.length > SCAR_CAP) this.scars.shift();
+  // The reader's trail, as the device's store holds it (read_scar_controller).
+  setScars(scars: readonly ReadScar[]): void {
+    this.scars = [...scars];
   }
 
   // The Symphonie: a note at a sky position — the wave object is the
@@ -790,56 +806,18 @@ export class Sky {
     this.meteors.push({ x: skyX, y: skyY, angle, distance, startMs: wallMs });
   }
 
-  // The nearest holdable light under a screen point: echoes first, then
-  // a poem's stations, then the vestiges. map_screen.dart: the touch
-  // target barely grows — 1.35 keeps the comfort, loses the plague.
-  // `reach` comes back with the light: the reticle frames it there.
+  // The thing under a screen point: the layers' order is pick.ts's own —
+  // the Dart's Stack, read from the top. `reach` comes back with the
+  // thing: the reticle frames it there.
   pick(screenX: number, screenY: number, touchScale: number): SkyPick | null {
     this.alignSights();
-    let best: SkyPick | null = null;
-    this.sights.forEach((sight, index) => {
-      if (!sight.alive || !sight.onScreen) return;
-      const reach = Math.max(22, sight.radiusPx * 1.35 + 13) * touchScale;
-      const distance = Math.hypot(sight.sx - screenX, sight.sy - screenY);
-      if (distance <= reach && (best === null || distance < best.distance)) {
-        best = {
-          kind: 'echo',
-          index,
-          echo: this.ether.echoes[index]!,
-          distance,
-          reach,
-          inRange: sight.reception > 0,
-          signalled: this.signalled.has(this.ether.echoes[index]!.id),
-        };
-      }
-    });
-    if (best !== null) return best;
-    // A ring of the Exquisite Corpse: its whole gate is the target — a
-    // tap, never a hold (map_screen.dart, _onConstellationTap).
-    for (const draw of this.ringDraws) {
-      if (!draw.sight.onScreen) continue;
-      const distance = Math.hypot(draw.sight.sx - screenX, draw.sight.sy - screenY);
-      if (distance <= draw.sight.reach * touchScale && (best === null || distance < best.distance)) {
-        best = { kind: 'constellation', ring: draw.ring, color: draw.sight.color, distance, reach: draw.sight.reach * touchScale, inRange: true };
-      }
-    }
-    if (best !== null) return best;
-    this.stations.forEach((station) => {
-      if (!station.onScreen) return;
-      const distance = Math.hypot(station.sx - screenX, station.sy - screenY);
-      if (distance <= 30 * touchScale && (best === null || distance < best.distance)) {
-        best = { kind: 'artifact', index: station.artifactIndex, station, distance, reach: 30 * touchScale, inRange: true };
-      }
-    });
-    if (best !== null) return best;
-    this.vestigeSights.forEach((sight, index) => {
-      if (!sight.onScreen) return;
-      const distance = Math.hypot(sight.sx - screenX, sight.sy - screenY);
-      if (distance <= 28 * touchScale && (best === null || distance < best.distance)) {
-        best = { kind: 'vestige', index, distance, reach: 28 * touchScale, inRange: true };
-      }
-    });
-    return best;
+    this.alignVestigeSights();
+    return pickUnderPoint(
+      { sights: this.sights, echoes: this.ether.echoes, signalled: this.signalled, rings: this.ringDraws, vestiges: this.vestigeSights, stations: this.stations },
+      screenX,
+      screenY,
+      touchScale,
+    );
   }
 
   // ── The frame ────────────────────────────────────────────────────────
@@ -852,8 +830,8 @@ export class Sky {
     this.backdrop.cloud.begin();
     // The shaders' clock starts at zero at load. A float32 fed the epoch
     // (1.8e12 ms) loses its fractions — and the noise its continuity.
-    // Under « reduce animations » the main loop feeds it a fifth of the
-    // real stride (V3.73): slower, never still.
+    // It is the wall's own stride, under « reduce animations » as ever
+    // (clock.ts): the flag calms the effects, never the time.
     const shaderMs = Math.max(0, nowMs - this.epochMs);
     this.glow.setTime(shaderMs);
     this.backdrop.cloud.setTime(shaderMs);
@@ -871,6 +849,7 @@ export class Sky {
       heldId: view.heldId,
       frozenAt: view.frozenAt,
       presence: view.presence,
+      hearth: hearthOf(camera, view.presence),
       // CSS pixels per world unit, at that point's own depth.
       pxPerWorld: (x, y, z) =>
         (view.height * 0.5) / (view.tanHalfFov * camera.position.distanceTo(_point.set(x, y, z))),
@@ -889,7 +868,7 @@ export class Sky {
     this.paintEchoes(nowMs, ctx);
     this.paintResting(nowMs, ctx);
     this.paintConstellations(nowMs, ctx);
-    this.paintScars(ctx);
+    this.paintScars(nowMs, ctx);
     this.paintWaves(wallMs, ctx);
     this.paintMeteors(wallMs, ctx);
     this.paintTransients(wallMs, ctx);
@@ -1017,6 +996,9 @@ export class Sky {
 
       sight.alive = true;
       sight.radiusPx = corePx;
+      // The box the Dart gives a star and its charge ring (starDiameter),
+      // in the core's own currency here — the eye's approach and the depth.
+      sight.boxPx = starDiameter(depth) * dScale * zoomGrow * perspective;
       sight.world.x = x;
       sight.world.y = y;
       sight.world.z = z;
@@ -1030,13 +1012,25 @@ export class Sky {
     const { camera, dScale } = ctx;
     const perspectiveAt = (x: number, z: number): number => clamp(ctx.dEye / camera.position.distanceTo(_point.set(x, 0, z)), 0.5, 2);
 
+    this.alignVestigeSights();
     this.ether.vestiges.forEach((vestige, index) => {
       const x = vestige.at.x - 0.5;
       const z = vestige.at.y - 0.5;
       const sight = this.vestigeSights[index]!;
       toScreen(x, 0, z, camera, ctx.width, ctx.height, sight);
       if (!sight.onScreen) return;
-      this.glow.push(x, 0, z, 7 * dScale * perspectiveAt(x, z), COLOR.light, 0.42, SHAPE.diamond);
+      const size = 7 * dScale * perspectiveAt(x, z);
+      // ── Vestiges: the three states read at a glance (VestigePainter,
+      // V3.58) ── kept burns ember — the reliquaire's colour, earned
+      // importance is not borrowed; read RESTS, a visible ghost, never an
+      // extinction; the newborn (V3.58b) wears a thin hollow ring, the
+      // sky's own grammar for "something surrounds this", gone with its
+      // moon of favour.
+      const kept = vestige.kept === true;
+      const read = vestige.read === true && !kept;
+      this.glow.push(x, 0, z, size, kept ? COLOR.ember : COLOR.light, kept ? 0.62 : read ? 0.3 : 0.42, SHAPE.diamond);
+      if (vestige.fresh === true && !read && !kept) this.glow.push(x, 0, z, size * 1.6, COLOR.light, 0.2, SHAPE.ring);
+      // ── End of the vestiges ──
     });
 
     this.ether.artifacts.forEach((artifact) => {
@@ -1087,7 +1081,7 @@ export class Sky {
       const color = closed ? COLOR.indigo : ring.kind === GENRES.MELODY ? COLOR.cyan : COLOR.light;
       const ink = kept ? COLOR.ember : color;
       const t = Math.max(2, Math.min(7, ring.target));
-      const drawn = Math.max(0, Math.min(ring.lines.length, t));
+      const drawn = Math.max(0, Math.min(ring.lineCount, t));
       toScreen(x, 0, z, camera, ctx.width, ctx.height, draw.sight);
       draw.sight.reach = (RING_BOX_PX / 2) * scale;
       draw.sight.color = color.getHex();
@@ -1129,10 +1123,33 @@ export class Sky {
     }
   }
 
-  // A consumed light leaves a cold hollow point — local, contentless.
-  paintScars(ctx: FrameContext): void {
+  // The reader's trail (scar_field_painter.dart): each consumed echo
+  // leaves a faint HOLLOW point where it dissolved — contentless, local,
+  // fading with the ether's thirty-day horizon. Hollow like the sealed
+  // hearts: what was read is empty now. A hairline tick, id-stable, keeps
+  // each scar from reading as a star to hold — marks, not lights. In CSS
+  // pixels, on the sky's square, at the plane.
+  paintScars(nowMs: number, ctx: FrameContext): void {
+    const { width, height } = ctx;
     for (const scar of this.scars) {
-      this.glow.push(scar.x, scar.y, scar.z, 7 * ctx.dScale, COLOR.scar, 0.35, SHAPE.ring);
+      if (!scarIsVisible(scar, nowMs)) continue;
+      const x = scar.worldX - 0.5;
+      const z = scar.worldY - 0.5;
+      toScreen(x, 0.002, z, ctx.camera, width, height, _scarSpot);
+      // Eight pixels of air past the frame (the Dart's own cull) — the
+      // camera's one scale projects them, never width against height
+      // (docs/PORT_WEB_V4.md, dérive 8).
+      if (
+        !_scarSpot.onScreen ||
+        _scarSpot.sx < -SCAR_CULL_MARGIN_PX ||
+        _scarSpot.sx > width + SCAR_CULL_MARGIN_PX ||
+        _scarSpot.sy < -SCAR_CULL_MARGIN_PX ||
+        _scarSpot.sy > height + SCAR_CULL_MARGIN_PX
+      ) {
+        continue;
+      }
+      const angle = scarTickAngle(scar.echoId, stableHash);
+      this.glow.push(x, 0.002, z, SCAR_QUAD_PX, COLOR.light, scarOpacity(scar, nowMs), SHAPE.scar + angle / TAU);
     }
   }
 

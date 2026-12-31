@@ -1,18 +1,18 @@
 # KENOS — canonical commands (see CONTRIBUTING.md for the full picture)
 .DEFAULT_GOAL := help
-.PHONY: help dev dev-cloud dev-local analyze test test-cloud test-coverage anchor-check build-web deploy-web deploy-site serve-web db-start db-reset db-test db-push db-seed-load db-verify-load db-load-report db-wipe-load db-garden db-curate db-sow-vestiges prod-reset prod-sow prod-desow prod-watch prod-artifact-backlog prod-artifact-release prod-vestiges-corpus prod-vestiges-sow prod-vestiges-emit e2e gen-icons gen-audio coverage
+.PHONY: help dev dev-cloud dev-local analyze test test-cloud test-coverage anchor-check build-web client-install client-dev client-check deploy-web deploy-web-preview deploy-rollback deploy-web-legacy deploy-site serve-web db-start db-reset db-test db-push db-push-dry db-seed-load db-verify-load db-load-report db-wipe-load db-garden db-curate db-sow-vestiges prod-reset prod-sow prod-desow prod-watch prod-artifact-backlog prod-artifact-release prod-vestiges-corpus prod-vestiges-sow prod-vestiges-emit e2e gen-icons gen-audio coverage
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
 
-dev: ## Run the app (demo mode without credentials)
+dev: ## FLUTTER (the web: production until the bascule; the native door — Android, iOS — kept afterwards): run it in demo mode, without credentials
 	flutter run
 
-dev-cloud: ## Run the app on the real ether (.env.cloud required)
+dev-cloud: ## LEGACY (Flutter): run it on the real ether (.env.cloud required)
 	@touch .env.cloud
 	flutter run $$(grep -v '^#' .env.cloud | sed 's/^/--dart-define=/' | tr '\n' ' ')
 
-dev-local: ## Run the app on the LOCAL seeded ether (release PWA, :4308)
+dev-local: ## LEGACY (Flutter): run it on the LOCAL seeded ether (release PWA, :4308)
 	flutter build web --release \
 		--dart-define=SUPABASE_URL=$$(supabase status -o env | sed -n 's/.*API_URL=//p' | tr -d '"') \
 		--dart-define=SUPABASE_ANON_KEY=$$(supabase status -o env | sed -n 's/.*ANON_KEY=//p' | tr -d '"')
@@ -41,10 +41,37 @@ test-cloud: ## Real-ether smoke test (seal → escrow → decrypt); needs .env.c
 	@touch .env.cloud
 	flutter test test/cloud_smoke_test.dart $$(grep -v '^#' .env.cloud | sed 's/^/--dart-define=/' | tr '\n' ' ')
 
-build-web: ## Release web build (compiles the fragment shader)
+build-web: ## LEGACY (Flutter): release build of the PWA (compiles the fragment shader) — the V4 builds with make client-check
 	flutter build web --release
 
-deploy-web: ## Build for the real ether and deploy the PWA to Vercel (prod)
+# ── The web client V4 (client/, docs/PORT_WEB_V4.md) ─────────────────────
+client-install: ## Install the web client V4's dependencies
+	cd client && pnpm install --frozen-lockfile
+
+client-dev: ## Run the web client V4 on its dev server (the demo ether without env)
+	cd client && pnpm dev
+
+client-check: ## The web client V4's local gate: lint, types, tests, build, budget (the CI adds pnpm audit)
+	cd client && pnpm check
+
+deploy-web: ## The bascule (KENOS_BASCULE=1 make deploy-web): build the V4 for the real ether, smoke a preview, promote it to prod, gate the address
+	@# Three guarded gestures in one (scripts/deploy_v4.sh): the ether's
+	@# values stay in the shell, the bundle is gated to carry the ether
+	@# (else it would open the demo), and production receives the very
+	@# deployment the smoke read. Two doors before anything is built:
+	@# the word of the bascule (plan §7, phase 5 — Hugo's), and the
+	@# ether's migrations, every one the repository holds. The Flutter
+	@# stays deployable the whole time: deploy-web-legacy, and
+	@# deploy-rollback brings it back.
+	bash scripts/deploy_v4.sh prod
+
+deploy-web-preview: ## Build the web client V4 for the real ether, deploy a PREVIEW and smoke it — production untouched
+	bash scripts/deploy_v4.sh preview
+
+deploy-rollback: ## Bring production back to its previous deployment (the Flutter's, after the bascule)
+	bash scripts/deploy_v4.sh rollback
+
+deploy-web-legacy: ## LEGACY (seven days from the bascule): build the Flutter PWA for the real ether and deploy it to Vercel (prod)
 	@# NB: this rebuilds build/web with PROD credentials — the :4308
 	@# server then serves the real ether. Run `make dev-local` after a
 	@# deploy to restore the local-ether build on :4308.
@@ -63,7 +90,7 @@ deploy-web: ## Build for the real ether and deploy the PWA to Vercel (prod)
 	@# then hung silently forever. If this fails: flutter clean && retry.
 	@grep -q getUserMedia build/web/main.dart.js \
 		&& echo "build sane: web pickers present" \
-		|| (echo "BROKEN BUILD CACHE - run: flutter clean && make deploy-web" && exit 1)
+		|| (echo "BROKEN BUILD CACHE - run: flutter clean && make deploy-web-legacy" && exit 1)
 	@# Post-deploy gate: the domain MUST serve the app (it once silently
 	@# served an empty redeploy). Fails the target if not.
 	@sleep 5; curl -fsS -o /dev/null https://kenos-lemon.vercel.app/main.dart.js \
@@ -95,11 +122,16 @@ db-start: ## Start the local Supabase stack (ports 56321-56324)
 db-reset: ## Recreate the local database from the migrations
 	supabase db reset
 
-db-test: ## pgTAP suite: 325 SQL invariants (RPC + RLS)
+db-test: ## pgTAP suite: RPC + RLS invariants, 17 files
 	supabase test db
 
-db-push: ## Push unapplied migrations to the linked cloud project
-	supabase db push
+db-push: ## Push unapplied migrations to the linked cloud project (dry run: make db-push-dry)
+	@# --remote is not optional: since the CLI 3.7, `db push` alone targets
+	@# the LOCAL stack — a push that "succeeds" and reaches no cloud.
+	supabase db push --remote
+
+db-push-dry: ## List the migrations db-push would apply to the cloud — pushes nothing
+	supabase db push --remote --dry-run
 
 db-seed-load: ## Seed a 30-day load ramp into the local ether (READABLE sealed payloads, ~12k rows)
 	dart run tool/gen_load_payloads.dart > /tmp/kenos_payloads.csv

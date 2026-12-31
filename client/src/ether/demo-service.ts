@@ -6,7 +6,7 @@
 // and opened at the interception, as the product's demo does: the key
 // is exchanged at the read, and only the single winner decrypts.
 
-import { clamp, StableRandom } from '../sky/laws';
+import { clamp, FIELD_MAX, FIELD_MIN, StableRandom } from '../sky/laws';
 import type { EchoTheme } from '../sky/tokens';
 import { randomBytes } from './bytes';
 import { DEMO_TRACES, buildDemoEther, type DemoEther as DemoSky } from './demo';
@@ -78,6 +78,9 @@ export class DemoEther implements EtherRepository {
   private readonly reported = new Set<string>();
   private readonly seen = new Set<string>();
   private receptions: KeptReception[] = [];
+  // LA BRAISE: the demo's one live ember, in this page's memory — null
+  // when none is forged, and again once it is claimed.
+  private ember: string | null = null;
   private readonly timers = new Set<ReturnType<typeof setTimeout>>();
 
   constructor(options: DemoSkyOptions, sky: DemoSky) {
@@ -195,8 +198,8 @@ export class DemoEther implements EtherRepository {
     const echo: Echo = {
       id,
       text: null,
-      coordX: clamp(input.coordX, 0, 1),
-      coordY: clamp(input.coordY, 0, 1),
+      coordX: clamp(input.coordX, FIELD_MIN, FIELD_MAX),
+      coordY: clamp(input.coordY, FIELD_MIN, FIELD_MAX),
       coordZ: clamp(input.coordZ, 0.05, 1),
       theme: input.theme,
       createdAt: this.nowMs(),
@@ -248,8 +251,8 @@ export class DemoEther implements EtherRepository {
     const echo: Echo = {
       id,
       text: null,
-      coordX: clamp(input.coordX, 0, 1),
-      coordY: clamp(input.coordY, 0, 1),
+      coordX: clamp(input.coordX, FIELD_MIN, FIELD_MAX),
+      coordY: clamp(input.coordY, FIELD_MIN, FIELD_MAX),
       coordZ: clamp(input.coordZ, 0.05, 1),
       // The phoenix inherits its parent's color: the comet keeps its hue.
       theme: lineage.theme,
@@ -305,6 +308,27 @@ export class DemoEther implements EtherRepository {
   async fetchDoorPreview(): Promise<string | null> {
     await this.wait();
     return null;
+  }
+
+  // The demo has no session: an extinguished body leaves nothing open.
+  async closeSession(): Promise<void> {}
+
+  // ── LA BRAISE (LocalBraiseRepository) ──────────────────────────────
+  // The ember lives in this page's memory: same grammar, same silences
+  // as the ether's. Forged once, claimed once, replay refused; forging
+  // again kills the previous link. No TTL and no remap — there is no
+  // ether here to remap, and the product's demo keeps none either.
+  async forgePassage(): Promise<string> {
+    const key = [...randomBytes(16)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+    this.ember = key;
+    return key;
+  }
+
+  // Wrong and expired look alike — the ember says nothing about which
+  // body held it: the server's own silence, KENOS_PASSAGE_UNKNOWN.
+  async claimPassage(key: string): Promise<void> {
+    if (this.ember === null || key !== this.ember) throw new EtherError('passageUnknown');
+    this.ember = null;
   }
 
   /** The page goes away: the simulation's timers go with it. */

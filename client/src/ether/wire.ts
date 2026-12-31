@@ -2,15 +2,16 @@
 // supabase/migrations — fetch_map_sector (20260901100000_lineage_map),
 // launch_echo (20260927110000_seed_one_law), rebound_echo and leave_trace
 // (20260904043728_observatory), fetch_receptions and burn_reception
-// (0002_echo_receptions), report_echo (20260831101837_echo_reports); the
-// Edge consume-media's bundle; echo_repository.dart's KenosException.
+// (0002_echo_receptions), report_echo (20260831101837_echo_reports),
+// fetch_vestiges (20260917180000_vestige_freshness); the Edge
+// consume-media's bundle; echo_repository.dart's KenosException.
 //
 // The client never touches the `echoes` table: everything goes through
 // these RPCs (SECURITY DEFINER) — the law the Flutter client obeys, kept.
 
 import { THEMES, type EchoTheme } from '../sky/tokens';
 import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
-import type { Echo } from './echo';
+import type { Echo, VestigeShard } from './echo';
 
 /** One row of `fetch_map_sector` — the map's metadata, never the text. */
 export interface MapSectorRow {
@@ -45,6 +46,30 @@ export interface ReceptionRow {
   readonly read_at: string | null;
   readonly drift_seconds: number | null;
   readonly reply_text: string | null;
+}
+
+/** One row of `fetch_vestiges` — the library's live shards for a locale, newest first: public culture, deliberately readable. */
+export interface VestigeRow {
+  readonly id: string;
+  readonly kind: string;
+  readonly text: string;
+  readonly source: string;
+  readonly x: number | null;
+  readonly y: number | null;
+  readonly created_at: string | null;
+}
+
+/** One row of `fetch_nearby_frequencies` — loose on purpose: the Symphonie re-reads it with suspicion (audio/waves-ether.ts, hearWave) before it becomes a wave. Never an author. */
+export interface NearbyWaveRow {
+  readonly id: unknown;
+  readonly x_pos: unknown;
+  readonly y_pos: unknown;
+  readonly note_index: unknown;
+  readonly hue_index: unknown;
+  readonly created_at: unknown;
+  readonly hold_ms: unknown;
+  readonly path: unknown;
+  readonly parent_id: unknown;
 }
 
 /** What the Edge `consume-media` hands the single reader. */
@@ -92,6 +117,33 @@ export function echoFromRow(row: MapSectorRow, isMine = false, nowMs: number = D
   };
 }
 
+function isRow(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+/**
+ * Vestige.fromJson (vestige.dart) — a shard as `fetch_vestiges` answers
+ * it. A row that does not read is null: the Dart would let the whole
+ * library fall to the bundle on one bad row; the port keeps the others.
+ */
+export function vestigeFromRow(row: unknown): VestigeShard | null {
+  if (!isRow(row)) return null;
+  const { id, kind, text, source, x, y, created_at } = row;
+  if (typeof id !== 'string' || typeof kind !== 'string' || typeof text !== 'string') return null;
+  // DateTime.tryParse: a date the ether mangles reads as timeless —
+  // never as an error.
+  const parsed = typeof created_at === 'string' ? Date.parse(created_at) : Number.NaN;
+  return {
+    id,
+    kind,
+    text,
+    source: typeof source === 'string' ? source : '',
+    x: typeof x === 'number' ? x : 0.5,
+    y: typeof y === 'number' ? y : 0.5,
+    createdAt: Number.isNaN(parsed) ? null : parsed,
+  };
+}
+
 // echo_repository.dart: KenosErrorCode — exhaustive on purpose: a new
 // server code must become a value here, never a silent fallthrough.
 // The port adds the four codes the product let fall into « injoignable »
@@ -104,6 +156,10 @@ export type EtherCode =
   // V3.60 — la Braise: this body has transmitted its ember; it may still
   // wander and read, but it creates no new addressing.
   | 'braisePassed'
+  // V3.60 — the ember's silence (claim_passage): missing, wrong, expired
+  // and self-addressed keys all answer alike — a dead link. The product's
+  // claim screen reads the raw token; the port names it, as every code.
+  | 'passageUnknown'
   | 'dailyQuota'
   | 'reboundDenied'
   | 'stillOpen'
@@ -139,6 +195,7 @@ export function etherFailure(cause: unknown): EtherError {
   const message = cause instanceof Error ? cause.message : messageOf(cause);
   if (message.includes('KENOS_RATE_LIMIT')) return new EtherError('rateLimit');
   if (message.includes('KENOS_BRAISE_PASSED')) return new EtherError('braisePassed');
+  if (message.includes('KENOS_PASSAGE_UNKNOWN')) return new EtherError('passageUnknown');
   if (message.includes('KENOS_DAILY_QUOTA')) return new EtherError('dailyQuota');
   if (message.includes('KENOS_REBOUND_DENIED')) return new EtherError('reboundDenied');
   if (message.includes('KENOS_STILL_OPEN')) return new EtherError('stillOpen');
@@ -160,6 +217,9 @@ export const ETHER_VOICES: Readonly<Record<EtherCode, string>> = Object.freeze({
   unauthenticated: "L'ÉTHER NE TE RECONNAÎT PAS.",
   unreachable: "L'ÉTHER EST INJOIGNABLE.",
   braisePassed: 'CE CORPS A TRANSMIS SA BRAISE — UN AUTRE LA PORTE DÉSORMAIS.',
+  // The claim screen's own title (braise_claim_screen.dart), in the
+  // machine's typography: the page never whispers it — the screen speaks.
+  passageUnknown: 'LA BRAISE S’EST ÉTEINTE.',
   dailyQuota: 'LE CIEL A ASSEZ REÇU POUR AUJOURD’HUI.',
   reboundDenied: 'CET ÉCHO A DÉJÀ PRIS SON ENVOL AILLEURS.',
   stillOpen: 'CET ANNEAU EST ENCORE OUVERT.',

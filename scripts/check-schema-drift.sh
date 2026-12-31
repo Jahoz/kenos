@@ -16,8 +16,9 @@
 #      search_path, revoked from anon/authenticated, and its EFFECTIVE
 #      definition (pg_get_functiondef) still carries every retention
 #      rule — a migration that silently drops a block trips this;
-#   b) every RPC identifier referenced in lib/ (list derived from the
-#      code at run time, never hand-maintained) exists in public;
+#   b) every RPC identifier referenced by a client — lib/ (the Flutter
+#      app) and client/src (the web client V4) — exists in public; the
+#      list is derived from the code at run time, never hand-maintained;
 #   c) every table created by the migrations exists with RLS enabled.
 #
 # Usage: bash scripts/check-schema-drift.sh   (stack must be up and
@@ -62,8 +63,14 @@ delete from public.kenos_constellations where state = 'OPEN' and created_at < no
 "
 
 # ── Identifiers the client actually uses (multiline-safe extractor) ──────
+# Two clients read the same ether during the bascule (docs/PORT_WEB_V4.md
+# §7, phase 5): the Flutter's lib/ and the web client V4's client/src —
+# every RPC either one names must exist in public.
 client_rpcs() {
-  find "$REPO_ROOT/lib" -name '*.dart' -exec cat {} + \
+  {
+    find "$REPO_ROOT/lib" -name '*.dart' -exec cat {} +
+    find "$REPO_ROOT/client/src" -name '*.ts' -not -name '*.test.ts' -exec cat {} +
+  } \
     | tr '\n\r' '  ' \
     | grep -oE "\.rpc\( *'[a-z_0-9]+'" \
     | sed -E "s/.*'([a-z_0-9]+)'/\1/" \
@@ -141,10 +148,10 @@ missing="$(sql "select t.name
   left join pg_proc p on p.proname = t.name and p.pronamespace = 'public'::regnamespace
   where p.oid is null" || true)"
 if [ -z "$missing" ]; then
-  ok "all $(printf '%s\n' "$rpcs" | grep -c .) lib/-referenced RPCs exist in public"
+  ok "all $(printf '%s\n' "$rpcs" | grep -c .) client-referenced RPCs (lib/ + client/src) exist in public"
 else
   while IFS= read -r m; do
-    [ -n "$m" ] && ko "RPC $m is referenced in lib/ but MISSING from the reset schema"
+    [ -n "$m" ] && ko "RPC $m is referenced by a client (lib/ or client/src) but MISSING from the reset schema"
   done <<< "$missing"
 fi
 

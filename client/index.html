@@ -17,8 +17,17 @@
   <meta name="description" content="KENOS — l'anti-réseau social. Lance une pensée intime dans l'éther : une seule personne pourra la lire, puis elle s'autodétruira.">
   <meta name="theme-color" content="#030508">
   <title>KENOS — L'anti-réseau social</title>
-  <link rel="icon" type="image/png" href="/favicon.png">
+  <!-- The tab's icon: 48 px, under 3 KB — the page's cache revalidates it
+       on every visit, so it is re-read small (tool/gen_icons.py). -->
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon.png">
   <link rel="manifest" href="/manifest.webmanifest">
+  <!-- iOS reads no manifest icon: the touch icon is its own, and the
+       standalone stance is said twice — Apple's name, the common one. -->
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="KENOS">
+  <meta name="mobile-web-app-capable" content="yes">
   <!-- The sharing cards speak of the product's own address. -->
   <link rel="canonical" href="https://kenos-lemon.vercel.app/">
   <meta property="og:type" content="website">
@@ -29,18 +38,54 @@
   <meta property="og:image" content="https://kenos-lemon.vercel.app/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="KENOS, l'anti-réseau social — le nom en lettres blanches, son O en vert, sous un ciel étoilé">
   <meta property="og:locale" content="fr_FR">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="KENOS — L'anti-réseau social">
   <meta name="twitter:description" content="Une pensée intime, une seule lecture, puis le vide. Sans compte, sans trace.">
   <meta name="twitter:image" content="https://kenos-lemon.vercel.app/og-image.png">
-  <!-- The three voices the Seuil speaks in: asked for before the sheet is read. -->
-  <link rel="preload" href="/src/fonts/SpaceMono-Regular.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="preload" href="/src/fonts/PlayfairDisplay.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="preload" href="/src/fonts/PlayfairDisplay-Italic.ttf" as="font" type="font/ttf" crossorigin>
+  <!-- The three voices the Seuil speaks in — the latin slice of each, asked
+       for before the sheet is read (the other slices come when a text calls
+       for them: src/fonts.css). -->
+  <link rel="preload" href="/src/fonts/SpaceMono-Regular-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/src/fonts/PlayfairDisplay-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/src/fonts/PlayfairDisplay-Italic-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/src/styles.css">
 </head>
 <body>
+  <!-- The shell (web/index.html, V3.44–V3.94): the branded first paint,
+       the invitation to install, the whisper that the ether was
+       redeployed. No inline script, no inline style — the page's CSP
+       admits none; src/app/shell.ts decides. -->
+  <div id="kenos-splash" aria-hidden="true">
+    <div class="splash-word">K&nbsp;E&nbsp;N&nbsp;O&nbsp;S</div>
+  </div>
+
+  <div id="kenos-install" class="shell-bar" role="region" aria-label="Installer KENOS" hidden>
+    <div class="shell-bar-text">
+      KENOS peut vivre sur ton écran.<br>
+      <span id="kenos-install-hint" class="shell-bar-hint"></span>
+    </div>
+    <button type="button" id="kenos-install-go" class="shell-bar-go">INSTALLER</button>
+    <button type="button" id="kenos-install-no" class="shell-bar-no" aria-label="Fermer">✕</button>
+  </div>
+
+  <div id="kenos-fresh" class="shell-bar shell-bar-fresh" role="region" aria-label="L'éther s'est rafraîchi" hidden>
+    <div class="shell-bar-text">
+      L'ÉTHER S'EST RAFRAÎCHI.<br>
+      <span class="shell-bar-hint">RECHARGER POUR LE VIVRE.</span>
+    </div>
+    <button type="button" id="kenos-fresh-go" class="shell-bar-go">RECHARGER</button>
+    <button type="button" id="kenos-fresh-no" class="shell-bar-no" aria-label="Fermer">✕</button>
+  </div>
+
+  <!-- The portrait guard (portrait_guard.dart): portrait is KENOS's
+       posture — a held phone lying flat meets this quiet veil. -->
+  <section id="portrait-veil" hidden aria-label="KENOS se vit debout">
+    <p class="portrait-word">KENOS se vit debout.</p>
+    <p class="portrait-hint">TOURNE TON APPAREIL — L'ÉTHER EST PORTRAIT</p>
+  </section>
+
   <canvas id="sky" aria-label="Le ciel KENOS en trois dimensions"></canvas>
   <div id="labels" aria-hidden="true"></div>
 
@@ -50,9 +95,14 @@
     <span class="cursor-dot"></span>
   </div>
 
+  <!-- The Mindful Hold's charge ring (ring_painters.dart,
+       HoldRingPainter): the discreet track, the glow that wakes with the
+       charge, the arc in slices of the sweep — built by src/app/hud.ts,
+       drawn by the ritual's hand. -->
   <svg id="hold-ring" viewBox="0 0 100 100" aria-hidden="true">
-    <circle class="track" cx="50" cy="50" r="44"></circle>
-    <circle id="hold-arc" cx="50" cy="50" r="44"></circle>
+    <circle class="track" cx="50" cy="50" r="50"></circle>
+    <circle class="glow" id="hold-glow" cx="50" cy="50" r="50"></circle>
+    <g id="hold-arcs"></g>
   </svg>
 
   <!-- The top HUD (map_screen.dart): the one state that matters, the
@@ -61,7 +111,7 @@
     <div id="headline">120 ÉCHOS — DÉMO</div>
     <div id="silence" aria-live="off"></div>
     <nav id="hud-doors" aria-label="Portes">
-      <button type="button" data-gate="sound" aria-pressed="false">Son ─ on</button>
+      <button type="button" data-gate="sound" aria-pressed="false">Son <span class="naked">─</span> on</button>
       <button type="button" data-gate="waves" aria-pressed="false">Ondes</button>
       <button type="button" data-gate="impact" aria-pressed="false">Impact</button>
       <button type="button" data-gate="map" aria-pressed="false">Carte</button>
@@ -103,8 +153,22 @@
     <span class="bead" aria-hidden="true" hidden></span>
   </button>
 
-  <canvas id="skymap" width="440" height="440" hidden></canvas>
-  <p id="skymap-legend" hidden>LES ÉCHOS ORBITENT L'INTENTION QU'ON LEUR CONFIE · LES VESTIGES REPOSENT — LA CULTURE NE TOURNE PAS · LES COMÈTES TRAVERSENT TOUT : DES PENSÉES PORTÉES</p>
+  <!-- ── LA CARTE DU CIEL (sky_map_sheet.dart, V3.28) ── the organization,
+       told at a glance: the void's heart and its exclusion, the two anchor
+       lanes, the beacon, the resting field, the traveller's own eye — a
+       sheet as the product's own, over its veil. Every named body is a
+       departure: the touch closes the sheet and the eye glides there.
+       The seven names are built by hand from the heavens' tokens. -->
+  <div id="skymap-veil" aria-hidden="true"></div>
+  <section id="skymap" role="dialog" aria-modal="true" aria-labelledby="skymap-title" hidden>
+    <h2 id="skymap-title">LA CARTE DU CIEL</h2>
+    <canvas id="skymap-canvas">Le schéma du ciel — touche un corps, la caméra voyagera.</canvas>
+    <p id="skymap-hint">TOUCHE UN CORPS — LA CAMÉRA VOYAGERA</p>
+    <div id="skymap-bodies" role="group" aria-label="Les corps nommés"></div>
+    <p id="skymap-legend">les échos orbitent l'intention qu'on leur confie<br>les vestiges reposent — la culture ne tourne pas<br>les comètes traversent tout : des pensées portées<br>les pensées non lues retombent vers le monde qui les porte</p>
+    <button type="button" id="skymap-close">REFERMER</button>
+  </section>
+  <!-- ── End of LA CARTE DU CIEL ── -->
 
   <p id="machine-whisper" role="status"></p>
   <div id="territory-whisper" aria-hidden="true">
@@ -112,22 +176,36 @@
     <div class="line"></div>
   </div>
 
-  <!-- The reading, then its fate, then the trace. -->
+  <!-- The reading, then its fate, then the trace. The reading's order is
+       the Dart's (_buildReading): the title, the text, what travelled
+       with it, the voyage, the end, the quiet doors. At the fate and the
+       trace the page moves the first line back above the text
+       (app/hud.ts). -->
   <section id="reveal" class="sheet" role="dialog" aria-live="polite">
-    <div id="reveal-meta"></div>
+    <!-- The reading's title (reveal_sheet.dart, _buildReading): the
+         machine's voice in teal — it stands for the reading alone. -->
+    <p id="reveal-title" class="reveal-title" hidden></p>
     <p id="reveal-text"></p>
     <!-- What travelled with the thought: a veiled image, a voice
          fragment, a cultural door — SIGNAL BROUILLÉ until the clarity. -->
     <div id="reveal-extra"></div>
-    <button type="button" id="reveal-care" class="quiet small" hidden>Si ces mots pèsent — un soutien existe</button>
+    <!-- The voyage in lines of its own: where it set out from, how long
+         it drifted, how far from the eye it was launched (V3.26). -->
+    <div id="reveal-meta"></div>
+    <!-- The reading's end (reveal_sheet.dart, _buildReading): the word in
+         rose — destruction owns rose —, the seconds to the tenth, the bar
+         of the window. The word is never translated: the Dart speaks it
+         French to everyone. The count stays out of the live region's
+         voice: a tenth a frame is not for the ear. -->
     <div id="reveal-reading">
-      <div class="foot">
-        <span id="reveal-note">LECTURE UNIQUE — CE QUE TU LIS SE DISSOUT</span>
-        <span id="reveal-count">10</span>
-      </div>
+      <p id="reveal-doom">DESTRUCTION IMMINENTE</p>
+      <p id="reveal-count" aria-live="off">10.0 S</p>
+      <div id="reveal-burn" aria-hidden="true"><span id="reveal-burn-fill"></span></div>
     </div>
-    <!-- The reader's civic gesture, muted by design (reveal_sheet.dart):
-         a duty available, never a suggestion. -->
+    <!-- The reader's quiet doors (reveal_sheet.dart): the care line only
+         when the words carried weight; the civic gesture, muted by
+         design — a duty available, never a suggestion. -->
+    <button type="button" id="reveal-care" class="quiet small" hidden>Si ces mots pèsent — un soutien existe</button>
     <button type="button" id="reveal-report" class="quiet small is-muted" hidden>Signaler</button>
     <div id="reveal-fate" hidden>
       <div class="sling">
@@ -137,9 +215,13 @@
       <p class="mono-hint" id="fate-hint">GLISSE VERS LE HAUT POUR RELANCER — VERS LE BAS POUR REPOSER</p>
       <button type="button" id="fate-leave" class="quiet small">Repartir sans rien</button>
     </div>
+    <!-- The trace: the field carries no border, the count of the allotted
+         length stands under it, at the right (reveal_sheet.dart,
+         _buildTrace: counterStyle). -->
     <div id="reveal-trace" hidden>
       <p class="mono-hint" id="trace-hint">LAISSE UNE TRACE — UNE LIGNE, SANS RÉPONSE POSSIBLE.<br>CELUI QUI A LANCÉ CET ÉCHO NE SAURA JAMAIS QUI TU ES.</p>
-      <input id="trace-input" maxlength="140" placeholder="une ligne, puis le vide" autocomplete="off">
+      <input id="trace-input" maxlength="140" placeholder="une ligne, puis le vide" autocomplete="off" aria-describedby="trace-count">
+      <p id="trace-count" class="trace-count" aria-hidden="true">0/140</p>
       <button type="button" id="trace-send" class="door">Envoyer la trace</button>
       <button type="button" id="trace-skip" class="quiet small">Repartir sans rien</button>
     </div>
@@ -155,6 +237,40 @@
     </div>
   </section>
 
+  <!-- ── Vestiges ── A shard of culture read on the sky (widgets/vestige.dart):
+       its nature, its text, its credit — and the reliquaire's door. Then LA
+       BIBLIOTHÈQUE DU VIDE (V3.30): a long press on CARTE opens every shard
+       of the day's drift at its true place, readable at leisure. -->
+  <section id="vestige" class="sheet vestige" role="dialog" aria-labelledby="vestige-kind">
+    <div id="vestige-kind" class="kicker"></div>
+    <p id="vestige-text"></p>
+    <div id="vestige-source" class="mono-hint"></div>
+    <button type="button" id="vestige-keep" class="quiet">Le garder dans mon ciel</button>
+    <p id="vestige-keep-ack" class="mono-hint is-ember" hidden></p>
+    <p id="vestige-note" class="mono-hint is-dim">CECI NE BRÛLE PAS — IL REVIENDRA</p>
+  </section>
+
+  <section id="vestige-library" role="dialog" aria-label="La bibliothèque du vide" tabindex="-1" hidden>
+    <header class="library-head">
+      <div class="library-words">
+        <p class="library-name">LA BIBLIOTHÈQUE DU VIDE</p>
+        <p class="library-rule">TOUCHE UN ÉCLAT POUR LE LIRE — LE VIDE SE REFERME AU TOUCHER EXTÉRIEUR</p>
+      </div>
+      <button type="button" id="vestige-library-close" class="door ghost small">Fermer</button>
+    </header>
+    <div id="vestige-field" class="library-field">
+      <canvas id="vestige-field-canvas" aria-hidden="true"></canvas>
+      <div id="vestige-shards" class="library-shards"></div>
+    </div>
+    <div id="vestige-plaque" class="library-plaque" hidden>
+      <p id="vestige-plaque-kind" class="kicker is-teal"></p>
+      <p id="vestige-plaque-text"></p>
+      <p id="vestige-plaque-source" class="mono-hint"></p>
+      <button type="button" id="vestige-plaque-close" class="quiet">Reprendre la dérive</button>
+    </div>
+  </section>
+  <!-- ── End of the vestiges ── -->
+
   <!-- The plaque of a world (celestial_plaque.dart): its nature, its
        name, two lines — and, for an anchor, what orbits it and the way
        there. -->
@@ -169,22 +285,25 @@
     <div id="plaque-idle" hidden>RIEN N'ORBITE ICI — PAS ENCORE.</div>
     <div class="sling">
       <button type="button" id="plaque-travel" class="door"></button>
+      <button type="button" id="plaque-share" class="door" hidden>PARTAGER CE LIEU</button>
     </div>
   </section>
 
   <!-- The signal: two ways out (reception_sheet.dart) — BRÛLER, or PLUS
-       TARD: the star keeps pulsing. -->
+       TARD: the star keeps pulsing. The trace stands first, then its
+       name in rose UNDER it. Before anyone reads it, the same sheet says
+       the star still drifts, with its live measures. -->
   <section id="reception" class="sheet" role="dialog">
-    <div class="kicker">TON ÉCHO A ÉTÉ LU</div>
+    <div id="reception-kicker" class="kicker">TON ÉCHO A ÉTÉ LU</div>
     <p id="reception-tale" class="serif-sub">Un inconnu l’a intercepté quelque part dans le vide.<br>L’écho n’existe plus — ce signal est tout ce qui revient.</p>
     <div id="reception-meta"></div>
-    <p class="mono-hint">TRACE — LECTURE UNIQUE</p>
     <p id="reception-trace"></p>
+    <p class="mono-hint" id="reception-label">TRACE — LECTURE UNIQUE</p>
     <!-- The author's quiet door (V3.88): a stranger's line can land on
          a wound — offered only when the words carried weight. -->
     <button type="button" id="reception-care" class="quiet small" hidden>Si ces mots pèsent — un soutien existe</button>
     <button type="button" id="reception-burn" class="door">Brûler le signal</button>
-    <div class="foot"><span>LE SIGNAL N’EXISTE QU’UNE FOIS — LE BRÛLER, C’EST LE LAISSER PARTIR POUR DE BON.</span></div>
+    <div class="foot" id="reception-foot"><span>Le signal n’existe qu’une fois — le brûler, c’est le laisser partir pour de bon.</span></div>
     <button type="button" id="reception-later" class="quiet">Plus tard — l’étoile continuera de pulser</button>
   </section>
 
@@ -210,14 +329,14 @@
       </div>
       <div class="mirror-page">
         <textarea id="mirror-text" maxlength="280" rows="6" aria-label="Ta pensée" placeholder="Écris ce que tu ne dis nulle part.&#10;Personne ne saura. Même pas toi, après."></textarea>
-        <span id="mirror-count" class="mirror-count">0 / 280</span>
+        <span id="mirror-count" class="mirror-count">0/280</span>
       </div>
       <div class="mirror-side">
-        <p class="mono-hint attach-line" id="attach-line">Une seule chose peut voyager avec elle, scellée sous la même clé :</p>
+        <p class="attach-line" id="attach-line">Une seule chose peut voyager avec elle, scellée sous la même clé :</p>
         <div class="attach-chips">
-          <button type="button" id="attach-image" class="chip">＋ Image</button>
-          <button type="button" id="attach-sound" class="chip">＋ Son</button>
-          <button type="button" id="attach-door" class="chip">＋ Porte</button>
+          <button type="button" id="attach-image" class="chip"><span class="naked">＋</span> Image</button>
+          <button type="button" id="attach-sound" class="chip"><span class="naked">＋</span> Son</button>
+          <button type="button" id="attach-door" class="chip"><span class="naked">＋</span> Porte</button>
           <input id="image-input" type="file" accept="image/*" hidden>
         </div>
         <div id="attach-preview" class="attach-preview" hidden>
@@ -270,14 +389,14 @@
       <span class="kicker is-indigo" id="sow-name">CONSTELLATION</span>
       <button type="button" id="sow-renounce" class="door ghost small">Renoncer</button>
     </header>
-    <p class="corpse-title">Un poème à l’aveugle</p>
-    <p class="corpse-tale">Des inconnus y écriront une ligne chacun,<br>chacun voyant seulement la ligne qui le précède — ou une phrase de notes, au rythme des doigts qui la jouent.<br>Refermé, le poème devient un artefact : lisible par tous.</p>
+    <p id="sow-title" class="corpse-title">Un poème à l’aveugle</p>
+    <p id="sow-tale" class="corpse-tale">Des inconnus y écriront une ligne chacun,<br>chacun voyant seulement la ligne qui le précède — ou une phrase de notes, au rythme des doigts qui la jouent.<br>Refermé, le poème devient un artefact : lisible par tous.</p>
     <p class="mono-label is-center">POUR QUI CET ANNEAU</p>
     <div class="corpse-audience" role="radiogroup" aria-label="Pour qui cet anneau">
       <button type="button" role="radio" aria-checked="true" class="audience is-on" data-audience="ether">Dans le vide</button>
-      <button type="button" role="radio" aria-checked="false" class="audience" data-audience="salon" disabled title="Les salons ne sont pas encore portés dans cette version">En salon — les miens</button>
+      <button type="button" role="radio" aria-checked="false" class="audience" data-audience="salon">En salon — les miens</button>
     </div>
-    <p class="mono-hint">L’ANNEAU NAÎTRA PRÈS DE LÀ OÙ REPOSE TON REGARD</p>
+    <p id="sow-hint" class="mono-hint">L’ANNEAU NAÎTRA PRÈS DE LÀ OÙ REPOSE TON REGARD</p>
     <div class="doors">
       <button type="button" id="sow-poem" class="door">Semer un poème</button>
       <button type="button" id="sow-song" class="door">Semer une chanson</button>
@@ -300,17 +419,35 @@
     <div id="ring-live">
       <p id="ring-previous-label" class="mono-label is-teal is-center" hidden></p>
       <p id="ring-previous" class="ring-previous" hidden></p>
+      <!-- The phrase that precedes, heard and seen: its line of breath
+           under its name (a song only). -->
+      <div id="ring-previous-breath" class="ring-breath is-previous" hidden aria-hidden="true"></div>
       <button type="button" id="ring-listen" class="quiet" hidden>Écouter</button>
       <p id="ring-first" class="mono-hint is-teal"></p>
-      <div id="ring-pad" class="ring-pad" hidden aria-label="Le pad — touche pour jouer une note">
-        <svg id="ring-thread" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
-        <p class="pad-empty">TOUCHE — LA HAUTEUR EST LA NOTE,<br>LE RYTHME EST TON GESTE</p>
+      <!-- LA CHANSON ET LES ONDES — the composer: the pad as an instrument
+           (the height is the note, the abscissa free, the time the rhythm),
+           under it the line of what will be heard and the count beside it.
+           Dressed by src/culture/corpse-sheets.ts. -->
+      <div id="ring-composer" hidden>
+        <p id="ring-pad-hint" class="mono-hint pad-hint">Touche — la hauteur est la note, le rythme est ton geste.</p>
+        <div id="ring-pad" class="ring-pad" aria-label="Le pad — touche pour jouer une note">
+          <svg id="ring-thread" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <span class="pad-end is-high" aria-hidden="true">Aigu</span>
+          <span class="pad-end is-low" aria-hidden="true">Grave</span>
+          <span id="ring-pad-note" class="pad-note" aria-hidden="true"></span>
+        </div>
+        <div class="breath-row">
+          <div id="ring-breath" class="ring-breath" aria-hidden="true"></div>
+          <p id="ring-count" class="ring-count" aria-live="off"></p>
+        </div>
       </div>
       <div id="ring-phrase-acts" class="phrase-acts" hidden>
         <button type="button" id="ring-hear" class="quiet">Écouter ma phrase</button>
+        <button type="button" id="ring-undo" class="quiet">Retirer la dernière</button>
         <button type="button" id="ring-erase" class="quiet">Effacer</button>
       </div>
       <input id="ring-line" maxlength="140" placeholder="une ligne, puis le vide" autocomplete="off" aria-label="Ta ligne">
+      <p id="ring-line-count" class="ring-line-count" aria-live="off" hidden>0/140</p>
       <button type="button" id="ring-give" class="door">Donner la ligne</button>
     </div>
     <button type="button" id="ring-silence" class="quiet">Garder son silence</button>
@@ -321,6 +458,10 @@
   <section id="ring-read" class="sheet corpse" role="dialog" aria-labelledby="ring-read-name">
     <p id="ring-read-name" class="kicker is-teal is-center">CONSTELLATION REFERMÉE</p>
     <canvas id="ring-figure" width="208" height="208" aria-hidden="true"></canvas>
+    <!-- LA CHANSON ET LES ONDES — the song's line of breath under its
+         figure: the cursor crosses the phrases in order, each station
+         lighting as it sounds. Dressed by src/culture/corpse-sheets.ts. -->
+    <div id="ring-song-breath" class="ring-breath is-song" hidden aria-hidden="true"></div>
     <p id="ring-song-state" class="mono-hint" hidden></p>
     <div id="ring-lines"></div>
     <button type="button" id="ring-replay" class="quiet" hidden>Rejouer la chanson</button>
@@ -331,8 +472,82 @@
     <button type="button" id="ring-read-back" class="door ghost">Retourner au vide</button>
   </section>
 
+  <!-- ── Salons ── The doors this device holds on the sky
+       (salon_anchor_store.dart): ember seeds where hidden rings sleep,
+       visible to their holder alone — laid over the sky by salons.ts. -->
+  <div id="salon-anchors"></div>
+
+  <!-- The invited guest's threshold (salon_claim_screen.dart): a key, seven
+       states, each told honestly. A full screen of void, as the Dart's. -->
+  <section id="salon-claim" class="salon-layer" role="dialog" aria-labelledby="salon-claim-name" hidden>
+    <div class="salon-inner">
+      <header class="sheet-head">
+        <span class="kicker is-ember" id="salon-claim-name">LE SALON</span>
+        <button type="button" id="salon-claim-void" class="door ghost small">LE VIDE</button>
+      </header>
+      <div id="salon-claim-resolving" class="salon-wait"><span class="salon-spinner" aria-hidden="true"></span></div>
+      <div id="salon-claim-word" hidden>
+        <p id="salon-claim-title" class="corpse-title"></p>
+        <p id="salon-claim-body" class="corpse-tale"></p>
+        <button type="button" id="salon-claim-action" class="door"></button>
+      </div>
+      <div id="salon-claim-invited" hidden>
+        <canvas id="salon-figure" width="300" height="300" aria-hidden="true"></canvas>
+        <p id="salon-claim-invited-title" class="corpse-title"></p>
+        <p id="salon-claim-invited-body" class="corpse-tale"></p>
+        <p id="salon-claim-progress" class="mono-hint is-ember"></p>
+        <button type="button" id="salon-claim-pose" class="door"></button>
+        <p id="salon-claim-foot" class="mono-hint is-dim"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- The untouched door's question (constellation_sheets.dart, V3.53):
+       enter as a stranger, or cut a fresh key — a question one may walk
+       away from. -->
+  <section id="salon-door" class="salon-question" role="dialog" aria-labelledby="salon-door-title" hidden>
+    <p id="salon-door-title" class="mono-label is-ember is-center"></p>
+    <p id="salon-door-body" class="serif-sub"></p>
+    <button type="button" id="salon-door-contribute" class="quiet"></button>
+    <button type="button" id="salon-door-reseed" class="quiet"></button>
+  </section>
+
+  <!-- The link shown once (salon_share_sheet.dart): a barrier nothing
+       closes but « J'AI PARTAGÉ » — the system sheet where the device has
+       one, the honest clipboard otherwise. -->
+  <section id="salon-share" class="salon-layer" role="dialog" aria-labelledby="salon-share-name" hidden>
+    <div class="salon-inner">
+      <header class="sheet-head">
+        <span class="kicker is-ember" id="salon-share-name">LE SALON</span>
+      </header>
+      <p id="salon-share-title" class="corpse-title"></p>
+      <p id="salon-share-body" class="corpse-tale"></p>
+      <p id="salon-share-link" class="salon-link"></p>
+      <p id="salon-share-note" class="mono-hint is-ember"></p>
+      <div class="doors">
+        <button type="button" id="salon-share-go" class="door"></button>
+        <button type="button" id="salon-share-copy" class="door"></button>
+      </div>
+      <button type="button" id="salon-share-done" class="quiet"></button>
+    </div>
+  </section>
+  <!-- ── End of the salons ── -->
+
+  <!-- ── The Impact's glyphs ── impact_screen.dart, _StatCard: each counter
+       wears a Material icon — auto_awesome, mark_email_unread, edit,
+       visibility — in its card's colour. They live here as inline symbols:
+       markup, no script, no dependency; the ledger poses them by reference
+       (src/app/hud.ts). ── -->
+  <svg xmlns="http://www.w3.org/2000/svg" hidden aria-hidden="true" focusable="false">
+    <symbol id="impact-icon-sparks" viewBox="0 0 24 24"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"></path></symbol>
+    <symbol id="impact-icon-mail" viewBox="0 0 24 24"><path d="M19 10c1.13 0 2.16-.39 3-1.03V18c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2h10.05c-.03.16-.05.33-.05.5 0 1.1.39 2.11 1.03 2.9L12 12.05 5 8.15V18h14v-8.15c-.32.1-.65.15-1 .15h1zM19 4c1.38 0 2.5 1.12 2.5 2.5S20.38 9 19 9s-2.5-1.12-2.5-2.5S17.62 4 19 4z"></path></symbol>
+    <symbol id="impact-icon-pen" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.9959.9959 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"></path></symbol>
+    <symbol id="impact-icon-eye" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"></path></symbol>
+  </svg>
+
   <!-- The impact: anonymous, local observations of what has resonated
-       (impact_screen.dart). -->
+       (impact_screen.dart). LA BRAISE's one discreet line sits at the
+       ledger's bottom — the only door out of a body. -->
   <section id="impact" class="sheet" role="dialog" aria-label="Ton impact">
     <header class="sheet-head">
       <span class="kicker">TON IMPACT</span>
@@ -345,31 +560,45 @@
     </div>
     <ul id="impact-ledger"></ul>
     <p class="impact-local">Ces traces ne quittent pas cet appareil.</p>
-    <button type="button" id="impact-extinguish" class="quiet small">Éteindre ce corps</button>
-    <div id="impact-confirm" hidden>
-      <p class="impact-kicker is-rose">ÉTEINDRE CE CORPS</p>
-      <p class="impact-phrase">Ce que cet appareil garde s'efface — le registre, le pacte, le passage du Seuil.</p>
-      <p class="impact-motto">Le ciel, lui, n'oublie rien : ce que tu as lancé dérive encore.</p>
-      <div class="sling">
-        <button type="button" id="impact-extinguish-yes" class="door is-rose">Éteindre ce corps</button>
-        <button type="button" id="impact-stay" class="quiet">Rester encore</button>
-      </div>
-    </div>
+    <button type="button" id="impact-forge" class="impact-forge">TRANSMETTRE LA BRAISE</button>
   </section>
 
-  <!-- The Symphonie Collective: the sky as an instrument. -->
+  <!-- The Symphonie Collective: the sky as an instrument. The desk speaks
+       (LA CHANSON ET LES ONDES): the count and the bearing, the four
+       timbres as a legend with the note under the finger named beside
+       them, the help shortened — three lines on a phone, the head on one
+       line at a desk. The band of glyphs stays. Dressed by src/app/hud.ts. -->
   <aside id="symphony" aria-label="La Symphonie" hidden>
     <div class="symphony-head">
       <span class="kicker">LA SYMPHONIE</span>
       <span id="symphony-status"></span>
       <span id="symphony-bearing"></span>
     </div>
+    <div id="symphony-legend" class="symphony-legend" aria-hidden="true"></div>
+    <span id="symphony-note" class="symphony-note" aria-hidden="true"></span>
     <div id="symphony-desk" aria-hidden="true"></div>
-    <p class="mono-hint">TOUCHE POUR JOUER · TIENS POUR TENIR LA NOTE · GLISSE POUR UNE PHRASE · TOUCHE UNE ONDE POUR LA REJOINDRE</p>
+    <p class="symphony-hand">Touche · tiens · glisse · rejoins une onde</p>
   </aside>
 
+  <!-- The Symphonie explains itself once (frequencies_screen.dart, the
+       guide) — then the sky stays quiet about it. -->
+  <section id="symphony-guide" role="dialog" aria-label="La Symphonie collective" hidden>
+    <div class="aube-inner guide-inner">
+      <p class="aube-name is-teal">LA SYMPHONIE COLLECTIVE</p>
+      <p class="aube-line">Touche le vide&nbsp;: ton onde naît.</p>
+      <p class="guide-body">Le haut de l’écran chante clair, le bas chante grave.<br>La couleur suit la gauche ou la droite du vide.</p>
+      <p class="guide-body is-teal">Les inconnus qui touchent le vide près de toi<br>y laissent des ondes — elles arrivent seules,<br>tu les entendras et les verras naître.</p>
+      <p class="guide-body">Tiens la note, glisse une phrase, touche une onde pour la rejoindre&nbsp;: chaque geste traverse l’éther.</p>
+      <button type="button" id="symphony-guide-enter" class="door">TOUCHE POUR COMMENCER</button>
+    </div>
+  </section>
+
+  <!-- The wheel whisper (map_screen.dart, _EyeWhisper, V3.17): a desktop
+       eye's one lesson about the zoom — once, eight seconds, gone at the
+       first turn of the wheel; never under a touch. French for everyone. -->
   <p id="hint">
-    <span>GLISSE POUR DÉRIVER · <span class="desktop-only">MOLETTE OU </span>PINCE POUR APPROCHER · </span><span class="desktop-only">DEUX DOIGTS OU MAJ + GLISSER</span><span class="touch-only">DEUX DOIGTS</span><span> POUR INCLINER · TIENS UNE ÉTOILE TROIS SECONDES</span>
+    <span class="whisper-name">L’ŒIL DU VOYAGEUR</span>
+    <span class="whisper-line">Ici, la molette approche le ciel — comme le pincement des doigts.</span>
   </p>
 
   <!-- The Seuil: three rules, one door. -->
@@ -383,7 +612,7 @@
         <li><span class="index">03</span><span id="seuil-rule-3">Rien à gagner. Pas de likes, pas de commentaires. On donne pour se libérer.</span></li>
       </ol>
       <p class="seuil-teach" id="seuil-teach">POUR LIRE UN ÉCHO : MAINTIEN SON ÉTOILE TROIS SECONDES, À PORTÉE DE TON ŒIL.</p>
-      <button type="button" id="enter" class="door">Touche le vide pour entrer</button>
+      <button type="button" id="enter" class="door">ENTRER</button>
     </div>
   </section>
 
@@ -407,7 +636,9 @@
         </div>
       </div>
       <button type="button" id="aube-enter" class="door" hidden>J'accepte — je rentre</button>
-      <p id="aube-touch" class="aube-touch" hidden>Touche le vide pour entrer</p>
+      <!-- A door for the keyboard too (the veil answers a touch anywhere):
+           the same words, in the same voice. -->
+      <button type="button" id="aube-touch" class="aube-touch" hidden>TOUCHE LE VIDE POUR ENTRER</button>
     </div>
   </section>
 
@@ -417,9 +648,117 @@
     <div class="aube-inner guide-inner">
       <p class="aube-name is-indigo">LES CONSTELLATIONS</p>
       <p class="aube-line">Les anneaux pâles sont des poèmes à l’aveugle.</p>
-      <p class="guide-body">Touche-en un pour donner une ligne, à la suite de celle qui te précède — sans jamais voir le tout. Les tout vides sont des anneaux plantés : la première ligne est à toi. Les stations creuses disent ce qui reste — la dernière ligne referme le poème de lui-même, en artefact indigo lisible par tous.</p>
-      <button type="button" id="guide-enter" class="door">Toucher pour entrer</button>
+    <p class="guide-body">Touche-en un pour donner une ligne, à la suite de celle qui te précède — sans jamais voir le tout. Les tout vides sont des anneaux plantés : la première ligne est à toi. Les stations creuses disent ce qui reste — la dernière ligne referme le poème de lui-même, en artefact indigo lisible par tous.</p>
+    <!-- The call that teaches the gesture (map_screen.dart, _CorpseGuide):
+         the serif italic in teal, two lines of its own. French for everyone. -->
+    <p class="guide-call">Pour en semer une&nbsp;: SEMER UNE CONSTELLATION,<br>au pied du miroir.</p>
+    <button type="button" id="guide-enter" class="door">TOUCHE POUR ENTRER</button>
     </div>
+  </section>
+
+  <!-- ── Observatoire ── -->
+  <!-- L'Observatoire (lib/features/observatory): the guardian's threshold,
+       its ledger of shapes and counts over the sky, the Shard Sower —
+       built by src/observatory/sheets.ts, which dresses every word. The
+       session is a second client's, kept in memory only, alive as long as
+       the tab: FERMER LE SEUIL, a withdrawn rank or the tab's death close
+       it; the address bar closes nothing. -->
+  <section id="observatoire" role="dialog" aria-labelledby="observatoire-title" tabindex="-1" hidden>
+    <div class="observatoire-column">
+      <header class="sheet-head observatoire-head">
+        <span class="kicker" id="observatoire-title"></span>
+        <span class="observatoire-actions">
+          <button type="button" id="observatoire-eclats" class="quiet small is-ember" hidden></button>
+          <button type="button" id="observatoire-refresh" class="quiet small" hidden></button>
+          <button type="button" id="observatoire-close" class="door ghost small"></button>
+        </span>
+      </header>
+      <div id="observatoire-body"></div>
+    </div>
+  </section>
+
+  <!-- LE SEMEUR D'ÉCLATS: the same session, the same voice. -->
+  <section id="eclats" role="dialog" aria-labelledby="eclats-title" tabindex="-1" hidden>
+    <div class="observatoire-column">
+      <header class="sheet-head observatoire-head">
+        <span class="kicker" id="eclats-title"></span>
+        <span class="observatoire-actions">
+          <button type="button" id="eclats-refresh" class="quiet small"></button>
+          <button type="button" id="eclats-back" class="door ghost small"></button>
+        </span>
+      </header>
+      <div id="eclats-body"></div>
+    </div>
+  </section>
+
+  <!-- RETRANCHER asks a human first: a destruction wears rose, and a
+       touch outside lets the poem live. -->
+  <section id="observatoire-retract" class="sheet guard" role="alertdialog" aria-labelledby="observatoire-retract-title" hidden>
+    <p id="observatoire-retract-title" class="guard-title is-rose"></p>
+    <p id="observatoire-retract-body" class="guard-body"></p>
+    <div class="sling">
+      <button type="button" id="observatoire-retract-yes" class="door is-rose"></button>
+      <button type="button" id="observatoire-retract-no" class="quiet"></button>
+    </div>
+  </section>
+  <!-- ── End of the observatoire ── -->
+
+  <!-- ── Braise ── LA BRAISE, three stages over the sky. Their words are
+       the Dart's (braise_claim_screen.dart, braise_forge_sheet.dart,
+       braise_extinguish_sheet.dart), set once by braise/sheets.ts from
+       braise/words.ts — French only, never HTML. The claim's landing has
+       six states; its threshold is the page's own Seuil (#seuil). The two
+       others are barriers: nothing but their own words closes them. -->
+  <section id="braise-claim" class="braise-stage" role="dialog" aria-modal="true" aria-label="La braise" tabindex="-1" hidden>
+    <div class="braise-inner">
+      <header class="braise-head">
+        <p id="braise-claim-name" class="braise-name"></p>
+        <button type="button" id="braise-claim-void" class="quiet"></button>
+      </header>
+      <div id="braise-claim-resolving" class="braise-resolving">
+        <span class="braise-ring" aria-hidden="true"></span>
+      </div>
+      <div id="braise-claim-word" class="braise-word" hidden>
+        <p id="braise-claim-title" class="braise-title"></p>
+        <p id="braise-claim-body" class="braise-body"></p>
+        <button type="button" id="braise-claim-action" class="door ghost"></button>
+      </div>
+      <div id="braise-claim-arrived" class="braise-word" hidden>
+        <span class="braise-ember" aria-hidden="true"></span>
+        <p id="braise-arrived-title" class="braise-title"></p>
+        <p id="braise-arrived-body" class="braise-body"></p>
+        <button type="button" id="braise-claim-enter" class="door ghost"></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="braise-forge" class="braise-stage is-barrier" role="dialog" aria-modal="true" aria-label="La braise" tabindex="-1" hidden>
+    <div class="braise-inner">
+      <p id="braise-forge-name" class="braise-name"></p>
+      <p id="braise-forge-title" class="braise-title"></p>
+      <p id="braise-forge-body" class="braise-body"></p>
+      <div id="braise-qr" class="braise-qr">
+        <canvas id="braise-qr-canvas" width="240" height="240" role="img" aria-label="Le lien en code" hidden></canvas>
+      </div>
+      <p id="braise-link" class="braise-link"></p>
+      <p id="braise-warn" class="braise-warn"></p>
+      <div class="braise-hands">
+        <button type="button" id="braise-share" class="door ghost"></button>
+        <button type="button" id="braise-copy" class="door ghost"></button>
+      </div>
+      <p id="braise-copied" class="braise-copied" role="status"></p>
+      <button type="button" id="braise-sent" class="quiet"></button>
+    </div>
+  </section>
+
+  <section id="braise-extinguish" class="braise-stage is-barrier" role="dialog" aria-modal="true" aria-label="La braise" tabindex="-1" hidden>
+    <div class="braise-inner">
+      <p id="braise-extinguish-name" class="braise-name is-rose"></p>
+      <p id="braise-extinguish-title" class="braise-title"></p>
+      <p id="braise-extinguish-body" class="braise-body"></p>
+      <button type="button" id="braise-extinguish-yes" class="door is-rose"></button>
+    <button type="button" id="braise-extinguish-stay" class="quiet"></button>
+  </div>
   </section>
 
   <script type="module" src="/src/main.ts"></script>

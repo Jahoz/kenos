@@ -10,7 +10,7 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   // The scripts and the configs run in node, not in the page.
   {
-    files: ['scripts/**', '*.config.{js,ts}'],
+    files: ['scripts/**', 'tool/**', '*.config.{js,ts}'],
     languageOptions: { globals: globals.node },
   },
   // The DOM is a surface the Flutter app never had: every user content

@@ -36,7 +36,8 @@ echo "3/5 — retire the V3.15 shield (replaced by the device guards)"
 supabase functions delete trace-shield --yes-all || echo "  (already gone)"
 
 echo "4/5 — migrations (trace_guard.sql: config shelf, burn RPC, pg_net trigger)"
-supabase db push
+# --remote: since the CLI 3.7, a bare `db push` targets the local stack.
+supabase db push --remote
 
 echo "5/5 — point the trigger at the deployed function"
 bash scripts/prod_admin.sh sql "insert into public.kenos_config (key, value) values

@@ -11,9 +11,14 @@ export default defineConfig({
       output: {
         // three.js on a line of its own: the sky is the heaviest thing
         // the page carries, and the budget measures it as such
-        // (scripts/check-budget.mjs). Rolldown's own grammar.
+        // (scripts/check-budget.mjs). The ether's client library on
+        // another, whoever loads it (the ether's door, the guardian's).
+        // Rolldown's own grammar.
         codeSplitting: {
-          groups: [{ name: 'three', test: /node_modules[\\/]three[\\/]/ }],
+          groups: [
+            { name: 'three', test: /node_modules[\\/]three[\\/]/ },
+            { name: 'supabase', test: /node_modules[\\/]@supabase[\\/]/ },
+          ],
         },
       },
     },

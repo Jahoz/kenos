@@ -18,6 +18,14 @@ declare const Accelerometer: { new (options?: { readonly frequency?: number }): 
 const STRIDE_MS = 33;
 const ALPHA = 0.08;
 
+/**
+ * map_screen.dart (the scenery's build): "Ambient parallax calms down
+ * (×0.15) but stays alive: the ether is not a screenshot." Under « reduce
+ * animations » the sway is damped to a sixth and keeps breathing — never
+ * zeroed.
+ */
+export const REDUCED_MOTION_SCALE = 0.15;
+
 function lowPass(): (x: number) => number {
   let y = 0;
   return (x: number): number => {
@@ -68,23 +76,19 @@ export function createTilt(): Tilt {
       return sensor;
     },
     update(wallMs: number, reducedMotion: boolean): { x: number; y: number } {
-      if (reducedMotion) {
-        state.x = 0;
-        state.y = 0;
-        return state;
-      }
+      // The sway itself is untouched — the filter keeps its own memory;
+      // only what the frame reads is damped.
+      const scale = reducedMotion ? REDUCED_MOTION_SCALE : 1;
       if (sensor) {
         if (wallMs - lastStepMs >= STRIDE_MS) {
           lastStepMs = wallMs;
           state.x = filterX(rawX);
           state.y = filterY(rawY);
         }
-        return state;
+        return { x: state.x * scale, y: state.y * scale };
       }
       const t = wallMs / 1000;
-      state.x = Math.sin(t * 0.21) * 0.32;
-      state.y = Math.cos(t * 0.13) * 0.27;
-      return state;
+      return { x: Math.sin(t * 0.21) * 0.32 * scale, y: Math.cos(t * 0.13) * 0.27 * scale };
     },
   };
 }

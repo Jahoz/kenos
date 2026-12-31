@@ -8,8 +8,13 @@
 # Usage:
 #   scripts/prod_admin.sh sql "select ..."            # one statement
 #   scripts/prod_admin.sh file path/to/stmt.sql       # one-statement file (a DO block)
-#   scripts/prod_admin.sh filemulti path/to/mig.sql   # a migration: many statements,
-#                                                     # split with dollar-quote respect
+#   scripts/prod_admin.sh filemulti path/to/mig.sql   # a migration: many statements, split on
+#                                                     # top-level ';' only (blind to comments,
+#                                                     # strings and $$ bodies).
+#                                                     # PROD_ADMIN_DRY=1 rehearses the cut,
+#                                                     # sends nothing. PROD_ADMIN_RECORD=1 then
+#                                                     # writes the version (and the file's
+#                                                     # statements) to the CLI's own table.
 #   scripts/prod_admin.sh stage payloads.csv          # (re)create + fill kenos_load_payloads
 #
 # `file`/`sql` keep single statements on purpose: every mutation
@@ -42,41 +47,60 @@ case "${1:-}" in
   filemulti)
     [ -f "${2:?sql file required}" ]
     python3 - "$2" "$REF" "$TOKEN" <<'PY'
-import json, re, sys, urllib.request
+import json, os, re, sys, urllib.request
 
 path, ref, token = sys.argv[1], sys.argv[2], sys.argv[3]
 
 
 def split_statements(sql):
-    """Split on top-level ';' only, honoring $$ / $tag$ bodies."""
+    """Split on top-level ';' only — blind to -- and /* */ comments, to
+    'strings' (and '' inside them), and to $$ / $tag$ bodies.
+
+    A ';' in a comment is not an end of statement: the first cut of this
+    splitter read one there, and a migration's header would have gone to
+    the API as a statement of its own — the run stopping halfway, a door
+    dropped and its replacement never raised."""
     stmts, buf = [], []
     i, n = 0, len(sql)
-    in_dollar, tag = False, ''
     while i < n:
-        if not in_dollar:
-            m = re.match(r'\$([A-Za-z_]*)\$', sql[i:])
-            if m:
-                tag = m.group(1)
-                buf.append(m.group(0))
-                i += m.end()
-                in_dollar = True
-                continue
-            if sql[i] == ';':
-                stmt = ''.join(buf).strip()
-                if stmt:
-                    stmts.append(stmt)
-                buf = []
+        if sql.startswith('--', i):
+            j = sql.find('\n', i)
+            buf.append('\n')
+            i = n if j == -1 else j + 1
+        elif sql.startswith('/*', i):
+            j = sql.find('*/', i + 2)
+            buf.append(' ')
+            i = n if j == -1 else j + 2
+        elif sql[i] == '$':
+            m = re.match(r'\$[A-Za-z_0-9]*\$', sql[i:])
+            if not m:
+                buf.append(sql[i])
                 i += 1
                 continue
-            buf.append(sql[i])
+            tag = m.group(0)
+            j = sql.find(tag, i + len(tag))
+            end = n if j == -1 else j + len(tag)
+            buf.append(sql[i:end])
+            i = end
+        elif sql[i] == "'":
+            j = i + 1
+            while j < n:
+                # '' is a quote inside the string, not its end.
+                if sql.startswith("''", j):
+                    j += 2
+                elif sql[j] == "'":
+                    break
+                else:
+                    j += 1
+            buf.append(sql[i:j + 1])
+            i = j + 1
+        elif sql[i] == ';':
+            stmt = ''.join(buf).strip()
+            if stmt:
+                stmts.append(stmt)
+            buf = []
             i += 1
         else:
-            close = f'${tag}$'
-            if sql.startswith(close, i):
-                buf.append(close)
-                i += len(close)
-                in_dollar = False
-                continue
             buf.append(sql[i])
             i += 1
     tail = ''.join(buf).strip()
@@ -101,6 +125,26 @@ def call(stmt):
 
 stmts = split_statements(open(path, encoding='utf-8').read())
 print(f'{path}: {len(stmts)} statements')
+# PROD_ADMIN_DRY=1: the cut alone, nothing sent — the rehearsal before a
+# migration, read against the CLI's own count
+# (supabase_migrations.schema_migrations, locally).
+if os.environ.get('PROD_ADMIN_DRY'):
+    # What a statement may begin with. Anything else is a piece of
+    # comment, a string cut short — read it before anything is sent.
+    verbs = {'create', 'alter', 'drop', 'revoke', 'grant', 'insert', 'update', 'delete',
+             'select', 'with', 'do', 'comment', 'notify', 'listen', 'unlisten', 'set',
+             'reset', 'lock', 'truncate', 'call', 'explain', 'analyze', 'vacuum', 'copy',
+             'merge', 'values', 'table', 'show'}
+    odd = 0
+    for k, stmt in enumerate(stmts, 1):
+        code = [l.strip() for l in stmt.splitlines() if l.strip()]
+        first = code[0] if code else ''
+        word = re.match(r'[A-Za-z]+', first)
+        flag = '' if word and word.group(0).lower() in verbs else '  ← NOT A STATEMENT'
+        odd += 1 if flag else 0
+        print(f'  [{k}/{len(stmts)}] {first[:70]}{flag}')
+    print(f'filemulti dry run — {len(stmts)} statements, {odd} not a statement, nothing sent')
+    sys.exit(1 if odd else 0)
 for k, stmt in enumerate(stmts, 1):
     head = next((l for l in stmt.splitlines() if l.strip() and not l.strip().startswith('--')),
                 stmt.splitlines()[0] if stmt.splitlines() else '')
@@ -108,6 +152,22 @@ for k, stmt in enumerate(stmts, 1):
     brief = out.strip().replace('\n', ' ')[:80]
     print(f'  [{k}/{len(stmts)}] {head.strip()[:70]} → {brief or "ok"}')
 print('filemulti done')
+
+# PROD_ADMIN_RECORD=1, for a file named like a migration: the version goes
+# to the CLI's own table with the file's statements — a later `db push`
+# will not play it twice (the CLI compares versions, nothing else).
+named = re.match(r'^(\d{14})_([a-z0-9_]+)\.sql$', os.path.basename(path))
+if os.environ.get('PROD_ADMIN_RECORD'):
+    if not named:
+        sys.exit('not named like a migration (YYYYMMDDHHMMSS_name.sql) — nothing recorded')
+    def q(s):  # SQL string literal
+        return "'" + s.replace("'", "''") + "'"
+    version, name = named.group(1), named.group(2)
+    print(call(
+        'insert into supabase_migrations.schema_migrations (version, statements, name) '
+        f"values ({q(version)}, array[{', '.join(q(s) for s in stmts)}]::text[], {q(name)}) "
+        'on conflict (version) do nothing'))
+    print(f'recorded: {version} {name} ({len(stmts)} statements)')
 PY
     ;;
   stage)

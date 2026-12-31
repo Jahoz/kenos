@@ -14,6 +14,7 @@ import {
   type RecordingHandle,
 } from './media';
 import { originWords, resolveOrigin } from '../app/origin';
+import { dress } from '../app/naked';
 import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
 import type { EchoMedia } from './echo';
 
@@ -134,9 +135,11 @@ export function createMirrorSide(root: HTMLElement, { onWord, onAttached, speak 
   const origins = originWords(speak);
 
   // The static doors the Dart voices — the attach chips and the
-  // cultural door's dialog — dressed once at init.
-  imageChip.textContent = `＋ ${speak.pick('Image', 'IMAGE')}`;
-  doorChip.textContent = `＋ ${speak.pick('Porte', 'DOOR')}`;
+  // cultural door's dialog — dressed once at init. The « ＋ » beside each
+  // label wears a font of the device (app/naked.ts): no font of the page
+  // carries it.
+  dress(imageChip, `＋ ${speak.pick('Image', 'IMAGE')}`);
+  dress(doorChip, `＋ ${speak.pick('Porte', 'DOOR')}`);
   byId<HTMLElement>('door-title').textContent = words.doorTitle;
   byId<HTMLElement>('door-body').textContent = words.doorBody;
   byId<HTMLButtonElement>('door-seal').textContent = words.doorSeal;
@@ -159,7 +162,7 @@ export function createMirrorSide(root: HTMLElement, { onWord, onAttached, speak 
     imageChip.disabled = chipsLocked;
     doorChip.disabled = chipsLocked;
     soundChip.disabled = sealing || (recording === null && !canRecord());
-    soundChip.textContent = recording !== null ? `✕ ${words.recording}` : `＋ ${speak.pick('Son', 'SOUND')}`;
+    dress(soundChip, recording !== null ? `✕ ${words.recording}` : `＋ ${speak.pick('Son', 'SOUND')}`);
     soundChip.classList.toggle('is-recording', recording !== null);
     if (!attached) {
       stopPlayback();

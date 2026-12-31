@@ -2,41 +2,13 @@
    the registry entry `kenos` is the law. No design is imported. */
 
 /* The product's own voices (assets/fonts — Playfair Display and Space
-   Mono, both SIL OFL), carried by the page: the typography never depends
-   on what the device has installed, and no third party is asked. The
-   build fingerprints them (src/fonts), the page preloads the three the
-   Seuil speaks in. */
-@font-face {
-  font-family: "Space Mono";
-  src: url("./fonts/SpaceMono-Regular.ttf") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Space Mono";
-  src: url("./fonts/SpaceMono-Bold.ttf") format("truetype");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Playfair Display";
-  src: url("./fonts/PlayfairDisplay.ttf") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Playfair Display";
-  src: url("./fonts/PlayfairDisplay-Italic.ttf") format("truetype");
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
-}
+   Mono, both SIL OFL) are carried by the page: the typography never
+   depends on what the device has installed, and no third party is asked.
+   They travel as sliced WOFF2 — tool/subset-fonts.mjs cuts the four TTF
+   into the slices a reader can call for and writes src/fonts/coverage.json
+   (the ranges each file carries) and src/fonts.css, the sheet that
+   declares them; main.ts pulls that sheet in, the page preloads the three
+   latin slices the Seuil speaks in. Nothing is declared here. */
 
 :root {
   --void: #030508;
@@ -50,10 +22,176 @@
   --rose: #f43f5e;
   --mono: "Space Mono", ui-monospace, "SF Mono", Menlo, "Courier New", monospace;
   --serif: "Playfair Display", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  /* The signs neither font carries (app/naked.ts) wear a font of the
+     device, declared — so a bare one never asks the page's fonts for a
+     slice. The same tails as the two voices above, without their head. */
+  --naked: ui-monospace, "SF Mono", Menlo, "Courier New", monospace;
+}
+
+.naked {
+  font-family: var(--naked);
 }
 
 [hidden] {
   display: none !important;
+}
+
+/* ── The shell (web/index.html): the branded first paint, the two bars ──
+   The veil covers the sky until its first frame (app/shell.ts lifts it);
+   its own clock is the safety — a bundle that never speaks still lets
+   the page through after nine seconds. */
+#kenos-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--void);
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 600ms ease;
+  animation: kenos-veil-away 600ms ease 9s forwards;
+}
+
+#kenos-splash.is-away {
+  opacity: 0;
+  animation: none;
+}
+
+.splash-word {
+  color: var(--teal);
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 8px;
+  animation: kenos-word-breathe 3.2s ease-in-out infinite;
+}
+
+@keyframes kenos-word-breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+
+  50% {
+    opacity: 0.9;
+  }
+}
+
+@keyframes kenos-veil-away {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.shell-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+  background: rgba(3, 5, 8, 0.95);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-family: var(--mono);
+  text-transform: none;
+}
+
+.shell-bar-fresh {
+  z-index: 9998;
+  border-top-color: rgba(20, 184, 166, 0.4);
+}
+
+.shell-bar-text {
+  flex: 1;
+  color: rgba(244, 244, 246, 0.8);
+  font-size: 11px;
+  letter-spacing: 1px;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.shell-bar-hint {
+  color: rgba(20, 184, 166, 0.7);
+  font-size: 9px;
+}
+
+.shell-bar-go {
+  flex: none;
+  padding: 9px 14px;
+  border: 1px solid var(--teal);
+  border-radius: 6px;
+  background: none;
+  color: var(--teal);
+  font-family: inherit;
+  font-size: 10px;
+  letter-spacing: 2px;
+  cursor: pointer;
+}
+
+.shell-bar-no {
+  flex: none;
+  padding: 6px;
+  border: none;
+  background: none;
+  color: rgba(244, 244, 246, 0.4);
+  font-family: var(--naked);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #kenos-splash {
+    transition: none;
+  }
+
+  .splash-word {
+    animation: none;
+    opacity: 0.7;
+  }
+}
+
+/* ── The portrait guard (portrait_guard.dart): portrait is KENOS's
+   posture. Wide viewports are welcomed; only a held phone lying flat
+   meets this quiet veil — above every sheet, every bar, the veil of
+   the first paint itself. app/portrait.ts decides. ── */
+#portrait-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  background: var(--void);
+  text-align: center;
+}
+
+.portrait-word {
+  margin: 0;
+  color: rgba(244, 244, 246, 0.9);
+  font-family: var(--serif);
+  font-size: 21px;
+  font-style: italic;
+}
+
+.portrait-hint {
+  margin: 22px 0 0;
+  color: rgba(20, 184, 166, 0.75);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 3px;
+}
+
+/* The hand of the page has nothing to show under the veil. */
+body.is-lying-flat #cursor,
+body.is-lying-flat #hold-ring {
+  display: none;
 }
 
 html,
@@ -78,7 +216,8 @@ body {
   cursor: crosshair;
 }
 
-/* Named bodies: an orientation cue the 2D sky only whispers on hover. */
+/* The named bodies (map_screen.dart): the hovered world's name, a label
+   the pointer wakes — a whisper on hover, never a permanent caption. */
 #labels {
   position: fixed;
   inset: 0;
@@ -92,15 +231,22 @@ body.is-whispering #labels {
   opacity: 0.12;
 }
 
+/* Named bodies: the name floats beside the body the pointer rests on —
+   desktop only, as the 2D sky's MouseRegion has it (map_screen.dart,
+   _onFieldHover); never permanent, never under a touch. A pill of the
+   void, a strong hairline, the mono voice. */
 .body-label {
   position: absolute;
   top: 0;
   left: 0;
-  margin: 14px 0 0 10px;
+  padding: 5px 10px;
   font-size: 9px;
   letter-spacing: 3px;
   white-space: nowrap;
-  color: rgba(244, 244, 246, 0.42);
+  color: rgba(244, 244, 246, 0.75);
+  background: rgba(3, 5, 8, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
   transition: opacity 550ms ease;
 }
 
@@ -624,37 +770,161 @@ body.is-symphony #hint {
   }
 }
 
-/* The CARTE DU CIEL: the system at a glance, the eye and its field. */
-#skymap {
+/* ── LA CARTE DU CIEL (sky_map_sheet.dart) ── a sheet as the product's
+   own, over its veil: the card of the void at 380 (460 from 700 px —
+   V3.44), twenty of padding, the Dart's hairline at 0.18 and eight of
+   radius, centred, no taller than the window less its sixteen; the
+   square hublot takes the whole width. The words are the Dart's, grown
+   to be read on a phone: the names never under eleven, the legend at
+   thirteen. The barrier is black54, a touch outside closes. */
+#skymap-veil {
   position: fixed;
-  bottom: 108px;
-  left: 20px;
-  z-index: 3;
-  width: 220px;
-  height: 220px;
-  background: rgba(7, 9, 15, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 50%;
-  cursor: pointer;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  inset: 0;
+  z-index: 6;
+  background: rgba(0, 0, 0, 0.54);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease-in;
 }
 
-/* The legend stands at the map's foot, on its right — the corner below
-   stays the origin node's. */
-#skymap-legend {
-  position: fixed;
-  bottom: 116px;
-  left: 256px;
-  z-index: 3;
-  width: 320px;
-  margin: 0;
-  font-size: 8px;
-  letter-spacing: 2px;
-  line-height: 1.9;
-  color: rgba(244, 244, 246, 0.4);
-  pointer-events: none;
+body.is-map #skymap-veil {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 450ms ease-out;
 }
+
+#skymap {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 7;
+  box-sizing: border-box;
+  width: min(380px, calc(100vw - 36px));
+  max-height: calc(100vh - 32px);
+  padding: 20px;
+  overflow-y: auto;
+  background: var(--void);
+  border: 1px solid rgba(244, 244, 246, 0.18);
+  border-radius: 8px;
+  transform: translate(-50%, -50%);
+  animation: skymap-in 450ms ease-out;
+}
+
+@media (min-width: 700px) {
+  #skymap {
+    width: min(460px, calc(100vw - 36px));
+  }
+}
+
+@keyframes skymap-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+#skymap-title {
+  margin: 0;
+  font: 400 12px/1.35 var(--mono);
+  letter-spacing: 4px;
+  text-align: center;
+  text-transform: uppercase;
+  color: rgba(34, 211, 238, 0.85);
+}
+
+#skymap-canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  margin-top: 16px;
+  cursor: default;
+  touch-action: manipulation;
+}
+
+#skymap-hint {
+  margin: 12px 0 0;
+  font: 400 10px/1.6 var(--mono);
+  letter-spacing: 2px;
+  text-align: center;
+  color: rgba(244, 244, 246, 0.35);
+}
+
+/* The seven departures: a wrap centred, each a 44 px target; the three
+   anchors wear their theme's halo, the wanderers the light at half (the
+   colour is set by hand from the tokens); under the pointer, it lights. */
+#skymap-bodies {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.skymap-body {
+  min-width: 64px;
+  min-height: 44px;
+  padding: 0 10px;
+  font: 400 11px/44px var(--mono);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: filter 160ms ease;
+}
+
+.skymap-body:hover {
+  filter: brightness(1.6);
+}
+
+.skymap-body:focus-visible,
+#skymap-close:focus-visible {
+  outline: 1px solid rgba(34, 211, 238, 0.8);
+  outline-offset: -1px;
+}
+
+/* The legend breathes wider than the column: its fourth line — the
+   longest — holds whole on a 390 px phone at thirteen. */
+#skymap-legend {
+  margin: 6px -8px 0;
+  font: italic 400 13px/1.8 var(--serif);
+  text-align: center;
+  color: rgba(244, 244, 246, 0.5);
+}
+
+/* REFERMER: the Dart's TextButton — a word, no frame. */
+#skymap-close {
+  display: block;
+  min-width: 64px;
+  min-height: 44px;
+  margin: 0 auto;
+  padding: 0 16px;
+  font: 400 11px/44px var(--mono);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--light);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+#skymap-close:hover {
+  color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #skymap {
+    animation: none;
+  }
+
+  #skymap-veil,
+  body.is-map #skymap-veil {
+    transition: none;
+  }
+}
+/* ── End of LA CARTE DU CIEL ── */
 
 /* The Mindful Hold's charge ring. */
 #hold-ring {
@@ -678,13 +948,6 @@ body.is-symphony #hint {
 
 #hold-ring .track {
   stroke: rgba(255, 255, 255, 0.08);
-}
-
-#hold-arc {
-  stroke: var(--cyan);
-  stroke-linecap: round;
-  transform: rotate(-90deg);
-  transform-origin: 50% 50%;
 }
 
 #machine-whisper {
@@ -1067,46 +1330,29 @@ body.is-symphony #hint {
   min-width: 220px;
 }
 
-/* The signal: two doors of its own (BRÛLER, PLUS TARD) — the sheet
-   itself is not one. */
-#reception .foot {
-  margin-top: 6px;
-}
-
-#reception-later {
-  margin-top: 4px;
-}
-
-#reception-tale {
-  margin: 14px 0 14px;
-  font-size: 16px;
-  line-height: 1.5;
-}
-
-#reception-meta {
+/* PARTAGER CE LIEU is a plain hand (celestial_plaque.dart: a
+   TextButton, the mono at nine over three, in the light at four
+   tenths) — the plaque has one door, VOYAGER. Eight between them (the
+   rail's own gap); a finger still gets its forty-four. */
+#plaque-share {
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 22px;
   font-size: 9px;
-  letter-spacing: 2.5px;
-  line-height: 1.8;
-  color: rgba(245, 158, 11, 0.8);
+  color: rgba(244, 244, 246, 0.4);
+  background: transparent;
+  border-color: transparent;
+  border-radius: 0;
 }
 
-#reception .mono-hint {
-  margin-top: 18px;
+#plaque-share:hover {
+  color: rgba(244, 244, 246, 0.65);
+  background: transparent;
+  border-color: transparent;
 }
 
-#reception-trace {
-  margin: 8px 0 4px;
-  font-family: var(--serif);
-  font-size: 20px;
-  font-style: italic;
-  color: var(--light);
-}
-
-#reception-burn {
-  display: block;
-  width: 100%;
-  margin-top: 14px;
-}
+/* The signal (reception_sheet.dart) lives with the reading, under the
+   whole veil — at the end of this file. */
 
 /* The Mirror. */
 #mirror {
@@ -1764,8 +2010,25 @@ body.is-symphony #hint {
 
 /* ── The impact (impact_screen.dart) ───────────────────────────────── */
 #impact {
-  max-height: calc(100vh - 32px);
+  /* The room a sheet leaves (the shell's bars rule, phase 4): 6vh under,
+     16px above — at every height, the head never climbs out of the sky. */
+  max-height: calc(94vh - 16px - var(--kenos-bar-h, 0px));
   overflow-y: auto;
+  /* The head carries the sheet's breath above it (see below). */
+  padding-top: 0;
+}
+
+/* The Dart's Impact is a Scaffold: its title bar stays while the ledger
+   scrolls. The head holds the top of the scrolling sheet, flush under its
+   border and bleeding to its edges, on the sheet's own ground — the door
+   FERMER stays in reach at the end of the ledger. */
+#impact .sheet-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 -30px;
+  padding: 26px 30px 14px;
+  background: var(--void-deep);
 }
 
 body.is-impact #hint {
@@ -1786,18 +2049,12 @@ body.is-impact #hint {
   color: rgba(244, 63, 94, 0.7);
 }
 
-#impact-observation,
-#impact-confirm {
+#impact-observation {
   margin-top: 14px;
   padding: 30px 20px;
   text-align: center;
   border: 1px solid rgba(34, 211, 238, 0.3);
   border-radius: 12px;
-}
-
-#impact-confirm {
-  margin-top: 16px;
-  border-color: rgba(244, 63, 94, 0.3);
 }
 
 .impact-phrase {
@@ -1808,10 +2065,6 @@ body.is-impact #hint {
   line-height: 1.5;
   color: var(--teal);
   text-wrap: balance;
-}
-
-#impact-confirm .impact-phrase {
-  color: rgba(244, 244, 246, 0.92);
 }
 
 .impact-motto {
@@ -1861,12 +2114,8 @@ body.is-impact #hint {
   color: rgba(244, 244, 246, 0.5);
 }
 
-#impact-extinguish {
-  color: rgba(245, 158, 11, 0.55);
-}
-
 /* ROSE — the law reserves it for destruction: the one place a traveller
-   meets it on their own body. */
+   meets it on their own body, the ember's barrier. */
 .door.is-rose {
   color: var(--rose);
   background: transparent;
@@ -1975,10 +2224,21 @@ body.is-impact #hint {
 
 .aube-touch {
   margin: 26px 0 0;
+  padding: 12px 18px;
+  font-family: var(--mono);
   font-size: 9px;
   letter-spacing: 4px;
   text-transform: uppercase;
   color: rgba(244, 244, 246, 0.35);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.aube-touch:focus-visible {
+  outline: 1px solid rgba(245, 158, 11, 0.7);
+  outline-offset: 2px;
+  color: rgba(244, 244, 246, 0.6);
 }
 
 /* A held phone: from the foot up — the hint, the stances beside the
@@ -2021,26 +2281,34 @@ body.is-impact #hint {
     bottom: 16px;
   }
 
+  /* The CARTE rises from the foot on a phone (sky_map_sheet.dart, V3.28b:
+     sixteen above and below — the card scrolls before it overflows). Its
+     card is taller than the product's — 44 px targets, a legend at 13 —
+     and the shell's install bar (91 px, above every veil) keeps its room:
+     the card stands a breath above it, the HUD's rows stay in sight
+     under the veil. */
   #skymap {
-    top: 112px;
-    bottom: auto;
-    left: 16px;
-    width: 172px;
-    height: 172px;
+    top: auto;
+    bottom: 100px;
+    max-height: calc(100vh - 116px);
+    transform: translate(-50%, 0);
   }
 
-  #skymap-legend {
-    display: none;
+  #skymap-hint {
+    margin-top: 10px;
+  }
+
+  #skymap-bodies {
+    margin-top: 6px;
   }
 
   .sheet {
     bottom: 152px;
   }
 
-  /* The impact scrolls inside the room the stances leave it. */
-  #impact {
-    max-height: calc(100vh - 172px);
-  }
+  /* The impact keeps the one rule above: its room follows the sheet's own
+     foot (the shell's bars rule), not the stances', which wait in the dark
+     while a sheet stands. */
 
   #mirror .sheet-head .serif-sub {
     font-size: 14px;
@@ -2178,6 +2446,7 @@ body.is-impact #hint {
   height: 44px;
   padding: 0 0 0 3px;
   font: inherit;
+  font-family: var(--naked);
   font-size: 15px;
   color: var(--teal);
   background: transparent;
@@ -2632,8 +2901,10 @@ body.is-corpse #hint {
   margin-top: 12px;
 }
 
-/* The guide to the rings: once, over the sky — the Aube's own stage. */
-#guide {
+/* The guides — the rings' and the Symphonie's: once, over the sky, the
+   Aube's own stage. */
+#guide,
+#symphony-guide {
   position: fixed;
   inset: 0;
   z-index: 11;
@@ -2650,6 +2921,10 @@ body.is-corpse #hint {
   color: rgba(99, 102, 241, 0.85);
 }
 
+.aube-name.is-teal {
+  color: rgba(20, 184, 166, 0.85);
+}
+
 .guide-body {
   margin: 22px 0 0;
   font-family: var(--serif);
@@ -2659,7 +2934,13 @@ body.is-corpse #hint {
   color: rgba(244, 244, 246, 0.7);
 }
 
-#guide-enter {
+/* The Symphonie's veil: the strangers' lines in teal, as the product drew them. */
+.guide-body.is-teal {
+  color: rgba(20, 184, 166, 0.75);
+}
+
+#guide-enter,
+#symphony-guide-enter {
   margin-top: 30px;
 }
 
@@ -2713,3 +2994,2994 @@ body.is-corpse #hint {
     transform: scale(1);
   }
 }
+
+/* ── Vestiges (widgets/vestige.dart, vestige_library_sheet.dart) ──────
+   A shard read on the sky: its nature, its text, its credit, the
+   reliquaire's door. LA BIBLIOTHÈQUE DU VIDE: the day's whole field at
+   rest, read at leisure. French only — the vestiges never wore the voice. */
+body.is-library #hint {
+  opacity: 0;
+}
+
+/* A long press is not a tap: no selection, no callout on CARTE. */
+[data-gate="map"] {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#vestige {
+  width: min(520px, calc(100vw - 32px));
+  text-align: center;
+  cursor: pointer;
+}
+
+#vestige-kind {
+  font-size: 9px;
+  letter-spacing: 4px;
+  color: rgba(244, 244, 246, 0.45);
+}
+
+#vestige-text {
+  margin: 30px 0 26px;
+  font-family: var(--serif);
+  font-size: 19px;
+  font-style: italic;
+  line-height: 1.8;
+  white-space: pre-line;
+  color: rgba(244, 244, 246, 0.92);
+}
+
+#vestige-source {
+  margin-bottom: 36px;
+  letter-spacing: 2px;
+  color: rgba(20, 184, 166, 0.55);
+}
+
+#vestige-keep {
+  letter-spacing: 2px;
+}
+
+#vestige-keep-ack {
+  margin-bottom: 16px;
+  font-size: 8.5px;
+}
+
+#vestige-note {
+  margin: 20px 0 0;
+  font-size: 8px;
+  letter-spacing: 3px;
+  color: rgba(244, 244, 246, 0.25);
+}
+
+#vestige-library {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  padding-top: calc(26px + env(safe-area-inset-top, 0px));
+  background: rgba(3, 5, 8, 0.87);
+  font-family: var(--mono);
+  opacity: 1;
+  transition: opacity 450ms ease;
+  outline: none;
+}
+
+#vestige-library[hidden] {
+  display: none;
+}
+
+/* The head as the Dart's column (vestige_library_sheet.dart): the name
+   and its rule centred — FERMER, the page's own door, stands at the
+   right without pulling them. */
+.library-head {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  padding: 0 16px;
+}
+
+.library-words {
+  grid-column: 2;
+  text-align: center;
+}
+
+#vestige-library-close {
+  grid-column: 3;
+  justify-self: end;
+}
+
+.library-name {
+  font-size: 10px;
+  letter-spacing: 4px;
+  color: rgba(34, 211, 238, 0.85);
+}
+
+.library-rule {
+  margin-top: 6px;
+  font-size: 7.5px;
+  letter-spacing: 2px;
+  color: rgba(244, 244, 246, 0.32);
+}
+
+.library-field {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0 8px;
+}
+
+#vestige-field-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.library-shards {
+  position: absolute;
+  inset: 0;
+}
+
+/* One quiet stop per shard — the keyboard's (Tab, ESPACE, ENTRER); the
+   finger's touch is the field's own, resolved by the nearest shard. */
+.library-shard {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.library-shard:focus-visible {
+  outline: 1px solid rgba(20, 184, 166, 0.6);
+  outline-offset: 2px;
+}
+
+/* The reading plaque stands in a fixed foot (34 px when empty): the
+   field never jumps when a shard is chosen. */
+.library-plaque {
+  box-sizing: border-box;
+  margin: 0 22px calc(14px + env(safe-area-inset-bottom, 0px));
+  padding: 20px 20px 12px;
+  max-height: 40vh;
+  overflow-y: auto;
+  text-align: center;
+  background: var(--void);
+  border: 1px solid rgba(244, 244, 246, 0.18);
+  border-radius: 10px;
+}
+
+.library-plaque[hidden] {
+  display: block;
+  height: 34px;
+  margin-bottom: 0;
+  padding: 0;
+  overflow: hidden;
+  visibility: hidden;
+  background: none;
+  border: 0;
+}
+
+#vestige-plaque-kind {
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: rgba(20, 184, 166, 0.8);
+}
+
+#vestige-plaque-text {
+  margin: 12px 0 10px;
+  font-family: var(--serif);
+  font-size: 14.5px;
+  font-style: italic;
+  line-height: 1.75;
+  white-space: pre-line;
+  color: rgba(244, 244, 246, 0.88);
+}
+
+#vestige-plaque-source {
+  margin-bottom: 6px;
+  font-size: 8px;
+  letter-spacing: 2px;
+  color: rgba(244, 244, 246, 0.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #vestige-library {
+    transition: none;
+  }
+}
+/* ── End of the vestiges ── */
+
+/* ── Observatoire (lib/features/observatory) ─────────────────────────
+   The guardian's page over the sky: the threshold, the nine panels of
+   the ledger, RETRANCHER's rose question, LE SEMEUR D'ÉCLATS. Shapes
+   and counts in Space Mono, the notes in the serif — the Dart's own
+   grammar. French only. */
+body.is-observatoire #hud,
+body.is-observatoire #stances,
+body.is-observatoire #fold,
+body.is-observatoire #origin,
+body.is-observatoire #hint,
+body.is-observatoire #cursor {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+#observatoire,
+#eclats {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-top: calc(18px + env(safe-area-inset-top, 0px));
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(20, 184, 166, 0.05), transparent 55%),
+    var(--void);
+  font-family: var(--mono);
+  opacity: 0;
+  outline: none;
+  transition: opacity 450ms ease;
+  -webkit-overflow-scrolling: touch;
+}
+
+#observatoire.is-open,
+#eclats.is-open {
+  opacity: 1;
+}
+
+.observatoire-column {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0 26px calc(40px + env(safe-area-inset-bottom, 0px));
+}
+
+/* The header stays over the scroll: the way out and the two gestures
+   never leave the hand (RAFRAÎCHIR is a gesture — the Dart's). */
+.observatoire-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 -6px 24px;
+  padding: 8px 6px;
+  background: linear-gradient(var(--void) 70%, rgba(3, 5, 8, 0));
+}
+
+.observatoire-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 10px;
+  margin-left: auto;
+}
+
+.observatoire-actions .quiet {
+  margin: 0;
+  padding: 6px 4px;
+}
+
+.quiet.small.is-ember {
+  color: rgba(245, 158, 11, 0.8);
+}
+
+/* The threshold (guardian_gate_sheet.dart): a glass card, the sole CTA
+   carrying its own light. */
+.observatoire-gate {
+  box-sizing: border-box;
+  max-width: 420px;
+  margin: 6vh auto 0;
+  padding: 34px 24px;
+  text-align: center;
+  background: rgba(7, 9, 15, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+}
+
+.obs-epigraph {
+  margin: 14px 0 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: rgba(244, 244, 246, 0.65);
+  white-space: pre-line;
+}
+
+.obs-epigraph.is-teal {
+  margin: 0 0 34px;
+  font-size: 16px;
+  color: var(--teal);
+}
+
+.observatoire-field {
+  display: block;
+  margin-top: 16px;
+  text-align: left;
+}
+
+.observatoire-field:first-of-type {
+  margin-top: 30px;
+}
+
+.observatoire-field-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: rgba(244, 244, 246, 0.45);
+}
+
+.observatoire-input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 14px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--light);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 2px;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+  transition: border-color 550ms ease;
+}
+
+.observatoire-input:focus {
+  border-color: rgba(20, 184, 166, 0.5);
+}
+
+.observatoire-input::placeholder {
+  color: rgba(244, 244, 246, 0.25);
+}
+
+.observatoire-gate-error {
+  margin: 18px 0 0;
+  font-size: 10px;
+  letter-spacing: 1px;
+  line-height: 1.7;
+  /* Refused words are answered with ember warmth, never with destruction's rose. */
+  color: rgba(245, 158, 11, 0.85);
+}
+
+.observatoire-cross {
+  display: block;
+  width: 100%;
+  margin-top: 28px;
+  padding: 15px 22px;
+  color: var(--light);
+  background: transparent;
+  border-color: rgba(20, 184, 166, 0.45);
+}
+
+.observatoire-cross:focus-visible,
+.obs-tab:focus-visible,
+.obs-pill:focus-visible {
+  outline: 1px solid rgba(20, 184, 166, 0.6);
+  outline-offset: 2px;
+}
+
+/* The centered phases: CHARGEMENT…, LE CIEL SE DÉROBE, L'ÉTHER EST
+   ENCORE SILENCIEUX. */
+.observatoire-centered {
+  margin-top: 32vh;
+  text-align: center;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: rgba(244, 244, 246, 0.4);
+}
+
+.observatoire-panel-word {
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: 2px;
+  line-height: 1.8;
+  color: rgba(244, 244, 246, 0.5);
+}
+
+.observatoire-panel .door {
+  margin-top: 24px;
+}
+
+/* The ledger's grammar: a section label, a line of label and value, a
+   note in the serif. */
+.obs-section {
+  margin: 38px 0 14px;
+  font: inherit;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 2px;
+  color: rgba(244, 244, 246, 0.5);
+}
+
+.obs-note {
+  margin: 10px 0;
+  font-size: 12px;
+  line-height: 1.7;
+  text-align: center;
+  color: rgba(244, 244, 246, 0.55);
+}
+
+.obs-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.obs-line-label {
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: rgba(244, 244, 246, 0.45);
+}
+
+.obs-line-value {
+  font-size: 12px;
+  color: var(--light);
+}
+
+/* 1 — L'ÉTAT DU CIEL: two measures to a row, an honest ceiling on
+   tablets — never a squeeze. */
+.obs-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(96px, 176px));
+  justify-content: center;
+  gap: 12px;
+}
+
+.obs-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 16px 14px;
+  border: 1px solid;
+  border-radius: 8px;
+}
+
+.obs-card-label {
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.obs-card-value {
+  margin-top: 6px;
+  font-family: var(--serif);
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+/* 2 — LE SPECTRE. */
+.obs-spectrum-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 4px;
+}
+
+.obs-spectrum-head .obs-section {
+  margin: 38px 0 0;
+}
+
+.obs-spectrum-head .obs-tab,
+.obs-tabs .obs-tab {
+  margin: 0;
+  padding: 8px;
+  font-size: 8.5px;
+  letter-spacing: 1.5px;
+  color: rgba(244, 244, 246, 0.4);
+}
+
+.obs-spectrum-head .obs-tab[aria-pressed="true"],
+.obs-tabs .obs-tab[aria-pressed="true"] {
+  color: rgba(244, 244, 246, 0.9);
+  cursor: default;
+}
+
+.obs-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.obs-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 18px;
+  margin-top: 8px;
+}
+
+.obs-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.obs-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+}
+
+.obs-spectrum {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}
+
+/* 3 — LES MESURES: the seven counters the bars never drew. */
+.obs-measures {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 18px;
+  row-gap: 10px;
+  margin: 14px 0 0;
+}
+
+.obs-measures dd {
+  margin: 0;
+}
+
+/* 5 — LA GRILLE DES SECTEURS: indigo, cell by cell. */
+.obs-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--grid-size, 8), 1fr);
+  gap: 2px;
+  max-width: 280px;
+  aspect-ratio: 1;
+  margin: 14px auto 10px;
+}
+
+.obs-cell {
+  display: block;
+  border-radius: 2px;
+}
+
+/* 6 — L'ÂGE DE LA DÉRIVE: one bar, three ages. */
+.obs-age-bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  margin: 14px 0;
+}
+
+.obs-age-part {
+  display: block;
+  height: 100%;
+}
+
+.obs-census {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.obs-census .obs-line-label {
+  flex: 1;
+}
+
+/* 7 — LES SIGNALEMENTS: one row per reported artifact. */
+.obs-report {
+  margin-bottom: 12px;
+  padding: 14px;
+  border: 1px solid rgba(34, 211, 238, 0.3);
+  border-radius: 8px;
+}
+
+.obs-report-motif {
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: rgba(34, 211, 238, 0.85);
+}
+
+.obs-report-line {
+  margin: 6px 0 0;
+  font-size: 8.5px;
+  letter-spacing: 1px;
+  color: rgba(244, 244, 246, 0.5);
+}
+
+.obs-report-acts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.obs-report-acts .quiet {
+  margin-top: 10px;
+}
+
+.obs-retract-error {
+  margin: 0 0 12px;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  text-align: center;
+  color: rgba(251, 129, 133, 0.8);
+}
+
+.quiet.is-teal {
+  color: rgba(20, 184, 166, 0.9);
+}
+
+/* ROSE — the law reserves it for destruction: RETRANCHER is the
+   guardian's one. */
+.quiet.is-rose {
+  color: #fb7185;
+}
+
+.quiet.is-dim {
+  color: rgba(244, 244, 246, 0.45);
+}
+
+/* 9 — the way out. */
+.obs-wide {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding: 15px 22px;
+}
+
+.obs-archive-word {
+  margin: 14px 0 0;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  line-height: 1.7;
+  text-align: center;
+  color: rgba(20, 184, 166, 0.8);
+}
+
+/* RETRANCHER's question: rose, centered, a touch outside lets it live. */
+#observatoire-retract {
+  z-index: 12;
+  width: min(380px, calc(100vw - 32px));
+  background: var(--void);
+  border-color: rgba(244, 63, 94, 0.4);
+  border-radius: 8px;
+  cursor: default;
+}
+
+#observatoire-retract .guard-title.is-rose {
+  color: var(--light);
+}
+
+#observatoire-retract .quiet {
+  margin-top: 0;
+}
+
+/* LE SEMEUR D'ÉCLATS: the shelves, the harvest. */
+.obs-shards {
+  margin-top: 14px;
+}
+
+.obs-shard {
+  margin-bottom: 12px;
+  padding: 16px;
+  border: 1px solid rgba(20, 184, 166, 0.3);
+  border-radius: 8px;
+}
+
+.obs-shard-kind {
+  margin: 0;
+  font-size: 8.5px;
+  letter-spacing: 1.5px;
+  color: rgba(34, 211, 238, 0.8);
+}
+
+/* Culture in clear: the guardian may keep it. */
+.obs-shard-text {
+  margin: 10px 0 0;
+  font-family: var(--serif);
+  font-size: 15.5px;
+  font-style: italic;
+  line-height: 1.7;
+  color: rgba(244, 244, 246, 0.9);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.obs-shard-source {
+  margin: 8px 0 0;
+  font-size: 8.5px;
+  letter-spacing: 1px;
+  color: rgba(20, 184, 166, 0.6);
+}
+
+.obs-shard-acts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.obs-shard-acts.is-end {
+  justify-content: flex-end;
+}
+
+.obs-shard-acts .quiet {
+  margin-top: 12px;
+}
+
+/* The library's row: the lever at the end, a retired shard resting. */
+.obs-shard.is-retired {
+  border-color: rgba(244, 244, 246, 0.12);
+}
+
+.obs-shard.is-retired .obs-shard-kind,
+.obs-shard.is-retired .obs-shard-text {
+  color: rgba(244, 244, 246, 0.35);
+}
+
+.obs-shard.is-retired .obs-shard-text {
+  font-size: 13.5px;
+}
+
+.obs-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.obs-pill {
+  min-width: 44px;
+  min-height: 40px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 10px;
+  color: rgba(244, 244, 246, 0.6);
+  background: var(--void);
+  border: 1px solid rgba(244, 244, 246, 0.25);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: border-color 550ms ease, color 550ms ease;
+}
+
+.obs-pill[aria-checked="true"] {
+  color: rgba(20, 184, 166, 0.95);
+  background: rgba(20, 184, 166, 0.1);
+  border-color: rgba(20, 184, 166, 0.8);
+}
+
+.obs-theme {
+  margin-top: 12px;
+  padding: 12px 14px;
+  font-family: var(--serif);
+  font-size: 15px;
+  font-style: italic;
+  border-radius: 0;
+}
+
+.obs-theme::placeholder {
+  font-size: 13px;
+}
+
+.obs-sow-word {
+  margin: 10px 0 0;
+  font-size: 8.5px;
+  letter-spacing: 1.5px;
+  line-height: 1.7;
+  text-align: center;
+  white-space: pre-line;
+  color: rgba(20, 184, 166, 0.8);
+}
+
+/* A long press is not a tap: no selection, no callout on the node. */
+#origin {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #observatoire,
+  #eclats,
+  .obs-pill {
+    transition: none;
+  }
+}
+/* ── End of the observatoire ── */
+
+/* ── Salons (salon_claim_screen.dart, salon_share_sheet.dart, salon_anchor_store.dart) ──
+   The doors this device holds: ember seeds on the sky, visible to their
+   holder alone; the invited guest's threshold and the link shown once —
+   two full screens of void, as the product's own panels; the untouched
+   door's question. The salons were never translated: French only. */
+
+/* While a salon layer stands, the sky's furniture waits in the dark —
+   as it does behind the Seuil. */
+body.is-salon #hud,
+body.is-salon #stances,
+body.is-salon #fold,
+body.is-salon #origin,
+body.is-salon #hint,
+body.is-salon #labels,
+body.is-salon #cursor,
+body.is-salon #hold-ring {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.salon-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  padding: 18px 26px 26px;
+  overflow-y: auto;
+  background: var(--void);
+  transition: opacity 500ms ease;
+}
+
+.salon-layer[hidden] {
+  display: none;
+}
+
+/* The link's panel stands above every sheet: nothing reaches the sky
+   through it. */
+#salon-share {
+  z-index: 9;
+}
+
+/* The blind line stands over the claim: the claim no longer takes a
+   touch, and the void behind it says nothing. */
+#salon-claim.is-behind {
+  pointer-events: none;
+}
+
+.salon-inner {
+  box-sizing: border-box;
+  width: min(560px, 100%);
+  text-align: center;
+}
+
+.salon-inner .sheet-head {
+  justify-content: space-between;
+}
+
+.salon-inner .sheet-head .kicker {
+  letter-spacing: 4px;
+}
+
+.kicker.is-ember {
+  color: rgba(245, 158, 11, 0.6);
+}
+
+.mono-label.is-ember {
+  color: rgba(245, 158, 11, 0.8);
+}
+
+.salon-inner .corpse-title {
+  margin-top: 36px;
+  /* The Dart's titles break where they say so (\n). */
+  white-space: pre-line;
+}
+
+.salon-inner .doors {
+  margin-top: 28px;
+}
+
+/* The door has not answered yet: an ember ring, turning (the Dart's
+   CircularProgressIndicator, 18 px, a hairline). */
+.salon-wait {
+  display: grid;
+  place-items: center;
+  padding: 40px 0 28px;
+}
+
+.salon-wait[hidden] {
+  display: none;
+}
+
+.salon-spinner {
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 1.2px solid rgba(245, 158, 11, 0.22);
+  border-top-color: var(--ember);
+  border-radius: 50%;
+  animation: salon-turn 1100ms linear infinite;
+}
+
+@keyframes salon-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+#salon-figure {
+  display: block;
+  width: 150px;
+  height: 150px;
+  margin: 8px auto 0;
+}
+
+#salon-claim-invited .corpse-title {
+  margin-top: 26px;
+}
+
+#salon-claim-pose {
+  margin-top: 22px;
+}
+
+#salon-claim-invited .mono-hint.is-dim {
+  margin-top: 14px;
+}
+
+/* The key, once: selectable, framed in ember — never elsewhere. */
+.salon-link {
+  margin: 30px 0 0;
+  padding: 12px 14px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 1.7;
+  letter-spacing: 1px;
+  word-break: break-all;
+  user-select: all;
+  color: rgba(244, 244, 246, 0.85);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+#salon-share .mono-hint {
+  letter-spacing: 2px;
+  line-height: 1.8;
+  color: rgba(245, 158, 11, 0.75);
+}
+
+#salon-share-done {
+  margin-top: 18px;
+}
+
+/* The untouched door's question: a void panel, ember-framed, its shadow
+   dimming the whole sky around it (the Dart's barrier) without taking a
+   touch from it. */
+.salon-question {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 6;
+  box-sizing: border-box;
+  width: min(380px, calc(100vw - 32px));
+  padding: 24px;
+  text-align: center;
+  background: var(--void);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  border-radius: 8px;
+  box-shadow: 0 0 0 100vmax rgba(3, 5, 8, 0.54);
+  transform: translate(-50%, -50%);
+}
+
+.salon-question[hidden] {
+  display: none;
+}
+
+.salon-question .mono-label {
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+.salon-question .serif-sub {
+  margin: 14px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgba(244, 244, 246, 0.6);
+}
+
+.salon-question .quiet {
+  margin-top: 12px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+}
+
+/* The anchors on the sky: laid over the canvas, beneath the HUD — the
+   layer takes no touch, each door takes its own. */
+#salon-anchors {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* A held door: a constellation's gate (68 CSS px, grown by the eye —
+   salons.ts sizes it), an ember seed at its heart and a thin ember halo,
+   nothing more. The holder sees WHERE the ring sleeps, never WHAT it
+   holds (_SalonAnchorPainter). ROSE stays reserved for destruction, and
+   nothing here moves on its own. */
+.salon-anchor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.salon-anchor[hidden] {
+  display: none;
+}
+
+.salon-anchor > span {
+  position: absolute;
+  display: block;
+  box-sizing: border-box;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.salon-anchor-seed,
+.salon-anchor-mine {
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+
+.salon-anchor-seed {
+  width: 4.2px;
+  height: 4.2px;
+  background: rgba(245, 158, 11, 0.9);
+}
+
+.salon-anchor-halo {
+  inset: 14px;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+/* 'Ta main est dans ce corps' — the shared orbit grammar, ember. */
+.salon-anchor-mine {
+  display: none;
+  width: 8.4px;
+  height: 8.4px;
+  border: 1.1px solid rgba(245, 158, 11, 0.45);
+}
+
+.salon-anchor.is-mine .salon-anchor-mine {
+  display: block;
+}
+
+.salon-anchor:focus-visible {
+  outline: 1px solid rgba(245, 158, 11, 0.6);
+  outline-offset: 4px;
+}
+
+/* The sowing sheet, dressed for a salon (corpse_screen.dart): its name
+   in ember, its title breaking where the Dart's does. */
+#sow.is-salon .sheet-head .kicker {
+  color: rgba(245, 158, 11, 0.6);
+}
+
+#sow-title {
+  white-space: pre-line;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .salon-layer {
+    transition: none;
+  }
+
+  .salon-spinner {
+    animation: none;
+  }
+}
+/* ── End of the salons ── */
+
+/* ── Braise ───────────────────────────────────────────────────────────
+   LA BRAISE, three stages over the sky (braise_claim_screen.dart,
+   braise_forge_sheet.dart, braise_extinguish_sheet.dart): a voidBlack
+   ground, the Dart's own measure (560 px, 26 / 18 / 26 / 26), Space Mono
+   for the name, the serif italic for the word. The claim's landing stands
+   UNDER the Seuil (its threshold is that door) and under L'Aube; the two
+   barriers stand over everything: nothing but their words closes them.
+   The Impact's forge line is the Dart's too (impact_screen.dart,
+   _BraiseForgeLine): mono 8, ember. No haptic, no sound — the Dart has
+   none here. */
+
+body.is-braise #hud,
+body.is-braise #stances,
+body.is-braise #fold,
+body.is-braise #origin,
+body.is-braise #hint {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.braise-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+  padding: 24px;
+  overflow-y: auto;
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(245, 158, 11, 0.06), transparent 58%),
+    var(--void);
+  animation: braise-fade 500ms ease;
+}
+
+.braise-stage.is-barrier {
+  z-index: 12;
+  background: var(--void);
+}
+
+@keyframes braise-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Auto margins centre the stage's measure — and give way when it grows
+   taller than the window: the sheet then starts at its top and scrolls,
+   as the Dart's SingleChildScrollView does. */
+.braise-inner {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: min(560px, 100%);
+  margin: auto;
+  padding: 18px 26px 26px;
+  text-align: center;
+}
+
+.braise-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+}
+
+.braise-name {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 4px;
+  color: rgba(245, 158, 11, 0.6);
+}
+
+/* ROSE is reserved for destruction — the extinguishing is the one place
+   a traveller meets it on their own body. */
+.braise-name.is-rose {
+  color: rgba(244, 63, 94, 0.7);
+}
+
+.braise-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 26px;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.5;
+  color: rgba(244, 244, 246, 0.92);
+  text-wrap: balance;
+}
+
+.braise-body {
+  margin: 24px 0 0;
+  font-family: var(--serif);
+  font-size: 16px;
+  font-style: italic;
+  line-height: 1.9;
+  white-space: pre-line;
+  color: rgba(244, 244, 246, 0.62);
+}
+
+.braise-resolving {
+  padding: 40px 0 28px;
+}
+
+/* The ember ring: 18 px, a 1.2 px stroke, turning — and no word. */
+.braise-ring {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 1.2px solid rgba(245, 158, 11, 0.25);
+  border-top-color: var(--ember);
+  border-radius: 50%;
+  animation: braise-turn 900ms linear infinite;
+}
+
+@keyframes braise-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.braise-word {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.braise-word .braise-title {
+  margin-top: 40px;
+}
+
+.braise-word .door {
+  margin: 40px auto 14px;
+  min-width: min(320px, 100%);
+}
+
+/* The ember, arrived: a warm seed breathing at the heart of 120 px —
+   the same warmth the map draws on a held door, nothing more. */
+.braise-ember {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  flex: none;
+  margin: 8px auto 0;
+}
+
+.braise-ember::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, rgba(244, 244, 246, 0.85) 0 2.6px, rgba(245, 158, 11, 0.55) 3.2px 7px, transparent 7.6px),
+    radial-gradient(circle, rgba(245, 158, 11, 0.12) 0 26px, rgba(245, 158, 11, 0.04) 40px, transparent 54px);
+}
+
+#braise-claim-arrived .braise-title {
+  margin-top: 26px;
+}
+
+#braise-forge .braise-title,
+#braise-extinguish .braise-title {
+  margin-top: 36px;
+}
+
+/* The pastille: a pureLight ground, voidBlack modules — a standard-
+   contrast chip the new device's camera reads across the table. The
+   backing store grows with the device, the pastille stays 240 px. */
+.braise-qr {
+  margin-top: 30px;
+  padding: 14px;
+  width: fit-content;
+  margin-left: auto;
+  margin-right: auto;
+  background: var(--light);
+  border-radius: 10px;
+}
+
+#braise-qr-canvas {
+  display: block;
+  width: 240px;
+  height: 240px;
+  image-rendering: pixelated;
+}
+
+/* The link, selectable in one touch — it is shown here once, never again. */
+.braise-link {
+  box-sizing: border-box;
+  margin: 24px 0 0;
+  padding: 14px 12px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 1.7;
+  letter-spacing: 1px;
+  word-break: break-all;
+  user-select: all;
+  -webkit-user-select: all;
+  color: rgba(244, 244, 246, 0.85);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.braise-warn {
+  margin: 18px 0 0;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 2px;
+  line-height: 1.8;
+  white-space: pre-line;
+  color: rgba(245, 158, 11, 0.75);
+}
+
+.braise-hands {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 14px;
+  margin-top: 28px;
+}
+
+/* LIEN COPIÉ. — a machine whisper's life, in the sheet's own tongue. */
+.braise-copied {
+  min-height: 1.8em;
+  margin: 14px 0 0;
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  color: rgba(244, 244, 246, 0.75);
+}
+
+#braise-sent {
+  margin-top: 4px;
+}
+
+#braise-extinguish-yes {
+  margin: 40px auto 0;
+  min-width: min(320px, 100%);
+}
+
+#braise-extinguish-stay {
+  margin-top: 14px;
+}
+
+/* The Impact's discreet line (impact_screen.dart, _BraiseForgeLine). */
+.impact-forge {
+  display: block;
+  margin: 24px auto 0;
+  padding: 8px 12px;
+  font: inherit;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 2px;
+  color: rgba(245, 158, 11, 0.55);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transition: color 550ms ease, opacity 550ms ease;
+}
+
+.impact-forge:hover {
+  color: rgba(245, 158, 11, 0.9);
+}
+
+.impact-forge:focus-visible {
+  outline: 1px solid rgba(245, 158, 11, 0.6);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.impact-forge:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .braise-stage {
+    animation: none;
+  }
+
+  .braise-ring {
+    animation: none;
+    border-color: var(--ember);
+  }
+}
+/* ── End of the Braise ── */
+
+/* ── Fine parity (phase 4: the audit of docs/PORT_WEB_V4.md §3/§4 against
+   the Dart, point by point) ── */
+
+/* The sling (reveal_sheet.dart, V3.91): the fate's panel follows the hand
+   while it decides — a third of the damped drag, without the sheet's own
+   550 ms, so it rides the finger; let go without a decision, it springs
+   back by the sheet's own ease. A touch on the sheet is the sky's gesture,
+   never the browser's scroll. */
+#reveal {
+  touch-action: none;
+}
+
+#reveal.is-slinging {
+  transform: translate(-50%, var(--sling, 0px));
+  transition: opacity 550ms ease, visibility 0s;
+}
+
+body.is-reduced #reveal.is-slinging {
+  transition: none;
+}
+/* ── End of the sling ── */
+
+/* The reading's end (reveal_sheet.dart, _buildReading): « DESTRUCTION
+   IMMINENTE », the seconds to the tenth, the bar of the window — all in
+   rose: destruction owns it, and this is the one place a reader meets it
+   on the text they hold. The bar is 210 px of rose at a whisper, filled
+   by the burn. */
+#reveal-reading {
+  text-align: center;
+}
+
+#reveal-doom {
+  margin: 14px 0 0;
+  font-size: 9px;
+  letter-spacing: 4px;
+  /* AppColors.roseText */
+  color: #fb7185;
+}
+
+#reveal-count {
+  margin: 10px 0 0;
+  font-size: 16px;
+  letter-spacing: 2px;
+  color: #fb7185;
+}
+
+#reveal-burn {
+  width: 210px;
+  max-width: 100%;
+  height: 1.5px;
+  margin: 12px auto 0;
+  background: rgba(244, 63, 94, 0.15);
+}
+
+#reveal-burn-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--rose);
+}
+
+#reveal-reading .foot {
+  margin-top: 12px;
+}
+/* ── End of the reading's end ── */
+
+/* The Mindful Hold's charge ring (ring_painters.dart, HoldRingPainter):
+   the theme's halo in a sweep — faint at the start, itself at the half,
+   white at the tip —, a stroke of 2.5, and under it a glow that wakes with
+   the charge: six wide, blurred four, at a fifteenth of the progress. The
+   strokes are a fixed count of pixels whatever the star's box; the glow
+   breathes past the ring's own square. */
+#hold-ring {
+  overflow: visible;
+}
+
+#hold-ring circle,
+#hold-ring path {
+  vector-effect: non-scaling-stroke;
+}
+
+#hold-ring .track {
+  stroke-width: 1.5px;
+  stroke: rgba(255, 255, 255, 0.07);
+}
+
+#hold-ring .glow {
+  stroke-width: 6px;
+}
+
+#hold-ring .arc {
+  fill: none;
+  stroke-width: 2.5px;
+  stroke-linecap: butt;
+}
+
+#hold-ring .cap {
+  stroke: none;
+}
+/* ── End of the hold ring ── */
+
+/* The wheel whisper (map_screen.dart, _EyeWhisper, V3.17): the name in the
+   machine's voice, teal at 0.7; ten pixels, then the line in the serif,
+   the light at 0.55. It stands only while the eye's guide speaks it
+   (state/eye-guide.ts) — never by itself, never twice. */
+#hint:not(.is-on) {
+  opacity: 0;
+}
+
+#hint .whisper-name {
+  display: block;
+  letter-spacing: 4px;
+  color: rgba(20, 184, 166, 0.7);
+}
+
+#hint .whisper-line {
+  display: block;
+  margin-top: 10px;
+  font-family: var(--serif);
+  font-size: 14px;
+  font-style: italic;
+  letter-spacing: 0;
+  color: rgba(244, 244, 246, 0.55);
+}
+/* ── End of the wheel whisper ── */
+
+/* ── Visual parity (phase 4: the Flutter's own measures, read again) ──
+   The audit of 30/12 stood the product's web build beside this client,
+   screen by screen. What follows closes the gaps it classed, each one at
+   the Dart's own measure: the words, the type, the door, the ember. One
+   block, read from here down. */
+
+/* The rings' guide (map_screen.dart, _CorpseGuide): the call that teaches
+   the gesture stands in the serif italic, teal at 0.75, eighteen past the
+   body; the word that lets the sky in stands thirty-six past it, in the
+   machine's voice — nine pixels, three apart, the light at 0.45. The
+   Dart's word is a line, the whole veil taking the touch; here it stays
+   a door (the keyboard's way in) dressed as that line, its target whole.
+   The Symphonie's veil speaks the same imperative, thirty-four past its
+   last line (frequencies_screen.dart, _FrequenciesGuide). */
+.guide-call {
+  margin: 18px 0 0;
+  font-family: var(--serif);
+  font-size: 15px;
+  font-style: italic;
+  color: rgba(20, 184, 166, 0.75);
+}
+
+#guide-enter,
+#symphony-guide-enter {
+  border-color: transparent;
+  background: transparent;
+  color: rgba(244, 244, 246, 0.45);
+  font-size: 9px;
+  letter-spacing: 3px;
+}
+
+#guide-enter {
+  margin-top: 36px;
+}
+
+#symphony-guide-enter {
+  margin-top: 34px;
+  letter-spacing: 4px;
+}
+/* ── End of the rings' guide ── */
+
+/* The Seuil (onboarding_screen.dart): the three rules speak in the serif
+   italic — 15.5 at 1.65, the light at 0.85 —, their index ten pixels in a
+   thirty-four column. The column fills the height as the Dart's spacers
+   share it: three parts above the name, two from the motto to the rules,
+   two from the rules to the lesson, one to the door — thirty-four on each
+   side, eighteen under the door. */
+#seuil {
+  align-items: stretch;
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+  overflow-y: auto;
+}
+
+.seuil-inner {
+  display: grid;
+  grid-template-rows: 3fr auto auto 2fr auto 2fr auto 1fr auto;
+  justify-items: center;
+  padding: 0 34px 18px;
+}
+
+.seuil-name {
+  grid-row: 2;
+}
+
+.seuil-motto {
+  grid-row: 3;
+  margin-top: 14px;
+}
+
+.seuil-rules {
+  grid-row: 5;
+  justify-self: stretch;
+  margin: 0;
+}
+
+.seuil-teach {
+  grid-row: 7;
+  margin: 0;
+}
+
+#enter {
+  grid-row: 9;
+}
+
+.seuil-rules li {
+  gap: 0;
+  margin-top: 0;
+  padding: 14px 0;
+  font-size: 15.5px;
+  font-style: italic;
+  line-height: 1.65;
+  color: rgba(244, 244, 246, 0.85);
+}
+
+.seuil-rules .index {
+  flex: none;
+  width: 34px;
+  font-size: 10px;
+  color: rgba(20, 184, 166, 0.8);
+}
+/* ── End of the Seuil ── */
+
+/* The key line of the Mirror (mirror_screen.dart, _attachSection): the
+   serif italic at 12.5, one and a half, the light at half — the voice of
+   the body, never the machine's. */
+.attach-line {
+  font-family: var(--serif);
+  font-size: 12.5px;
+  font-style: italic;
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: rgba(244, 244, 246, 0.5);
+}
+/* ── End of the Mirror's key line ── */
+
+/* ── The doors ── dark_theme.dart, OutlinedButtonThemeData: a rectangle of
+   two pixels of radius, a hairline (the light at 0.05), the void at half
+   over what stands behind, the machine's voice — twelve pixels, three
+   apart, the light itself —, twenty-two on each side. The product's web
+   build draws it thirty-two high; a finger needs more door than an eye
+   (V3.44's law), so the targets hold forty-four. The first door of an act
+   wears teal — the Mirror's seal (mirror_screen.dart, _sealButton): the
+   line at 0.85, a tenth of teal under near-full light; shut, the line
+   thins to 0.35 and the ink to half. The ghost is the Dart's TextButton —
+   no line, no fill, the light at 0.55: RENONCER's own voice. ROSE stays
+   where the law put it. */
+.door {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 12px 22px;
+  font-size: 12px;
+  letter-spacing: 3px;
+  color: var(--light);
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(244, 244, 246, 0.05);
+  border-radius: 2px;
+}
+
+.door:hover {
+  background: linear-gradient(rgba(244, 244, 246, 0.08), rgba(244, 244, 246, 0.08)), rgba(0, 0, 0, 0.5);
+  border-color: rgba(244, 244, 246, 0.1);
+}
+
+.door.ghost {
+  color: rgba(244, 244, 246, 0.55);
+  background: transparent;
+  border-color: transparent;
+}
+
+.door.ghost:hover {
+  color: rgba(244, 244, 246, 0.92);
+  background: transparent;
+}
+
+.door.small {
+  min-height: 44px;
+  padding: 12px;
+  font-size: 10px;
+  letter-spacing: 2.5px;
+}
+
+/* The Seuil's door is the journey's first door: its line is the first
+   doors' own teal (map_screen.dart, _GateDoor.first), its breath stays. */
+#enter {
+  min-height: 44px;
+  padding: 12px 28px;
+  color: var(--light);
+  background: rgba(20, 184, 166, 0.1);
+  border-color: rgba(20, 184, 166, 0.85);
+  border-radius: 2px;
+}
+
+#mirror-seal {
+  min-height: 46px;
+  padding: 14px 26px;
+  font-size: 10.5px;
+  letter-spacing: 4px;
+  color: rgba(244, 244, 246, 0.95);
+  background: rgba(20, 184, 166, 0.1);
+  border: 1.2px solid rgba(20, 184, 166, 0.85);
+  border-radius: 2px;
+}
+
+#mirror-seal:hover:not(:disabled) {
+  background: rgba(20, 184, 166, 0.18);
+  border-color: var(--teal);
+}
+
+#mirror-seal:disabled {
+  opacity: 1;
+  color: rgba(244, 244, 246, 0.5);
+  background: rgba(3, 5, 8, 0.85);
+  border-color: rgba(20, 184, 166, 0.35);
+}
+
+/* The guardian's crossing keeps its teal line over the void. */
+.observatoire-cross {
+  background: transparent;
+  border-color: rgba(20, 184, 166, 0.45);
+}
+
+/* The Mirror's pieces (mirror_screen.dart, _AttachRow): bordered,
+   forty-four high, six of radius, the light's hairline at 0.28 — the
+   capabilities are no secret. The intentions (the _ThemePicker): forty
+   high, the hairline at 0.24; the chosen one carries its theme's line. */
+#intentions {
+  gap: 10px;
+}
+
+.chip {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 9.5px;
+  letter-spacing: 2px;
+  color: rgba(244, 244, 246, 0.7);
+  background: var(--void);
+  border: 1px solid rgba(244, 244, 246, 0.28);
+  border-radius: 6px;
+}
+
+.chip:hover:not(:disabled) {
+  border-color: rgba(244, 244, 246, 0.5);
+  color: rgba(244, 244, 246, 0.95);
+}
+
+.chip:disabled {
+  opacity: 1;
+  color: rgba(244, 244, 246, 0.4);
+  border-color: rgba(244, 244, 246, 0.14);
+}
+
+#intentions button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 16px;
+  background: var(--void);
+  border: 1px solid rgba(244, 244, 246, 0.24);
+  border-radius: 6px;
+}
+
+#intentions button b {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: rgba(244, 244, 246, 0.6);
+  opacity: 1;
+}
+
+#intentions button.is-active {
+  background: color-mix(in srgb, var(--intent-hue) 14%, var(--void));
+  border-color: color-mix(in srgb, var(--intent-hue) 85%, transparent);
+}
+
+#intentions button.is-active b {
+  color: var(--intent-hue);
+}
+
+/* Who the ring waits for (corpse_screen.dart, _audienceChoice): the same
+   rectangle on the void, in its colour — indigo for the void, ember for
+   a salon; the chosen one's line at 0.85. The two doors of sowing stand
+   centred at their own width, as the Dart's wrap lays them. */
+.audience {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 22px;
+  background: var(--void);
+  border: 1px solid color-mix(in srgb, var(--aud) 35%, transparent);
+  border-radius: 2px;
+}
+
+.audience.is-on {
+  border: 1.4px solid color-mix(in srgb, var(--aud) 85%, transparent);
+}
+
+#sow .doors {
+  justify-content: center;
+}
+
+#sow .doors .door {
+  flex: 0 1 auto;
+}
+/* ── End of the doors ── */
+
+/* The Mirror's head on a phone (mirror_screen.dart): the name on the
+   left, RENONCER on the right, the title on a row of its own — twenty-six
+   in the serif italic, twelve under the row. The audit found the three
+   sharing one line at 390 px, the door pushed past the sheet's edge. */
+@media (max-width: 640px) {
+  #mirror .sheet-head {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  #mirror .sheet-head .serif-sub {
+    order: 3;
+    flex: 0 0 100%;
+    margin-top: 12px;
+    font-size: 26px;
+    line-height: 1.3;
+    white-space: normal;
+    text-align: left;
+    color: rgba(244, 244, 246, 0.92);
+  }
+}
+/* ── End of the Mirror's head ── */
+
+/* The Impact's cards (impact_screen.dart, _StatCard): the label over its
+   number on the left — the serif at twenty-eight, six under the label —,
+   the glyph on the right, twenty-eight in the card's colour at 0.72. */
+#impact-ledger li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  grid-template-areas:
+    "label glyph"
+    "value glyph";
+  column-gap: 12px;
+}
+
+.impact-label {
+  grid-area: label;
+}
+
+.impact-value {
+  grid-area: value;
+  margin-top: 6px;
+}
+
+.impact-icon {
+  grid-area: glyph;
+  align-self: center;
+  width: 28px;
+  height: 28px;
+  fill: currentColor;
+}
+/* ── End of the Impact's cards ── */
+
+/* L'Aube's ember (awakening_sas.dart, _AwakeningPanel): fifty-four wide,
+   the light at its heart, ember at 0.42, ember-soft fading to nothing at
+   the rim; its halo breathes over four seconds — ember at 0.175 to 0.40,
+   a blur of thirty-four to sixty, a spread of two to eight (Flutter's
+   blur radius is half a sigma past its half: the CSS blur is its double).
+   The disc itself never swells, as the Dart's never does. Under « reduce
+   animations » it holds mid-breath, the Dart's own half. The audit found
+   a dot of fourteen with a short halo — a third of the product's. */
+.aube-ember {
+  width: 54px;
+  height: 54px;
+  background: radial-gradient(circle, #f4f4f6 0, #f59e0b 42%, rgba(217, 119, 6, 0) 100%);
+  box-shadow: 0 0 40px 2px rgba(245, 158, 11, 0.175);
+  animation: aube-ember-halo 4s ease-in-out infinite alternate;
+}
+
+@keyframes aube-ember-halo {
+  to {
+    box-shadow: 0 0 70px 8px rgba(245, 158, 11, 0.4);
+  }
+}
+
+/* The name stands from the ember as in the product: eighty-seven from
+   its heart to the word's. */
+.aube-name {
+  margin-top: 52px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aube-ember {
+    animation: none;
+    box-shadow: 0 0 55px 5px rgba(245, 158, 11, 0.29);
+  }
+}
+/* ── End of L'Aube's ember ── */
+
+/* ── LA CHANSON ET LES ONDES (phase 4) ────────────────────────────────
+   The creation of the songs, cared for: a quiet sky under every sheet,
+   the composer's pad as an instrument, the breath line, the stations,
+   the reading's line, the Symphonie's desk that speaks. This block
+   completes, by the order of the cascade, the rules above it — it never
+   bends the doors' shape nor the sheets' heads. */
+
+/* ── The quiet sky ── The Dart's sheets are dialogs of the root
+   navigator (showGeneralDialog): a barrier of void over the whole sky —
+   nothing of the HUD reads through, and the sky's furniture waits in the
+   dark until the sheet goes. The reading and the reception are routes of
+   their own, veiled whole (the block at the foot of this sheet): their
+   furniture waits like every other's. One rule for every sheet — never
+   sheet by sheet. */
+.sheet {
+  background: var(--void-deep);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+body:has(.sheet.is-open) #hud,
+body:has(.sheet.is-open) #stances,
+body:has(.sheet.is-open) #fold,
+body:has(.sheet.is-open) #origin,
+body:has(.sheet.is-open) #labels,
+body:has(.sheet.is-open) #hint {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 900ms ease, visibility 0s linear 900ms;
+}
+
+body.is-reduced:has(.sheet.is-open) #hud,
+body.is-reduced:has(.sheet.is-open) #stances,
+body.is-reduced:has(.sheet.is-open) #fold,
+body.is-reduced:has(.sheet.is-open) #origin,
+body.is-reduced:has(.sheet.is-open) #labels,
+body.is-reduced:has(.sheet.is-open) #hint {
+  transition: none;
+}
+
+/* The ether's word is never swallowed by a sheet: it stands above every
+   sheet, and while one stands it speaks in the strip of sky under it —
+   the Dart's own snackbar, at the foot of the panel's scaffold. */
+#machine-whisper {
+  z-index: 8;
+}
+
+body:has(.sheet.is-open) #machine-whisper {
+  top: auto;
+  bottom: 22px;
+}
+
+body.is-reduced #machine-whisper {
+  transition: none;
+}
+/* ── End of the quiet sky ── */
+
+/* ── The shell's bars ── The bars declare their height (app/shell.ts:
+   --kenos-bar-h); whatever stands at the foot of the sky rises by it —
+   a sheet, the Symphonie's desk — never under a bar. A sheet keeps 16px
+   of sky above it at every height: a full-height ledger on a tall desk
+   once climbed out of the viewport. */
+.sheet,
+.sheet.corpse {
+  bottom: calc(6vh + var(--kenos-bar-h, 0px));
+  max-height: calc(94vh - 16px - var(--kenos-bar-h, 0px));
+}
+
+/* ── The ring's sheet: the measure and the hands ── The stations say
+   where the song stands: full for a phrase given, half for the one being
+   written, hollow for those still owed. The quiet hands speak as the
+   Dart writes them — in capitals — and offer a finger its 44 px. The
+   gate is visibly shut while nothing can leave: no note, a listening.
+   The sheet breathes tightly, so the whole composer stands on a phone
+   and at a desk. */
+#ring-write {
+  padding: 16px 30px 14px;
+}
+
+#ring-write .ring-measure {
+  margin-top: 10px;
+}
+
+#ring-write #ring-countdown {
+  margin-bottom: 0;
+}
+
+#ring-write #ring-state,
+#ring-live > .mono-label,
+#ring-live > .mono-hint {
+  margin-top: 10px;
+}
+
+#ring-write .corpse-tale {
+  line-height: 1.7;
+}
+
+.ring-measure {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  height: 12px;
+}
+
+.ring-measure .station {
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.ring-measure .station.is-drawn {
+  background: var(--teal);
+}
+
+.ring-measure .station.is-now {
+  border: 1px solid var(--teal);
+  background: linear-gradient(90deg, var(--teal) 50%, transparent 50%);
+}
+
+.ring-measure .station.is-next {
+  border: 1px solid rgba(244, 244, 246, 0.28);
+}
+
+#ring-write .quiet,
+#ring-read .quiet {
+  min-height: 44px;
+  text-transform: uppercase;
+}
+
+#ring-write .quiet:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+#ring-phrase-acts {
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+
+#ring-phrase-acts .quiet {
+  margin-top: 2px;
+}
+
+#ring-give {
+  margin-top: 12px;
+}
+
+#ring-silence {
+  margin-top: 6px;
+}
+
+#ring-give:disabled {
+  opacity: 0.38;
+  color: rgba(244, 244, 246, 0.42);
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.1);
+  cursor: default;
+}
+
+/* The line's measure under a poem's field, as the Dart's counts it. */
+.ring-line-count {
+  margin: 4px 0 0;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  text-align: right;
+  color: rgba(244, 244, 246, 0.6);
+}
+
+/* ── The composer's pad ── An instrument: the void's own ground, the
+   faintest grid — a note a row —, the three seams of the octaves, each
+   DO named beside its row at the left in the machine's small voice, the
+   ends said. The whole width of the sheet less its margins: 326 px on a
+   phone, 240 px tall there; 360 × 280 at a desk. The hint stands above,
+   on one line. */
+#ring-pad-note,
+.pad-end,
+.pad-octave,
+.pad-ripple,
+.pad-dot {
+  pointer-events: none;
+}
+
+.pad-hint {
+  margin-top: 10px;
+  font-size: 8.5px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.ring-pad {
+  width: 100%;
+  max-width: 360px;
+  height: 280px;
+  margin: 8px auto 0;
+  border-color: rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  background:
+    linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(25% - 0.5px),
+      rgba(244, 244, 246, 0.24) calc(25% - 0.5px),
+      rgba(244, 244, 246, 0.24) calc(25% + 0.5px),
+      transparent calc(25% + 0.5px),
+      transparent calc(50% - 0.5px),
+      rgba(244, 244, 246, 0.24) calc(50% - 0.5px),
+      rgba(244, 244, 246, 0.24) calc(50% + 0.5px),
+      transparent calc(50% + 0.5px),
+      transparent calc(75% - 0.5px),
+      rgba(244, 244, 246, 0.24) calc(75% - 0.5px),
+      rgba(244, 244, 246, 0.24) calc(75% + 0.5px),
+      transparent calc(75% + 0.5px)
+    ),
+    repeating-linear-gradient(to bottom, rgba(244, 244, 246, 0.05) 0, rgba(244, 244, 246, 0.05) 1px, transparent 1px, transparent 5%),
+    var(--void);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#ring-thread polyline {
+  stroke: rgba(244, 244, 246, 0.24);
+  stroke-width: 1;
+}
+
+.pad-octave {
+  position: absolute;
+  left: 7px;
+  display: flex;
+  align-items: baseline;
+  height: 5%;
+  margin: 0;
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: rgba(244, 244, 246, 0.45);
+}
+
+/* The octave's digit of a note's name (app/note-label.ts): written plain,
+   a little smaller than its syllable, on the baseline — read at four
+   times a phone's density, a font's own subscript stood four pixels
+   tall and four seams read all « DO ». */
+.note-octave {
+  font-size: 0.8em;
+  font-style: normal;
+}
+
+.pad-end {
+  position: absolute;
+  right: 8px;
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: rgba(244, 244, 246, 0.32);
+}
+
+.pad-end.is-high {
+  top: 6px;
+}
+
+.pad-end.is-low {
+  bottom: 6px;
+}
+
+/* The note just played, in the corner, in the hue of its band. */
+.pad-note {
+  position: absolute;
+  top: 5px;
+  left: 8px;
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+
+.pad-dot {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  font-family: var(--mono);
+  font-size: 7px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--light);
+  text-shadow: 0 0 2px rgba(3, 5, 8, 0.75);
+  transition: transform 160ms ease;
+}
+
+/* The last touch is ringed in its hue. */
+.pad-dot.is-last {
+  box-shadow: 0 0 0 2px var(--void), 0 0 0 3px var(--hue);
+}
+
+/* The note that sounds swells. */
+.pad-dot.is-sounding {
+  transform: scale(1.55);
+}
+
+.pad-ripple {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border: 1px solid var(--cyan);
+  border-radius: 50%;
+  animation: kenos-pad-ripple 700ms ease-out forwards;
+}
+
+@keyframes kenos-pad-ripple {
+  from {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+
+  to {
+    transform: scale(3.4);
+    opacity: 0;
+  }
+}
+
+/* ── The line of breath ── Under the pad: a band of 28 px where every
+   note is a segment as long as its hold, in the hue of its time; the
+   count beside it. A cursor crosses the band while the phrase is heard,
+   and the note that sounds glows. Under the closed song's figure, the
+   same line carries the whole song, a phrase's stations lighting as they
+   sound. */
+.breath-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.ring-breath {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 28px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* The air between two notes is drawn inside the segment's own width, so
+   the cursor's place (a share of the band) is the segment's true edge. */
+.breath-note {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  width: 0;
+  min-width: 2px;
+  height: 10px;
+  border-left: 2px solid transparent;
+  border-radius: 2px;
+  background: var(--hue, var(--teal));
+  background-clip: padding-box;
+  opacity: 0.85;
+}
+
+.breath-note.is-sounding {
+  opacity: 1;
+  box-shadow: 0 0 8px var(--hue, var(--teal));
+}
+
+.breath-cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  margin-left: -0.5px;
+  background: var(--light);
+  box-shadow: 0 0 6px rgba(244, 244, 246, 0.6);
+  pointer-events: none;
+  transition: left 50ms linear;
+}
+
+.ring-count {
+  flex: 0 0 auto;
+  max-width: 132px;
+  margin: 0;
+  font-size: 9px;
+  letter-spacing: 2px;
+  line-height: 1.6;
+  text-align: right;
+  text-transform: uppercase;
+  color: rgba(244, 244, 246, 0.62);
+  /* « HUIT NOTES — LE MAXIMUM » folds in two balanced lines — not
+     « HUIT NOTES — LE » over a « MAXIMUM » left alone. */
+  text-wrap: balance;
+}
+
+.ring-count.is-nudged {
+  animation: kenos-count-nudge 900ms ease;
+}
+
+@keyframes kenos-count-nudge {
+  from {
+    color: var(--light);
+    text-shadow: 0 0 10px rgba(244, 244, 246, 0.55);
+  }
+
+  to {
+    color: rgba(244, 244, 246, 0.62);
+    text-shadow: 0 0 0 rgba(244, 244, 246, 0);
+  }
+}
+
+/* The phrase that precedes: its line, quieter, under its name. */
+.ring-breath.is-previous {
+  width: min(240px, 100%);
+  height: 20px;
+  margin: 6px auto 0;
+  opacity: 0.75;
+}
+
+.ring-breath.is-previous .breath-note {
+  height: 6px;
+}
+
+/* The closed song's line, under its figure. */
+.ring-breath.is-song {
+  width: min(320px, 100%);
+  margin: 16px auto 0;
+}
+
+body.is-reduced .pad-dot,
+body.is-reduced .breath-cursor {
+  transition: none;
+}
+
+body.is-reduced .pad-ripple,
+body.is-reduced .ring-count.is-nudged {
+  animation: none;
+}
+
+body.is-reduced .pad-dot.is-sounding {
+  transform: scale(1.3);
+}
+
+@media (min-width: 641px) {
+  .pad-dot {
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
+    font-size: 6.5px;
+  }
+}
+
+/* A held phone: the sheet breathes to its margins — 326 px of pad — and
+   each breath is a little shorter, so the whole composer stands. */
+@media (max-width: 640px) {
+  #ring-write {
+    bottom: calc(16px + var(--kenos-bar-h, 0px));
+    max-height: calc(100dvh - 32px - var(--kenos-bar-h, 0px));
+    padding: 16px 15px 12px;
+  }
+
+  .ring-pad {
+    height: 240px;
+  }
+
+  /* The whole sentence on one line: fifty-seven signs in 326 px. */
+  .pad-hint {
+    margin-top: 4px;
+    font-size: 8px;
+    letter-spacing: 0.8px;
+  }
+
+  /* A phrase that precedes: its line and its ear take as little as the
+     sheet standing whole — the second traveller's sheet holds four pixels
+     of air more than its content (measured on a phone: 808 px of content
+     under a ceiling of 812). */
+  .ring-breath.is-previous {
+    height: 16px;
+    margin-top: 2px;
+  }
+
+  #ring-listen {
+    margin-top: 0;
+  }
+
+  /* The three gestures hold their place whether the phrase is heard or
+     not: the ear on its own line — its word shortens to « Arrêter »
+     while it listens —, the two corrections under it. Wrapped in a row,
+     « Effacer » leapt from one line to the other at each listening. */
+  #ring-phrase-acts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "hear hear"
+      "undo erase";
+    justify-items: center;
+  }
+
+  #ring-hear {
+    grid-area: hear;
+  }
+
+  #ring-undo {
+    grid-area: undo;
+  }
+
+  #ring-erase {
+    grid-area: erase;
+  }
+
+  #ring-give {
+    margin-top: 10px;
+  }
+}
+/* ── End of the composer ── */
+
+/* ── The Symphonie's desk ── The desk speaks: the count and the bearing,
+   the four timbres as a legend — the one under the hand lit while it
+   plays, the note named beside it in its hue —, the help shortened.
+   Three lines on a phone; at a desk, the head on one line, the legend
+   and the hand on the next. The band of glyphs stays. The desk never
+   moves under a hand: the note's place is kept. Never under a shell's
+   bar: the desk rises by the height the bar declares (--kenos-bar-h). */
+#symphony {
+  display: grid;
+  grid-template-areas:
+    "head head"
+    "legend note"
+    "desk desk"
+    "hand hand";
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  bottom: calc(20px + var(--kenos-bar-h, 0px));
+}
+
+#symphony .symphony-head {
+  grid-area: head;
+}
+
+#symphony-legend {
+  grid-area: legend;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 6px;
+}
+
+#symphony-desk {
+  grid-area: desk;
+}
+
+/* The note under the hand, at the legend's end: its place stays while
+   no hand plays. */
+.symphony-note {
+  grid-area: note;
+  justify-self: end;
+  margin-top: 6px;
+  font-size: 10px;
+  letter-spacing: 2px;
+  line-height: 12px;
+  color: rgba(244, 244, 246, 0.92);
+}
+
+.symphony-note:empty {
+  visibility: hidden;
+}
+
+#symphony-legend .timbre {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 8px;
+  letter-spacing: 2px;
+  line-height: 1.5;
+  text-transform: uppercase;
+  color: rgba(244, 244, 246, 0.45);
+  transition: color 250ms ease;
+}
+
+#symphony-legend .timbre::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--hue);
+  opacity: 0.55;
+  transition: opacity 250ms ease, box-shadow 250ms ease;
+}
+
+#symphony-legend .timbre.is-lit {
+  color: rgba(244, 244, 246, 0.95);
+}
+
+#symphony-legend .timbre.is-lit::before {
+  opacity: 1;
+  box-shadow: 0 0 8px var(--hue);
+}
+
+#symphony .symphony-hand {
+  grid-area: hand;
+  margin: 2px 0 0;
+  font-size: 8px;
+  letter-spacing: 2px;
+  line-height: 1.8;
+  text-transform: uppercase;
+  color: rgba(244, 244, 246, 0.4);
+}
+
+@media (max-width: 640px) {
+  #symphony {
+    bottom: calc(16px + var(--kenos-bar-h, 0px));
+  }
+
+  body.is-symphony #origin {
+    bottom: calc(176px + var(--kenos-bar-h, 0px));
+  }
+}
+
+@media (min-width: 641px) {
+  #symphony {
+    grid-template-areas:
+      "head head head"
+      "legend note hand"
+      "desk desk desk";
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 18px;
+    width: min(760px, calc(100% - 32px));
+  }
+
+  #symphony .symphony-head {
+    display: flex;
+    gap: 14px;
+    align-items: baseline;
+  }
+
+  #symphony .symphony-head .kicker {
+    margin-right: auto;
+  }
+
+  #symphony-legend,
+  #symphony .symphony-note {
+    margin-top: 10px;
+  }
+
+  #symphony .symphony-hand {
+    justify-self: end;
+    margin-top: 10px;
+  }
+}
+
+body.is-reduced #symphony-legend .timbre,
+body.is-reduced #symphony-legend .timbre::before {
+  transition: none;
+}
+/* ── End of the Symphonie's desk ── */
+
+/* ── THE READING AND THE SIGNAL: THE WHOLE VEIL (visual audit, round 2,
+   30/12) ── reveal_sheet.dart and reception_sheet.dart are routes of
+   their own: a Scaffold laid over a blur of fourteen and the void at
+   72 %, themselves behind a barrier of black at 54 %. Nothing of the
+   sky's furniture stands there, and what burns brightest in the sky —
+   the gouffre — never burns behind a text that is read once. The panel
+   is the Dart's: 460 at most, centred, every line centred, speaking
+   straight on the veiled void — no card, no glass. Read from here down. */
+
+/* The veil stands over the sky and its furniture (z 0–3), under the
+   panel (z 5), the ether's word (z 8) and the shell's bars. It is the
+   route: a touch outside the panel reaches nothing of the sky. Its
+   darkness is the Dart's two layers together — a barrier of black at
+   54 % under the void at 72 %: one minus the product of what each
+   lets through, 0.46 × 0.28. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  background: rgba(3, 5, 8, 0.87);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 550ms ease, visibility 0s linear 550ms;
+}
+
+body:has(#reveal.is-open, #reception.is-open)::before {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 550ms ease, visibility 0s;
+}
+
+body.is-reduced::before {
+  transition: none;
+}
+
+#reveal,
+#reception {
+  top: calc((100vh - var(--kenos-bar-h, 0px)) / 2);
+  bottom: auto;
+  width: min(460px, 100vw);
+  max-height: calc(94vh - 16px - var(--kenos-bar-h, 0px));
+  padding: 26px 30px 22px;
+  overflow-y: auto;
+  text-align: center;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transform: translate(-50%, calc(-50% + 16px));
+}
+
+#reveal.is-open,
+#reception.is-open {
+  transform: translate(-50%, -50%);
+}
+
+/* reception_sheet.dart breathes twenty above and below its column, the
+   reading (reveal_sheet.dart) twenty-six and twenty-two. */
+#reception {
+  padding-top: 20px;
+  padding-bottom: 20px;
+}
+
+#reveal.is-slinging {
+  transform: translate(-50%, calc(-50% + var(--sling, 0px)));
+}
+
+/* The title (_buildReading): the machine's voice in teal, then thirty-
+   four before the text. Shown for the reading alone. */
+#reveal-title {
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: rgba(20, 184, 166, 0.9);
+}
+
+/* The text: thirty-four under the title, twenty under it — and the
+   voyage forty under the text when nothing travelled, twenty under
+   what did (the Dart's own breaths). */
+#reveal-text {
+  margin: 34px 0 20px;
+  text-align: center;
+}
+
+#reveal-text.is-italic {
+  margin: 20px 0 30px;
+  font-size: 22px;
+  color: rgba(244, 244, 246, 0.92);
+}
+
+#reveal-extra:not(:empty) {
+  margin: 0 0 20px;
+}
+
+#reveal-extra:empty + #reveal-meta {
+  margin-top: 20px;
+}
+
+/* The voyage, told in its own lines (V3.26): where it set out from, in
+   teal, when the author chose to say; how long it drifted, in the light
+   at six tenths; how far from the eye it was launched, in cyan. Twenty-
+   eight under it all before the end. The intention is not named here:
+   the Dart does not name it. At the fate and the trace the same node
+   carries the panel's first line — the word in the light at four
+   tenths, nine of voice, four apart. */
+#reveal-meta {
+  margin: 0;
+  font-size: 9px;
+  letter-spacing: 4px;
+  text-align: center;
+  color: rgba(244, 244, 246, 0.4);
+}
+
+#reveal-meta p {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 3px;
+  line-height: 1.6;
+}
+
+.reveal-origin {
+  padding-bottom: 10px;
+  color: rgba(20, 184, 166, 0.75);
+}
+
+.reveal-drift {
+  color: rgba(244, 244, 246, 0.6);
+}
+
+.reveal-launch {
+  padding-top: 8px;
+  color: rgba(34, 211, 238, 0.7);
+}
+
+#reveal-reading {
+  margin-top: 28px;
+}
+
+/* The fate (V3.91, _buildFate): the word in the light at four tenths,
+   then thirty, then the line of the serif in italics. */
+#reveal-fate {
+  margin-top: 30px;
+}
+
+/* The rail (_SlingRail): RELANCER outlined in teal at four tenths, nine
+   of voice, the arrow in teal; REPOSER a text under it, eight of voice,
+   the arrow in the light at six tenths. */
+#fate-relaunch {
+  min-width: 0;
+  padding: 10px 18px;
+  font-size: 9px;
+  color: var(--light);
+  background: transparent;
+  border: 1px solid rgba(20, 184, 166, 0.4);
+}
+
+#fate-relaunch:hover:not(:disabled) {
+  background: rgba(20, 184, 166, 0.08);
+}
+
+#fate-rest {
+  font-size: 8px;
+  color: rgba(244, 244, 246, 0.6);
+}
+
+#fate-hint {
+  margin: 10px 0 14px;
+  font-size: 7.5px;
+  letter-spacing: 1.5px;
+  color: rgba(244, 244, 246, 0.28);
+}
+
+/* The trace (_buildTrace): two lines in the light at 45 hundredths, then
+   the field without a border — the line centred in the serif, its
+   placeholder in italics at a fifth —, the count of the allotted length
+   at a third of the light under it, the door, then the quiet exit. */
+#trace-hint {
+  margin: 0;
+  font-size: 9.5px;
+  letter-spacing: 1px;
+  line-height: 1.9;
+  color: rgba(244, 244, 246, 0.45);
+}
+
+/* The trace's order (reveal_sheet.dart, _buildTrace): twenty-six above
+   the question, fourteen under it, the two lines, eighteen, the door
+   the echo carried — it stands until the panel closes —, twenty-six,
+   the line to write; sixteen under the last hand. */
+#reveal.is-trace {
+  padding-bottom: 16px;
+}
+
+#reveal.is-trace #reveal-text.is-italic {
+  margin: 0 0 14px;
+}
+
+#reveal.is-trace #reveal-extra:not(:empty) {
+  margin: 18px 0 0;
+}
+
+#trace-input {
+  margin-top: 26px;
+  padding: 8px 0;
+  font-family: var(--serif);
+  font-size: 16px;
+  letter-spacing: 0;
+  text-align: center;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  caret-color: var(--teal);
+}
+
+#trace-input:focus {
+  border-color: transparent;
+}
+
+#trace-input::placeholder {
+  font-style: italic;
+  color: rgba(244, 244, 246, 0.2);
+}
+
+#trace-count {
+  margin: 4px 0 0;
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-align: right;
+  color: rgba(244, 244, 246, 0.33);
+}
+
+#reveal-trace .door {
+  margin-top: 22px;
+}
+
+#trace-skip {
+  margin-top: 10px;
+}
+
+/* The signal (reception_sheet.dart): its title in the mono, ten over
+   three — teal at nine tenths once the echo was read, the light at four
+   tenths while nobody has (« TON ÉCHO DÉRIVE ENCORE »); the tale in the
+   light at six tenths, sixteen and a half over one and three quarters;
+   the drift in the light at 65 hundredths and the distance in cyan,
+   eight between them; thirty-four, the trace deciphered in the serif
+   (secretStyle: nineteen over one and three quarters, the light); then
+   — UNDER it, thirty lower — the word in rose, destruction's own, eight
+   of voice, four apart; the care door fourteen under it, when it stands;
+   thirty-six, the burn — the theme's own door, wide as the panel; six,
+   the foot; eight, PLUS TARD. */
+#reception-kicker {
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: rgba(20, 184, 166, 0.9);
+}
+
+#reception.is-waiting #reception-kicker {
+  color: rgba(244, 244, 246, 0.4);
+}
+
+#reception-tale {
+  margin: 26px 0 30px;
+  font-size: 16.5px;
+  line-height: 1.75;
+  color: rgba(244, 244, 246, 0.6);
+}
+
+#reception-meta {
+  font-size: 11px;
+  letter-spacing: 3px;
+  line-height: 1.6;
+  color: rgba(244, 244, 246, 0.65);
+}
+
+#reception-meta .reception-distance {
+  margin-top: 8px;
+  color: rgba(34, 211, 238, 0.7);
+}
+
+#reception-trace {
+  margin: 34px 0 0;
+  font-family: var(--serif);
+  font-size: 19px;
+  font-style: italic;
+  line-height: 1.75;
+  color: var(--light);
+}
+
+/* No line came back: the silence is also an answer — seventeen, in the
+   light at five tenths, nothing to decipher. */
+#reception-trace.is-silence {
+  font-size: 17px;
+  line-height: 1.3;
+  color: rgba(244, 244, 246, 0.5);
+}
+
+#reception-label {
+  margin: 30px 0 0;
+  font-size: 8px;
+  letter-spacing: 4px;
+  line-height: 1.3;
+  /* AppColors.roseText */
+  color: #fb7185;
+}
+
+#reception-care {
+  margin-top: 14px;
+  letter-spacing: 2px;
+  color: rgba(20, 184, 166, 0.55);
+}
+
+#reception .foot {
+  margin-top: 6px;
+}
+
+#reception .foot span {
+  font-size: 8px;
+  letter-spacing: 1.5px;
+  line-height: 1.8;
+  color: rgba(244, 244, 246, 0.35);
+}
+
+#reception-burn {
+  display: block;
+  width: 100%;
+  margin-top: 36px;
+}
+
+#reception-later {
+  margin-top: 8px;
+}
+
+/* The quiet hands speak as the Dart writes them — in capitals. */
+.quiet {
+  text-transform: uppercase;
+}
+/* ── End of the reading and the signal ── */
+
+/* ── THE MIRROR AS THE DART WRITES IT (mirror_screen.dart) ───────────
+   The head on two lines at every width: MIROIR and RENONCER on the
+   first, twelve under it the title in the serif italic at twenty-six,
+   in the light at 92 hundredths; twenty-eight, the composer. The page
+   has no frame (InputBorder.none): the secret is written in the serif
+   italic at eighteen over one and three quarters, the placeholder in
+   the same voice at a quarter, the cursor teal; the counter — the mono
+   at nine over two, the light at four tenths — stands UNDER the page,
+   at the right. On a phone the Mirror is a page too: it takes the
+   height the void leaves, the keyboard finds the line. */
+#mirror .sheet-head {
+  flex-wrap: wrap;
+  row-gap: 12px;
+  margin-bottom: 0;
+}
+
+#mirror #mirror-sub {
+  order: 3;
+  flex-basis: 100%;
+  margin: 0 0 28px;
+  font-family: var(--serif);
+  font-size: 26px;
+  font-style: italic;
+  line-height: 1.3;
+  white-space: normal;
+  color: rgba(244, 244, 246, 0.92);
+}
+
+#mirror .mirror-page #mirror-text {
+  padding: 0;
+  font-family: var(--serif);
+  font-size: 18px;
+  font-style: italic;
+  line-height: 1.75;
+  color: var(--light);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+#mirror #mirror-text::placeholder {
+  font-family: var(--serif);
+  font-size: 18px;
+  font-style: italic;
+  line-height: 1.75;
+  color: rgba(244, 244, 246, 0.25);
+}
+
+#mirror #mirror-text:focus {
+  border-color: transparent;
+}
+
+#mirror .mirror-count {
+  position: static;
+  display: block;
+  margin-top: 4px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-align: right;
+  color: rgba(244, 244, 246, 0.4);
+}
+
+@media (max-width: 640px) {
+  #mirror {
+    top: 16px;
+    bottom: calc(16px + var(--kenos-bar-h, 0px));
+    max-height: none;
+    overflow-y: auto;
+  }
+}
+/* ── End of the Mirror ── */
+
+/* The hand's choices show the keyboard's road: the three intentions and
+   the attachments' chips carry the same ring as every door. */
+#intentions button:focus-visible,
+.chip:focus-visible {
+  outline: 1px solid rgba(34, 211, 238, 0.8);
+  outline-offset: 2px;
+}
+
+/* The install bar's word keeps its quote with its last line at 390 px. */
+.shell-bar-hint {
+  text-wrap: balance;
+}
+
+/* The rings' guide as the Dart writes it (map_screen.dart,
+   _CorpseGuide): the name in the mono at ten over five, TEAL at 85
+   hundredths — the indigo is the rings', not the guide's; twenty-eight
+   under it the line in the serif italic at eighteen; eighteen, the body
+   in the serif italic at fifteen over one and nine tenths, in the light
+   at six tenths. */
+#guide .aube-name {
+  letter-spacing: 5px;
+  color: rgba(20, 184, 166, 0.85);
+}
+
+#guide .aube-line {
+  margin: 28px 0 0;
+  font-size: 18px;
+}
+
+#guide .guide-body {
+  margin-top: 18px;
+  font-size: 15px;
+  line-height: 1.9;
+  color: rgba(244, 244, 246, 0.6);
+}
+/* ── End of the last finitions ── */

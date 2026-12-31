@@ -21,6 +21,7 @@
 // sealed stars are never dropped. The product took them off the map past
 // a two-minute grace — and its own Aube still said they drifted.
 
+import { FIELD_MAX, FIELD_MIN } from '../sky/laws';
 import type { Echo } from './echo';
 
 export interface SkyRect {
@@ -57,6 +58,8 @@ export interface MapSync {
   applyPendingSky(): void;
   /** Forgets an echo — after its reading dissolved it, or its interception elsewhere. */
   forget(id: string): void;
+  /** Forgets what was seen: the next refresh asks the ether again — a passage's arrival remapped the sky's own stars. */
+  invalidate(): void;
   /** Arms the quiet beat for a rect: 350 ms without a camera pulse, then the held sky lands and the ether is asked. */
   schedule(rect: SkyRect): void;
   /** Disarms the beat (the page goes away). */
@@ -66,8 +69,9 @@ export interface MapSync {
 // map_controller.dart: _travelSlack — the fetch believes the render, not
 // the launch: a bound echo lives up to 0.91 from its stored coordinates.
 export const TRAVEL_SLACK = 0.95;
-// V3.77: the sky's storable extent, beyond the old square's walls.
-export const SKY_EXTENT = Object.freeze({ min: -0.6, max: 1.6 });
+// V3.77: the sky's storable extent, beyond the old square's walls — one
+// law with every other coordinate (laws.ts, FIELD).
+export const SKY_EXTENT = Object.freeze({ min: FIELD_MIN, max: FIELD_MAX });
 // The viewport's budget: a screen paints stars, not a catalogue.
 export const VIEW_BUDGET = 180;
 // A TTL re-asks the ether on a slow heartbeat: containment alone eats
@@ -140,8 +144,13 @@ export function createMapSync({ echoes, fetch, isQuiet, clock = () => Date.now()
       try {
         fresh = await fetch(ask);
       } catch {
-        // The ether is unreachable: the sky stands, and the next quiet
-        // beat asks again (the failed ask left its mark, the TTL holds).
+        // The ether refused or could not be reached — at a cold start the
+        // first ask runs before the session is born, and takes a 401.
+        // The sky stands, and the failed ask leaves no mark: the next
+        // quiet beat asks again, not in five minutes (seen live on the
+        // local ether, 30/12: an empty sky until the TTL had passed).
+        lastRect = null;
+        lastAt = null;
         return;
       }
       // A slower answer never lands over a faster one.
@@ -149,9 +158,13 @@ export function createMapSync({ echoes, fetch, isQuiet, clock = () => Date.now()
       landed = ticket;
       const sky = mergeSky(echoes, fresh, ask);
       // The hand outranks the ether: hold the write while the traveller
-      // still moves; it lands whole at the next quiet beat.
+      // still moves; it lands whole at the next quiet beat — which the
+      // sync arms itself: a sky that stopped moving pulses nothing, and
+      // the held answer must not wait for a journey (seen live on the
+      // local ether, 30/12: a cold start's sky stayed empty).
       if (isQuiet !== undefined && !isQuiet()) {
         pending = sky;
+        sync.schedule(rect);
         return;
       }
       pending = null;
@@ -169,11 +182,21 @@ export function createMapSync({ echoes, fetch, isQuiet, clock = () => Date.now()
       pending = null; // a live write cancels any held sky
       land(echoes.filter((echo) => echo.id !== id));
     },
+    invalidate(): void {
+      lastRect = null;
+      lastAt = null;
+    },
 
     schedule(rect: SkyRect): void {
       if (beat !== null) clearTimeout(beat);
       beat = setTimeout(() => {
         beat = null;
+        // The hand still moves at the beat: the beat comes back, the
+        // write waits.
+        if (isQuiet !== undefined && !isQuiet()) {
+          sync.schedule(rect);
+          return;
+        }
         sync.applyPendingSky();
         void sync.refreshViewport(rect);
       }, QUIET_BEAT_MS);

@@ -44,6 +44,15 @@ dump de la base ne tient aucune porte. Le lien meurt avec l'anneau.
 
 ## Démarrage rapide (mode démo, sans backend)
 
+Le plus rapide — le client web V4 (aucun outil Flutter) :
+
+```bash
+make client-install      # pnpm install --frozen-lockfile
+make client-dev          # l'éther de démo, sans configuration
+```
+
+L'app Flutter (en prod sur le web jusqu'à la bascule, puis la porte native — Android, iOS) :
+
 ```bash
 cd ~/Developer/projects/kenos
 flutter pub get
@@ -51,8 +60,39 @@ flutter run   # iOS simulator, Android, macOS…
 ```
 
 Sans identifiants Supabase, l'app démarre en **MODE DÉMO LOCAL** : un éther
-simulé d'une douzaine d'échos, avec la sémantique exacte du backend (lecture
+simulé de 120 échos (14 curatés + 106), avec la sémantique exacte du backend (lecture
 unique atomique incluse). Idéal pour découvrir l'expérience.
+
+## Le client web V4 (three.js)
+
+Le client three.js qui **remplace** l'app Flutter vit dans `client/` :
+même backend, même format de clés locales — un voyageur qui traverse garde
+tout. Le plan, la liste de parité et le phasage sont dans
+[`docs/PORT_WEB_V4.md`](docs/PORT_WEB_V4.md) ; le dossier a son
+[`client/README.md`](client/README.md).
+
+```bash
+make client-install      # pnpm install --frozen-lockfile
+make client-dev          # le serveur de développement — l'éther de démo, sans configuration
+make client-check        # lint · types · tests · build · budget (≤ 350 Ko gz) — la CI, en local (hors `pnpm audit --audit-level=high`, que la CI joue avant)
+make deploy-web-preview  # construit pour le vrai éther, pose un APERÇU et le fume — la prod intacte
+KENOS_BASCULE=1 make deploy-web  # la bascule : aperçu fumé, promotion de CET aperçu, portes sur prod — le mot d'Hugo (plan §7, phase 5)
+make deploy-rollback     # ramène la production au déploiement précédent
+make deploy-web-legacy   # le Flutter, déployable à l'identique (les sept jours de la bascule)
+```
+
+La porte est gardée quatre fois : elle s'ouvre sur la bascule seulement
+(`KENOS_BASCULE=1`) ; elle refuse tant que l'éther n'a pas les migrations que
+le dépôt tient ; le V4 lit son éther **au build** (sans ses deux variables,
+il ouvrirait la démo — sur l'adresse de prod, ce serait la catastrophe), le
+bundle doit porter l'hôte de l'éther ; et la CSP servie nomme cet hôte
+exact — jamais le joker du cloud.
+
+Côté voyageur, la page est tenue pour une application : ses polices
+voyagent en tranches WOFF2 (131 528 octets au premier voyage en démo,
+contre 315 237 en TTF compressés), elle s'installe sur Android comme sur
+iOS (manifeste complet, icône tactile, aucun service worker) — le détail
+dans [`client/README.md`](client/README.md).
 
 ## Convention portfolio
 
@@ -65,22 +105,25 @@ unique atomique incluse). Idéal pour découvrir l'expérience.
 ## Brancher le vrai éther (Supabase)
 
 1. Créer un projet sur [supabase.com](https://supabase.com).
-2. Lier le projet puis appliquer **toutes** les migrations (11 à ce
-   jour — échos, réceptions, Ether Seal, culling, fréquences,
-   signalements, médias, purge consolidée, sling-shot, lignage,
-   constellations, extraits) :
+2. Lier le projet puis appliquer **toutes** les migrations (une
+   quarantaine à ce jour — échos, réceptions, Ether Seal, culling,
+   fréquences, signalements, médias, purge consolidée, sling-shot, lignage,
+   constellations, extraits, garde des traces, vague de la Symphonie,
+   vérité des mesures, gardes de la Braise) :
 
 ```bash
 supabase link --project-ref <ref>
-supabase db push
+supabase db push --remote   # --remote n'est pas optionnel : depuis le CLI 3.7, `db push` seul cible la stack locale
 ```
 
    (Équivalent manuel : exécuter chaque fichier de
    [`supabase/migrations/`](supabase/migrations/) dans l'ordre dans le
    SQL Editor.)
-3. (Optionnel, purge des échos dérivants) activer l'extension `pg_cron`
-   puis décommenter le bloc cron livré **prêt à l'emploi** en fin de
-   migration 0004 (`kenos-purge`, quotidien à 03:17 UTC).
+3. Le `pg_cron` se câble tout seul : la migration
+   `20260906100100_reaper_cron.sql` active l'extension et planifie
+   `kenos-purge` (horaire, à :17) et `kenos-garden` (quotidien, 07:30 UTC) —
+   idempotent, jamais deux fois. Sur un projet hébergé où `pg_cron` n'est
+   pas disponible, les deux fonctions restent appelables à la main.
 3bis. (Optionnel, la voix dans le vide — V3.10b') pour que les portes
    musicales proposent un extrait Spotify de 30 s dans la fenêtre de
    lecture : créer une app sur [developer.spotify.com](https://developer.spotify.com)
@@ -101,13 +144,18 @@ flutter run \
   --dart-define=SUPABASE_ANON_KEY=eyJhbGciOi...
 ```
 
-Le HUD affiche alors `KENOS // LIAISON ÉTABIE`. L'authentification est
-**anonyme et silencieuse** (`signInAnonymously`) : aucune donnée personnelle.
+Le client web V4, lui, lit son éther **au build** : `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` dans `client/.env.local` (jamais commité), puis `(cd client && pnpm dev)` — sans les deux, il ouvre la démo.
 
-## Tester l'app (trois canaux)
+La première ligne du HUD dit alors LIAISON (DÉMO sans identifiants) — le
+bandeau `KENOS // LIAISON ÉTABLIE` des premières versions n'existe plus.
+L'authentification est **anonyme et silencieuse** (`signInAnonymously`) :
+aucune donnée personnelle.
+
+## Tester l'app (quatre canaux)
 
 | Canal | Commande | Note |
 |-------|----------|------|
+| **V4 (web)** | `make client-check` puis `make client-dev` | le client three.js ; sans configuration il parle à l'éther de démo ; il s'installe comme une application (manifeste, iOS) |
 | **PWA (web)** | `flutter build web --release` puis servir `build/web` sur **:4308** | Installable comme PWA (manifest + icônes + service worker). Démo locale : http://localhost:4308 |
 | **Android** | `flutter emulators --launch Medium_Phone_API_36.1` puis `flutter run -d emulator-5554` | APK debug installable directement (`flutter build apk --debug`) |
 | **iOS** | `flutter run -d <simulateur>` | Xcode 26.6 présent — **runtime simulateur à télécharger** (Xcode → Settings → Platforms, ou `xcodebuild -downloadPlatform iOS`) |
@@ -117,21 +165,25 @@ vit dans `site/` — servi sur **:4307**. Copie du pitch deck d'origine, restyl�
 l'identité Cosmic Zen du produit.
 
 Icônes régénérables : `python3 tool/gen_icons.py` (Web PWA + mipmap Android + asset
-catalog iOS, pur stdlib).
+catalog iOS + les icônes du client V4 — celles de son manifeste, son favicon, son icône
+tactile —, pur stdlib ; le masquable 192 y est depuis le 30/12).
 
 ## Qualité
 
 ```bash
 make analyze     # flutter analyze — 0 issue
-make test        # 415 tests Dart : chiffrement, culling, contrôleurs, parcours UI
-make db-test     # 283 invariants SQL (pgTAP) : RPC + tentatives d'effraction RLS
+make test        # la suite Dart : chiffrement, culling, contrôleurs, parcours UI
+make db-test     # la suite SQL (pgTAP, 17 fichiers) : RPC + tentatives d'effraction RLS
 make e2e         # boucle complète sur le PostgREST local réel (28 vérifications)
+make client-check  # le client V4 : lint, types, tests, build, budget
 ```
 
 Le test `app_flow_test.dart` rejoue le parcours réel : seuil → carte →
 Mindful Hold 3 s → révélation → burn 10 s → dissolution → retrait de l'étoile.
-CI (GitHub Actions) : analyze + tests, build web (compile le shader GLSL),
-et job SQL qui applique les migrations sur une stack locale vierge avant
+CI (GitHub Actions) : côté Flutter, analyze + tests et build web (compile le
+shader GLSL) ; côté client V4, audit des dépendances, lint, types, tests, build
+et budget de bundle (`.github/workflows/client.yml`) ; et job SQL qui applique
+les migrations sur une stack locale vierge avant
 de lancer pgTAP — c'est lui qui aurait attrapé le bug de `search_path`
 avant tout branchement réel.
 
@@ -142,7 +194,7 @@ et [`CONTRIBUTING.md`](CONTRIBUTING.md) (règles, commandes, carte des tests).
 
 ---
 
-## Architecture (feature-first, Clean simplifiée)
+## Architecture — l'app Flutter (feature-first, Clean simplifiée)
 
 ```
 lib/
@@ -168,6 +220,8 @@ lib/
 shaders/               # ether_dissolve.frag — dispersion en particules réelles
 ```
 
+Le client web V4 a le sien dans `client/src/` — `sky/` le ciel, `ether/` l'éther et le scellement, `app/` la main et le routeur `#/…`, `culture/`, `braise/`, `observatory/`, `audio/`, `guards/`, `stats/`, `state/`, `voice/` ; l'arbre commenté est dans `client/README.md`.
+
 ### Le cœur du réacteur : `consume_echo`
 
 La lecture unique est **atomique côté serveur** (`FOR UPDATE SKIP LOCKED`) :
@@ -184,7 +238,7 @@ est filtré par un passe-bas (α = 0,08). Le déplacement de chaque étoile est
 proches suivent la main, le fond stellaire demeure. Sans capteurs (web, macOS,
 simulateur), une dérive sinusoïdale lente prend le relais — l'espace reste vivant.
 
-### Le son
+### Le son (app Flutter)
 
 `tool/gen_audio.py` synthétise tous les assets (aucune dépendance) :
 un drone 70 Hz bouclé **sans couture auditive** (fréquences = multiples entiers
@@ -193,6 +247,8 @@ de 1/durée, LFO à cycle entier) et quatre cloches pures pentatoniques
 le **pitch du drone monte de 1.0 à 1.5** avec l'anneau de charge — et redescend
 si l'on relâche.
 
+Le client web V4, lui, synthétise tout à l'exécution — drone, cloches, ondes de la Symphonie — et ne porte aucun WAV (`client/src/audio/`).
+
 ---
 
 ## Améliorations apportées au CDC initial
@@ -200,8 +256,7 @@ si l'on relâche.
 1. **Fuite majeure corrigée** : le CDC prévoyait une politique RLS
    `FOR SELECT USING (auth.uid() != author_id)` sur la table `echoes` — ce qui
    exposait `encrypted_text` à **tous** les clients. Désormais la table est
-   totalement opaque (`REVOKE ALL` + aucune politique SELECT) et la carte lit
-   une **vue `echoes_map` sans aucune colonne de texte**.
+   totalement opaque (`REVOKE ALL` + aucune politique SELECT) et la carte lit la RPC `fetch_map_sector`, qui ne rend que des métadonnées.
 2. **RPC durcis** : `SET search_path` sur les fonctions `SECURITY DEFINER`
    (anti-hijack), garde `author_id <> auth.uid()` dans `consume_echo` (on ne
    peut pas intercepter son propre écho, même avec un client modifié),
@@ -231,9 +286,12 @@ si l'on relâche.
    dense n'affame jamais un quartier calme. Le mode démo applique les
    mêmes constantes (`SectorGrid`).
 10. **Purge de l'éther** : `kenos_purge()` détruit les échos dérivant
-    depuis plus de 30 jours, le journal d'audit au-delà d'un jour et les
-    réceptions non lues au même horizon — câblage `pg_cron` livré prêt,
-    commenté, dans la migration.
+    depuis plus de 30 jours, le journal d'audit des lectures au-delà d'un
+    jour, les réceptions au-delà de 30 jours (lues ou non — tout part au
+    même horizon), les ondes au-delà d'une minute — et, avant de brûler le
+    journal, plie les lecteurs actifs de la veille et du jour dans le
+    registre quotidien. Câblage `pg_cron` : `20260906100100_reaper_cron.sql`
+    (`kenos-purge`, horaire à :17).
 11. **Haptique et accessibilité** : vocabulaire haptique dédié
     (battement du hold, deuil du burn, signal de réception…) qui respecte
     « réduire les animations » : le mouvement décoratif se fige, la
@@ -248,8 +306,9 @@ si l'on relâche.
 
 - ~~E2E encryption réel~~ ✅ v1.1 — Ether Seal (clé éphémère par écho,
   escrow Vault, échange atomique à l'interception).
-- ~~Purge `pg_cron` des échos dérivants > 30 jours~~ ✅ v1.1 —
-  `kenos_purge()` + bloc cron prêt, commenté, dans la migration 0004.
+- ~~Purge `pg_cron` des échos dérivants > 30 jours~~ ✅ —
+  `kenos_purge()` ; câblage `pg_cron` posé en V3.20 par
+  `20260906100100_reaper_cron.sql` (horaire à :17).
 - ~~Culling par secteur (RPC viewport)~~ ✅ v1.1 — `fetch_map_sector`,
   grille 8×8, parité démo exacte.
 - ~~Haptique enrichie + « réduire les animations »~~ ✅ v1.1 —

@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { careMoment, careThemes, carriesIdentity, helpLines, piiWarning } from '../guards/care';
 import { reportReasons, reportWords } from '../guards/report';
-import { DURATIONS } from '../sky/tokens';
-import { driftLabel } from '../sky/laws';
+import { DURATIONS, PALETTE } from '../sky/tokens';
+import { driftLabel, echoPosition } from '../sky/laws';
+import { holdRingRadiusPx } from './hold-ring';
 import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
 import type { Echo, Vestige } from '../ether/echo';
 import type { ConsumedEcho, EtherRepository } from '../ether/repository';
 import { ETHER_VOICES, EtherError, etherFailure } from '../ether/wire';
+import type { ReadScar } from '../state/read-scars';
 import type { KenosPulse } from './haptics';
 import type { Guards } from '../guards/guards';
 import type { TravelRig } from '../sky/rig';
@@ -64,6 +66,9 @@ export interface RitualEchoSight {
   readonly sx: number;
   readonly sy: number;
   readonly radiusPx: number;
+  // The box the star shares with its charge ring (parallax_math.dart,
+  // starDiameter): the hold ring is measured on it (app/hold-ring.ts).
+  readonly boxPx: number;
   readonly world: RitualWorld;
 }
 
@@ -75,12 +80,14 @@ export interface RitualRestSight {
 }
 
 // Where a held light stands: an echo's full sight, or a resting one —
-// radiusPx exists only on the echo's (the hold's own ring reads it).
+// radiusPx and boxPx exist only on the echo's (the hold's own ring reads
+// them).
 export interface RitualHoldSight {
   readonly onScreen: boolean;
   readonly sx: number;
   readonly sy: number;
   readonly radiusPx?: number | undefined;
+  readonly boxPx?: number | undefined;
 }
 
 // Where a named world stands on screen, and how far a tap on it reaches —
@@ -155,7 +162,6 @@ export interface RitualSky {
   };
   pick(x: number, y: number, touchScale: number): RitualPick | null;
   consume(id: string): void;
-  scar(world: RitualWorld): void;
   dissolve(world: RitualWorld, color: THREE.Color, wallMs: number): void;
   feedHole(
     origin: { readonly x: number; readonly y: number },
@@ -168,14 +174,18 @@ export interface RitualSky {
 // The HUD the ritual speaks through — hud.ts owns the whole one.
 export interface RitualHud {
   openLecture(spec: { readonly kind: string; readonly text: string; readonly source: string; readonly note: string }): void;
-  openReveal(spec: { readonly meta: string }): void;
+  // The voyage in lines of its own (reveal_sheet.dart, V3.26): each
+  // already speaks the page's voice; empty when there is nothing to say.
+  openReveal(spec: { readonly voyage: { readonly origin: string; readonly drift: string; readonly launch: string } }): void;
   revealText(text: string, instant: boolean): void;
   revealAttachments(echo: ReadEcho, spec: { readonly instant: boolean }): void;
   showFate(spec: { readonly onDecide: (verdict: boolean | null) => void }): void;
   showTrace(spec: { readonly onDecide: (text: string | null) => void }): void;
   showVerdict(spec: { readonly text: string; readonly tone: 'teal' | 'neutral' }): void;
   machineWhisper(text: string): void;
-  holdRing(visible: boolean, x?: number, y?: number, radiusPx?: number, progress?: number): void;
+  // The hold's ring: where the light stands, the ring's radius, the charge
+  // from 0 to 1, and the halo the arc wears (the echo's theme).
+  holdRing(visible: boolean, x?: number, y?: number, radiusPx?: number, progress?: number, color?: number): void;
   setCountdown(seconds: number): void;
   hideFate(): void;
   hideTrace(): void;
@@ -211,8 +221,19 @@ export interface ReadingState {
   skyY: number;
   endMs: number;
   readAtMs: number;
+  // When the countdown arms (reveal_sheet.dart: 700 ms after the sheet opened).
+  armedAtMs: number;
   color: THREE.Color;
   pan: number;
+}
+
+/**
+ * reveal_sheet.dart, _buildReading — the seconds left, to the tenth:
+ * `(10 * (1 - _burn.value))`. Before the arming the whole window shows;
+ * the burn reads the wall from the moment it armed.
+ */
+export function burnSecondsLeft(endMs: number, armedAtMs: number, nowMs: number): number {
+  return Math.max(0, endMs - Math.max(nowMs, armedAtMs)) / 1000;
 }
 
 // What createRitual takes — the sky's hands, the ether and the ledger's
@@ -231,10 +252,22 @@ export interface RitualOptions {
   // to its end, or intercepted elsewhere — the caller drops it from the
   // list the sky paints, and the ether stops returning it.
   readonly onForget: (id: string) => void;
+  // The reading leaves its mark (read_scar_controller.dart, record): a
+  // contentless scar where the star stood when the ether said yes — the
+  // reader's trail, local only. The page owns the store (state/read-scars.ts).
+  readonly onScar?: ((scar: ReadScar) => void) | undefined;
   readonly onRead?: (() => void) | undefined;
   readonly onTrace?: (() => void) | undefined;
+  // A report the ether recorded (PORT_WEB_V4, S4).
+  readonly onReport?: (() => void) | undefined;
   readonly onConstellation?: ((ring: RitualRing) => void) | undefined;
   readonly onVestigeRead?: ((id: string) => void) | undefined;
+  // ── Vestiges ── A shard held to its end: the page may draw its own
+  // panel — the reliquaire's door lives there (showVestigeSheet). It
+  // returns what closes it, and the ritual then only stands in its
+  // lecture phase; null hands the shard to the HUD's sheet, marked read.
+  readonly openVestige?: ((vestige: Vestige) => (() => void) | null) | undefined;
+  // ── End of the vestiges ──
   readonly onPlaque?: ((sight: RitualBodySight) => void) | undefined;
   readonly onFall?: (() => void) | undefined;
   readonly guards: Guards;
@@ -259,6 +292,8 @@ export interface Ritual {
   extendReading(ms: number): void;
   report(): Promise<void>;
   tap(x: number, y: number): void;
+  // The world under a hovering pointer — its name is whispered (map_screen.dart, _onFieldHover); null under the void.
+  hoverBody(x: number, y: number): RitualBodySight | null;
   keyHoldStart(index: number): void;
   keyHoldEnd(): void;
   closeLecture(): void;
@@ -268,8 +303,9 @@ export interface Ritual {
   update(wallMs: number): void;
 }
 
-// A sealed heart is drawn as a ring ~1.9× its core radius (sky.js).
-const OWN_RING_GROW = 1.9;
+// The hold's ring around a light that has no box of the Dart's — a
+// resting shard, a poem's station: a quiet circle of the sky's own.
+const RESTING_RING_PX = 26;
 // The drone's pitch rises from 1.0 to 1.5 over the hold (audio_controller.dart).
 const PITCH_RISE = 0.5;
 // reveal_sheet.dart: how long a verdict stays before the sheet leaves.
@@ -279,6 +315,10 @@ const SENT_MS = 1600;
 // V3.86 — the celestial event waits for the curtain: fed once the sheet
 // has left (styles.css: the sheet takes 550 ms to go).
 const CURTAIN_MS = 550;
+// reveal_sheet.dart, initState: "Let the decryption breathe before arming
+// the countdown" — the window arms 700 ms after the sheet opens, then
+// burns for its whole ten seconds.
+export const COUNTDOWN_ARM_MS = 700;
 // mindful_hold_star.dart, _startBeats: a slow heartbeat while the hold
 // charges — the friction has a pulse.
 const HOLD_BEAT_MS = 600;
@@ -311,11 +351,15 @@ export function createRitual({
   onRebound,
   onViewSignal,
   onForget,
+  // A reading leaves its scar: the page remembers the place.
+  onScar,
   onRead,
   onTrace,
+  onReport,
   onConstellation,
   // A vestige opened is a vestige read: the inventory stops counting it.
   onVestigeRead,
+  openVestige,
   // A tap on a world opens its plaque.
   onPlaque,
   // A fall rode out with the verdict: the gouffre is fed.
@@ -329,6 +373,9 @@ export function createRitual({
   let phase: RitualPhase = 'idle';
   let hold: HoldState | null = null; // { target, startMs, frozenAt }
   let reading: ReadingState | null = null; // { echo, world, skyX, skyY, endMs, readAtMs, color, pan }
+  // ── Vestiges ── what closes the page's own vestige panel, while it stands.
+  let closeVestigePanel: (() => void) | null = null;
+  // ── End of the vestiges ──
   // The event the closing sheet carries out: the burn's fall, or the
   // phoenix's streak when the rebound took.
   let pendingFall: 'rest' | 'phoenix' | null = null; // 'rest' | 'phoenix'
@@ -361,11 +408,19 @@ export function createRitual({
   }
 
   // Only what the eye reaches arms the hold — and never a ring of the
-  // Exquisite Corpse: a tap opens it (map_screen.dart).
+  // Exquisite Corpse: a tap opens it (map_screen.dart). One's own sealed
+  // star holds nothing (mindful_hold_star.dart, _onPointerDown): the
+  // gesture stays a travel toward it, and only a deliberate tap consults
+  // the signal — one never relives one's own thought. A shard of culture
+  // neither (map_screen.dart: its own GestureDetector answers onTap): a
+  // press on it never arms the hold, so its release in place is the tap
+  // that opens it — seen 30/12: the armed hold swallowed every tap.
   function holdStart(x: number, y: number): boolean {
     if (phase !== 'idle') return false;
     const target = sky.pick(x, y, touchScale());
-    if (target === null || !target.inRange || target.kind === 'constellation') return false;
+    if (target === null || target.kind === 'constellation' || target.kind === 'vestige') return false;
+    if (target.kind === 'echo' && target.echo.isMine) return false;
+    if (!target.inRange) return false;
     armHold(target, x, y);
     return true;
   }
@@ -385,6 +440,17 @@ export function createRitual({
   function openLecture(target: RitualHoldTarget): void {
     if (target.kind === 'vestige') {
       const vestige = sky.ether.vestiges[target.index]!;
+      // ── Vestiges ── the page's panel (the reliquaire's door) stands in
+      // for the HUD's sheet when the page draws one; it marks the read.
+      if (openVestige !== undefined) {
+        const closer = openVestige(vestige);
+        if (closer !== null) {
+          closeVestigePanel = closer;
+          phase = 'lecture';
+          return;
+        }
+      }
+      // ── End of the vestiges ──
       if (onVestigeRead !== undefined) onVestigeRead(vestige.id);
       hud.openLecture({
         kind: `VESTIGE — ${vestige.kind}`,
@@ -415,11 +481,6 @@ export function createRitual({
       return;
     }
     const { echo } = target;
-    if (echo.isMine) {
-      // One never relives one's own thought — only its signal, once.
-      if (target.signalled && onViewSignal(echo)) phase = 'reception';
-      return;
-    }
     pulse('holdComplete');
     const sight = sky.sights[target.index]!;
     const world: RitualWorld = { ...sight.world };
@@ -450,6 +511,13 @@ export function createRitual({
       return;
     }
     sky.consume(echo.id);
+    // The reading leaves its mark (mindful_hold_star.dart, _consume): pinned
+    // where the star stood when the ether said yes, in the sky's square —
+    // the reader's trail, local only, never a word of what was read.
+    if (onScar !== undefined) {
+      const spot = echoPosition(echo, skyNowMs());
+      onScar({ echoId: echo.id, worldX: clamp(spot.x, 0, 1), worldY: clamp(spot.y, 0, 1), readAt: Date.now() });
+    }
     // The interception: one echo read (map_controller → recordEchoRead).
     if (onRead !== undefined) onRead();
     // The echo as its single reader now holds it (map_controller.dart,
@@ -462,27 +530,31 @@ export function createRitual({
       momentum: content.momentum,
       origin: content.origin ?? '',
     };
+    const openedAtMs = performance.now();
     reading = {
       echo: read,
       world,
       skyX: world.x + 0.5,
       skyY: world.z + 0.5,
-      endMs: performance.now() + DURATIONS.burnWindowMs,
+      endMs: openedAtMs + COUNTDOWN_ARM_MS + DURATIONS.burnWindowMs,
       readAtMs: 0,
+      armedAtMs: openedAtMs + COUNTDOWN_ARM_MS,
       color: new THREE.Color(echo.theme.halo),
       pan,
     };
-    // V3.26 — the drift as the ether counts it, where it was launched, and
-    // where it set out from when its author chose to say (origin_whisper).
+    // V3.26 — the drift as the ether counts it, where it set out from when
+    // its author chose to say (origin_whisper), and where it was launched
+    // from the eye's own place. Three lines in the Dart's order
+    // (reveal_sheet.dart, _buildReading); the intention is not among them.
     const ageSeconds = Math.max(0, (skyNowMs() - echo.createdAt) / 1000);
     const launchDistance = Math.hypot(echo.coordX - rig.x, echo.coordY - rig.y);
-    const meta = `${echo.theme.intention} · ${speak.pick(`DÉRIVÉ PENDANT ${driftLabel(ageSeconds)}`, `DRIFTED FOR ${driftLabel(ageSeconds)}`)}`;
-    const voyage =
+    const drift = speak.pick(`DÉRIVÉ PENDANT ${driftLabel(ageSeconds)}`, `DRIFTED FOR ${driftLabel(ageSeconds)}`);
+    const launch =
       launchDistance > 0.01
-        ? ` · ${speak.pick(`LANCÉ À ${launchDistance.toFixed(2)} A.L. DE TON ŒIL`, `LAUNCHED ${launchDistance.toFixed(2)} LY FROM YOUR EYE`)}`
+        ? speak.pick(`LANCÉ À ${launchDistance.toFixed(2)} A.L. DE TON ŒIL`, `LAUNCHED ${launchDistance.toFixed(2)} LY FROM YOUR EYE`)
         : '';
-    const origin = read.origin ? ` · ${speak.pick(`PARTI DE ${read.origin.toUpperCase()}`, `SET OUT FROM ${read.origin.toUpperCase()}`)}` : '';
-    hud.openReveal({ meta: `${meta}${voyage}${origin}` });
+    const origin = read.origin ? speak.pick(`PARTI DE ${read.origin.toUpperCase()}`, `SET OUT FROM ${read.origin.toUpperCase()}`) : '';
+    hud.openReveal({ voyage: { origin, drift, launch } });
     hud.revealText(read.text, wantsReducedMotion());
     // What travelled with it — image, voice, door — stays SIGNAL BROUILLÉ
     // for 3 500 ms (reveal_sheet.dart).
@@ -496,7 +568,6 @@ export function createRitual({
     if (reading === null) return;
     // The reading window closes on the ashes: the fate is decided there.
     reading.readAtMs = performance.now();
-    sky.scar(reading.world);
     if (!wantsReducedMotion()) sky.dissolve(reading.world, reading.color, wallMs);
     // Low bell + mourning strike: the sound and feel of the burn.
     audio.bell('burn', reading.pan);
@@ -627,6 +698,7 @@ export function createRitual({
     const echoId = reading.echo.id;
     try {
       const recorded = await ether.reportEcho(echoId, word.value);
+      if (recorded && onReport !== undefined) onReport();
       if (phase === 'reading') hud.machineWhisper(recorded ? words.echoFiled : words.echoAlready);
     } catch (error) {
       // A KenosException keeps its French hudMessage in both tongues
@@ -691,8 +763,7 @@ export function createRitual({
   // the wanderers are asked first, then the three anchors — the first
   // one that holds the point. On the disc itself (`discOnly`), or
   // within the tap's reach around it.
-  function bodyAt(x: number, y: number, discOnly: boolean): RitualBodySight | null {
-    const scale = touchScale();
+  function bodyAt(x: number, y: number, discOnly: boolean, scale = touchScale()): RitualBodySight | null {
     for (const family of ['wanderer', 'planet']) {
       for (const sight of sky.bodySights) {
         if (sight.family !== family || !sight.onScreen) continue;
@@ -710,6 +781,14 @@ export function createRitual({
     phase = 'plaque';
     pulse('themePick');
     onPlaque(sight);
+  }
+
+  // The desktop's hover (map_screen.dart, _onFieldHover): the world under
+  // the pointer whispers its name — the same hit tests as the tap, the
+  // wanderers first, at the reach of the tap itself (no touch scale: a
+  // pointer that hovers needs no larger target).
+  function hoverBody(x: number, y: number): RitualBodySight | null {
+    return bodyAt(x, y, false, 1);
   }
 
   function closeReveal(): void {
@@ -738,10 +817,13 @@ export function createRitual({
   }
 
   // A care moment, or the report's question, beside the reading holds
-  // the window open: the time it stood is given back, the ten seconds
-  // wait while the lines listen.
+  // the window open: the time it stood is given back — the burn and its
+  // arming alike — and the ten seconds wait while the lines listen.
   function extendReading(ms: number): void {
-    if (phase === 'reading' && reading !== null) reading.endMs += ms;
+    if (phase === 'reading' && reading !== null) {
+      reading.endMs += ms;
+      reading.armedAtMs += ms;
+    }
   }
 
   function holdEnd(): void {
@@ -773,8 +855,12 @@ export function createRitual({
         return;
       }
       const sight = sightOf(hold.target);
-      const ringRadius = sight.radiusPx !== undefined ? Math.max(26, sight.radiusPx * OWN_RING_GROW) : 26;
-      hud.holdRing(true, sight.sx, sight.sy, ringRadius, progress);
+      // The charge ring (ring_painters.dart, HoldRingPainter): measured on
+      // the star's own box, two pixels in; the arc wears the echo's halo —
+      // a resting thing wears the light.
+      const radiusPx = sight.boxPx !== undefined ? holdRingRadiusPx(sight.boxPx) : RESTING_RING_PX;
+      const halo = hold.target.kind === 'echo' ? hold.target.echo.theme.halo : PALETTE.pureLight;
+      hud.holdRing(true, sight.sx, sight.sy, radiusPx, progress, halo);
       return;
     }
     if (phase === 'reading') {
@@ -783,7 +869,7 @@ export function createRitual({
       if (guards !== undefined && guards.open) return;
       if (reading === null) return;
       const remaining = reading.endMs - wallMs;
-      hud.setCountdown(Math.max(0, Math.ceil(remaining / 1000)));
+      hud.setCountdown(burnSecondsLeft(reading.endMs, reading.armedAtMs, wallMs));
       if (remaining <= 0) endReading(wallMs);
     }
   }
@@ -816,18 +902,34 @@ export function createRitual({
     // The reader's SIGNALER — under the reading, muted by design.
     report,
 
+    // The world under a hovering pointer, or null.
+    hoverBody,
+
     // A tap on a light beyond the field says so, once. A tap on a ring
     // of the Exquisite Corpse opens it — open, it takes a line; closed,
-    // it is read.
+    // it is read. A tap on one's own sealed star opens the signal, the
+    // field notwithstanding.
     tap(x: number, y: number): void {
       if (phase !== 'idle') return;
+      // One's own sealed star answers a deliberate tap — a quick release
+      // in place, whatever the ether said since, and before the world's
+      // disc it drifts in front of: its gesture is opaque, the sky
+      // behind it hears nothing (mindful_hold_star.dart, _onSealedTap).
+      // A pan that starts on it opens nothing. The haptic is the hold's
+      // own start; the bell is the author's.
+      const picked = sky.pick(x, y, touchScale());
+      if (picked !== null && picked.kind === 'echo' && picked.echo.isMine) {
+        pulse('holdStart');
+        if (onViewSignal(picked.echo)) phase = 'reception';
+        return;
+      }
       // A world's disc wins over whatever drifts behind it.
       const world = bodyAt(x, y, true);
       if (world !== null) {
         openPlaque(world);
         return;
       }
-      const target = sky.pick(x, y, touchScale());
+      const target = picked;
       if (target === null) {
         openPlaque(bodyAt(x, y, false));
         return;
@@ -837,7 +939,14 @@ export function createRitual({
         if (onConstellation !== undefined) onConstellation(target.ring);
         return;
       }
-      if (target.kind === 'echo' && !target.inRange && !farWhispered) {
+      // A shard is public culture, not a confidence: a tap opens it
+      // (map_screen.dart, the shard's own GestureDetector) — the press
+      // armed nothing, so the release in place is that tap.
+      if (target.kind === 'vestige') {
+        openLecture(target);
+        return;
+      }
+      if (!target.inRange && !farWhispered) {
         farWhispered = true;
         hud.machineWhisper('TROP LOIN. RAPPROCHE-TOI.');
       }
@@ -869,7 +978,15 @@ export function createRitual({
 
     closeLecture(): void {
       if (phase !== 'lecture') return;
-      hud.closeLecture();
+      // ── Vestiges ── the page's panel goes by its own hand.
+      if (closeVestigePanel !== null) {
+        const close = closeVestigePanel;
+        closeVestigePanel = null;
+        close();
+      } else {
+        hud.closeLecture();
+      }
+      // ── End of the vestiges ──
       phase = 'idle';
     },
 
@@ -886,9 +1003,13 @@ export function createRitual({
       if (phase === 'reception') phase = 'idle';
     },
 
-    // Échap or the system's back: the sheet goes, carrying its event.
+    // Échap or the system's back: the sheet goes, carrying its event. The
+    // reading itself goes the same way (mindful_hold_star.dart: a back
+    // press returns the dialog — no celestial event, the echo forgotten
+    // all the same). Seen 30/12: Échap stood for nothing for the whole
+    // window.
     leave(): void {
-      if (phase === 'fate' || phase === 'trace') closeReveal();
+      if (phase === 'reading' || phase === 'fate' || phase === 'trace') closeReveal();
     },
 
     update,

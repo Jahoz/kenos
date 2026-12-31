@@ -1,17 +1,21 @@
 import { careThemes } from '../guards/care';
 import { EXCERPT_LABELS, doorUrl } from '../ether/excerpt';
 import { mediaWords, playAudio, stopPlayback } from '../ether/media';
+import { distanceLabel, receptionDriftLabel } from '../ether/reception-words';
 import { PLAQUE_LINES } from '../sky/plaque';
 import { DURATIONS, THEMES, type ThemeWire } from '../sky/tokens';
 import { resonanceMessage, type UserStats } from '../stats/stats';
+import { HOLD_ARC_SLICES, HOLD_ARC_STROKE_PX, HOLD_GLOW_ALPHA, HOLD_GLOW_BLUR_PX, arcPath, arcPoint, cssFade, sweepColor } from './hold-ring';
+import { createSlingTracker, SLING_SLOP_PX } from './sling';
 import { pactWords, seuilWords } from '../voice/threshold';
 import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
+import { setNoteName } from './note-label';
+import { dress } from './naked';
+import { WAVE_TIMBRES } from '../audio/symphony';
 import type { Echo } from '../ether/echo';
 import type { KenosPulse } from './haptics';
 import type { SilentSegment } from './breath';
 
-const RING_RADIUS = 44;
-const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 const MACHINE_WHISPER_MS = 2600;
 const TERRITORY_WHISPER_MS = 7000;
 // reveal_sheet.dart: the attachments stay SIGNAL BROUILLÉ for 3 500 ms.
@@ -20,16 +24,21 @@ const CLARITY_MS = 3500;
 const VEIL_SEED = 7919;
 const VEIL_STEP_PX = 14;
 const VEIL_JITTER_PX = 5;
-const SCRAMBLE_GLYPHS = '▪▫◦∙·:⋅—/\\|<>0123456789ABCDEFΔΣΩ';
+// scramble_text.dart: the machine's glyphs — blocks, signs, strokes —
+// never a letter or a digit of ours.
+const SCRAMBLE_GLYPHS = '█▓▒░#%&@*<>~^/\\|=+';
 const SCRAMBLE_FRAME_MS = 40;
 // origin_node.dart: nine motes at most, the warmth of the ember.
 const MAX_MOTES = 9;
-// impact_screen.dart: the four counters, in order, each in its colour.
+// impact_screen.dart: the four counters, in order, each in its colour —
+// and its glyph, the Material icon the Dart draws beside the number. The
+// glyphs live in index.html as inline symbols; the ledger poses them by
+// reference (renderImpact).
 const IMPACT_CARDS = Object.freeze([
-  { field: 'totalEchosSent', label: 'Échos créés', color: '#14b8a6' },
-  { field: 'totalReceptionsReceived', label: 'Réceptions reçues', color: '#6366f1' },
-  { field: 'totalTracesLeft', label: 'Traces laissées', color: '#22d3ee' },
-  { field: 'readCount', label: 'Échos lus', color: '#8b5cf6' },
+  { field: 'totalEchosSent', label: 'Échos créés', color: '#14b8a6', icon: 'sparks' },
+  { field: 'totalReceptionsReceived', label: 'Réceptions reçues', color: '#6366f1', icon: 'mail' },
+  { field: 'totalTracesLeft', label: 'Traces laissées', color: '#22d3ee', icon: 'pen' },
+  { field: 'readCount', label: 'Échos lus', color: '#8b5cf6', icon: 'eye' },
 ] as const);
 
 const clamp01 = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, value));
@@ -80,9 +89,19 @@ export interface MirrorDraft {
   readonly theme: ThemeWire;
 }
 
-// The reading's header line.
+// The reading's voyage, in lines of its own (reveal_sheet.dart, V3.26):
+// where the light set out from — empty when its author said nothing —,
+// how long it drifted, and how far from the eye it was launched — empty
+// when it stood closer than a hundredth. Each line already speaks the
+// page's voice.
+export interface ReadingVoyage {
+  readonly origin: string;
+  readonly drift: string;
+  readonly launch: string;
+}
+
 export interface RevealOptions {
-  readonly meta: string;
+  readonly voyage: ReadingVoyage;
 }
 
 // Whether the attachments skip the clarity wait.
@@ -121,13 +140,16 @@ export interface PlaqueAnchor {
   readonly orbitText: string;
 }
 
-// A world's plaque, and the way back.
+// A world's plaque, and the way back — and, where the world stands, the
+// place made a link (celestial_plaque.dart, V3.49).
 export interface PlaqueOptions {
   readonly title: string;
   readonly kind: string;
   readonly poem: string;
   readonly anchor: PlaqueAnchor | null;
   readonly onTravel: () => void;
+  // Absent when the world's live position is not known: no link, no door.
+  readonly onShare?: (() => void) | undefined;
 }
 
 // The signal: the drift told, the trace, and the two ways out.
@@ -139,6 +161,13 @@ export interface ReceptionOptions {
   readonly onBurn: () => void;
   readonly onLater: () => void;
   readonly onCare: () => void;
+}
+
+// The signal before anyone read the echo (reception_sheet.dart,
+// reception == null): when the star was sealed, and the way back.
+export interface SignalWaitingOptions {
+  readonly createdAtMs: number;
+  readonly onBack: () => void;
 }
 
 // A note on the Symphonie's desk (symphony.ts): an answer glyph, or a
@@ -159,6 +188,25 @@ export interface LabelSight {
   readonly onScreen: boolean;
   readonly sx: number;
   readonly sy: number;
+  // The tap zone's radius: the hover label anchors outside it (map_screen.dart).
+  readonly reach: number;
+}
+
+// Where the hover label stands (map_screen.dart, _onFieldHover): beside
+// the body's tap zone — ten past its right edge, thirty-four above its
+// top — kept inside the frame by the Dart's own clamps.
+const LABEL_GAP_X_PX = 10;
+const LABEL_LIFT_PX = 34;
+const LABEL_MARGIN_PX = 8;
+const LABEL_WIDTH_PX = 150;
+const LABEL_HEIGHT_PX = 40;
+
+/** The hover label's place for a body's sight, in CSS pixels. */
+export function labelPlace(sight: LabelSight, width: number, height: number): { x: number; y: number } {
+  return {
+    x: Math.min(Math.max(sight.sx + sight.reach + LABEL_GAP_X_PX, LABEL_MARGIN_PX), width - LABEL_WIDTH_PX),
+    y: Math.min(Math.max(sight.sy - sight.reach - LABEL_LIFT_PX, LABEL_MARGIN_PX), height - LABEL_HEIGHT_PX),
+  };
 }
 
 // Every voice of the proof over the canvas, as the page drives them.
@@ -175,26 +223,48 @@ export interface Hud {
   setGateActive(gate: string, active: boolean): void;
   setSoundMuted(muted: boolean): void;
   setSymphonyOpen(open: boolean): void;
+  /** The Symphonie explains itself once (frequencies_screen.dart): a veil over the sky, gone at the first touch. */
+  showSymphonyGuide(onUnderstood: () => void): void;
   symphonyStatus(count: string, bearing: string): void;
   symphonyDesk(entries: readonly DeskNote[]): void;
-  labels(sights: readonly LabelSight[]): void;
-  holdRing(visible: boolean, x?: number, y?: number, radiusPx?: number, progress?: number): void;
+  /** LA CHANSON ET LES ONDES — the note under the hand and its timbre while it plays; null, null once it lets go. The desk lights the timbre's legend and names the note. */
+  symphonyTouch(note: number | null, timbre: number | null): void;
+  // The world under a hovering pointer (map_screen.dart, _onFieldHover):
+  // its name floats beside it — and only then. The names are never
+  // permanent, and a touch never hovers.
+  labels(sights: readonly LabelSight[], hovered: LabelSight | null): void;
+  // The hold's ring: where the light stands, the ring's radius, the charge
+  // from 0 to 1, and the halo the arc wears (the echo's theme).
+  holdRing(visible: boolean, x?: number, y?: number, radiusPx?: number, progress?: number, color?: number): void;
   machineWhisper(text: string): void;
   territoryWhisper(title: string, line: string): void;
   dismissHint(): void;
+  /** The wheel whisper stands (map_screen.dart, _EyeWhisper) — the guide alone decides when. */
+  showEyeWhisper(): void;
   onEnter(callback: () => void): void;
   closeSeuil(): void;
   skipSeuil(): void;
   renderOrigin(stardust: number): void;
   setSignalWaiting(count: number): void;
   onOriginTap(callback: () => void): void;
+  /** The hidden door (origin_node.dart, onLongPress): a press held on the node — or Maj+Entrée on the focused one. */
+  onOriginHold(callback: () => void): void;
   toggleImpact(stats: UserStats): void;
   openImpact(stats: UserStats): void;
   closeImpact(): void;
   readonly impactOpen: boolean;
   renderImpact(stats: UserStats): void;
   onImpactClose(callback: () => void): void;
-  onImpactExtinguish(callback: () => void): void;
+  // ── Braise (LA BRAISE) ──
+  // The extinction has no line of its own on the Impact: the Dart offers
+  // the one destructive gesture on a single road — the forge, refused by
+  // the ether for a body that already transmitted (impact_screen.dart,
+  // _forge) — behind the ember's rose barrier (braise/forge.ts).
+  /** The Impact's discreet line (impact_screen.dart, _forge): TRANSMETTRE LA BRAISE — muted while the ether mints. */
+  onImpactForge(callback: () => Promise<void>): void;
+  setImpactForging(forging: boolean): void;
+  /** A lifted Seuil stands again — a fresh device met a mourning before its rules. */
+  standSeuil(): void;
   showAube(options: AubeOptions): Promise<void>;
   onMirrorSubmit(callback: () => void): void;
   onMirrorRenounce(callback: () => void): void;
@@ -226,6 +296,7 @@ export interface Hud {
   openPlaque(options: PlaqueOptions): void;
   closePlaque(): void;
   openReception(options: ReceptionOptions): void;
+  openSignalWaiting(options: SignalWaitingOptions): void;
   closeReception(): void;
   setMapVisible(visible: boolean): void;
   mapCanvas(): HTMLCanvasElement;
@@ -246,21 +317,50 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
   const hint = byId<HTMLElement>('hint');
   const labelsRoot = byId<HTMLElement>('labels');
   const ring = byId<SVGSVGElement>('hold-ring');
-  const ringArc = byId<SVGCircleElement>('hold-arc');
+  // ── The hold ring ── ring_painters.dart, HoldRingPainter: the glow, the
+  // arc in twelve slices of the sweep, the slice in progress, the round
+  // ends (app/hold-ring.ts carries the law).
+  const ringGlow = byId<SVGCircleElement>('hold-glow');
+  const ringArcs = byId<SVGGElement>('hold-arcs');
+  const svgNs = 'http://www.w3.org/2000/svg';
+  const arcSlices: SVGPathElement[] = [];
+  for (let k = 0; k < HOLD_ARC_SLICES; k += 1) {
+    const slice = document.createElementNS(svgNs, 'path');
+    slice.setAttribute('class', 'arc');
+    slice.setAttribute('d', arcPath(50, 50, 50, (k / HOLD_ARC_SLICES) * Math.PI * 2, ((k + 1) / HOLD_ARC_SLICES) * Math.PI * 2));
+    ringArcs.appendChild(slice);
+    arcSlices.push(slice);
+  }
+  const arcPartial = document.createElementNS(svgNs, 'path');
+  arcPartial.setAttribute('class', 'arc');
+  ringArcs.appendChild(arcPartial);
+  const capStart = document.createElementNS(svgNs, 'circle');
+  const capTip = document.createElementNS(svgNs, 'circle');
+  for (const cap of [capStart, capTip]) {
+    cap.setAttribute('class', 'cap');
+    ringArcs.appendChild(cap);
+  }
+  let ringHalo = -1;
+  // ── End of the hold ring ──
   const machineWhisper = byId<HTMLElement>('machine-whisper');
   const territoryWhisper = byId<HTMLElement>('territory-whisper');
   const seuil = byId<HTMLElement>('seuil');
   const reveal = byId<HTMLElement>('reveal');
+  const revealTitle = byId<HTMLElement>('reveal-title');
   const revealMeta = byId<HTMLElement>('reveal-meta');
   const revealText = byId<HTMLElement>('reveal-text');
   const revealReading = byId<HTMLElement>('reveal-reading');
   const revealCount = byId<HTMLElement>('reveal-count');
+  // ── The reading's end ── the bar of the window (reveal_sheet.dart).
+  const revealBurnFill = byId<HTMLElement>('reveal-burn-fill');
+  // ── End of the reading's end ──
   const revealFate = byId<HTMLElement>('reveal-fate');
   const revealTrace = byId<HTMLElement>('reveal-trace');
   const revealExtra = byId<HTMLElement>('reveal-extra');
   const revealCare = byId<HTMLButtonElement>('reveal-care');
   const revealReport = byId<HTMLButtonElement>('reveal-report');
   const traceInput = byId<HTMLInputElement>('trace-input');
+  const traceCount = byId<HTMLElement>('trace-count');
   const lecture = byId<HTMLElement>('lecture');
   const plaque = byId<HTMLElement>('plaque');
   const plaqueKind = byId<HTMLElement>('plaque-kind');
@@ -271,7 +371,16 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
   const plaqueOrbitText = byId<HTMLElement>('plaque-orbit-text');
   const plaqueIdle = byId<HTMLElement>('plaque-idle');
   const plaqueTravel = byId<HTMLButtonElement>('plaque-travel');
+  const plaqueShare = byId<HTMLButtonElement>('plaque-share');
   const reception = byId<HTMLElement>('reception');
+  const receptionKicker = byId<HTMLElement>('reception-kicker');
+  const receptionTale = byId<HTMLElement>('reception-tale');
+  const receptionMeta = byId<HTMLElement>('reception-meta');
+  const receptionTrace = byId<HTMLElement>('reception-trace');
+  const receptionLabel = byId<HTMLElement>('reception-label');
+  const receptionBurn = byId<HTMLButtonElement>('reception-burn');
+  const receptionFoot = byId<HTMLElement>('reception-foot');
+  const receptionLater = byId<HTMLButtonElement>('reception-later');
   const receptionCare = byId<HTMLButtonElement>('reception-care');
   const mirror = byId<HTMLElement>('mirror');
   const mirrorText = byId<HTMLTextAreaElement>('mirror-text');
@@ -279,20 +388,22 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
   const mirrorSeal = byId<HTMLButtonElement>('mirror-seal');
   const mirrorTale = byId<HTMLElement>('mirror-tale');
   const intentionHint = byId<HTMLElement>('intention-hint');
-  const skymap = byId<HTMLCanvasElement>('skymap');
+  const skymap = byId<HTMLElement>('skymap');
   const skymapLegend = byId<HTMLElement>('skymap-legend');
+  // ── LA CARTE DU CIEL ── the sheet is `#skymap`; its square is the canvas inside.
+  const skymapCanvas = byId<HTMLCanvasElement>('skymap-canvas');
   const soundButton = root.querySelector<HTMLButtonElement>('[data-gate="sound"]')!;
   const symphonyBar = byId<HTMLElement>('symphony');
   const symphonyStatusLine = byId<HTMLElement>('symphony-status');
   const symphonyBearingLine = byId<HTMLElement>('symphony-bearing');
   const symphonyDeskLine = byId<HTMLElement>('symphony-desk');
+  const symphonyGuide = byId<HTMLElement>('symphony-guide');
   const origin = byId<HTMLButtonElement>('origin');
   const originMotes = origin.querySelector<HTMLElement>('.motes')!;
   const originBead = origin.querySelector<HTMLElement>('.bead')!;
   const impact = byId<HTMLElement>('impact');
   const impactMessage = byId<HTMLElement>('impact-message');
   const impactLedger = byId<HTMLElement>('impact-ledger');
-  const impactConfirm = byId<HTMLElement>('impact-confirm');
   const aube = byId<HTMLElement>('aube');
   const aubeLines = byId<HTMLElement>('aube-lines');
   const aubeSignal = byId<HTMLElement>('aube-signal');
@@ -304,16 +415,81 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
   const labelNodes: HTMLSpanElement[] = [];
   const moteNodes: HTMLSpanElement[] = [];
   const timers = new Map<HTMLElement, number>();
+  // ── Braise ── the Impact's forge line. The extinction has no line of
+  // its own here: it is the forge's refusal, behind the ember's barrier.
+  const impactForge = byId<HTMLButtonElement>('impact-forge');
 
   // The interface voice: French when no speaker came — never the
   // platform's, here (voice.ts resolves the platform, the page decides).
   const speak = options.speak ?? FRENCH_SPEAKER;
 
-  ringArc.style.strokeDasharray = `${RING_LENGTH}`;
-
   // While the Seuil stands, the sky's furniture waits in the dark; it
   // comes with the crossing (skipSeuil and closeSeuil let it in).
   root.classList.add('is-seuil');
+
+  // ── Observatoire: the hidden door (origin_node.dart, onLongPress) ──
+  // A press held on the node opens the guardian's threshold
+  // (observatory/sheets.ts); the tap keeps opening the Impact. A long
+  // press is not a tap: the click that follows it is swallowed before
+  // the door hears it. The keyboard holds the node with Maj+Entrée —
+  // the way of a button that must not be found by accident.
+  // Flutter's kLongPressTimeout, and the slop beyond which a finger is
+  // travelling, not holding.
+  const ORIGIN_HOLD_MS = 500;
+  const ORIGIN_HOLD_SLOP_PX = 10;
+  // The click that follows a long press comes as the finger lifts: it is
+  // swallowed only within this breath of the hold. Past it, a click is
+  // a click again — the keyboard's Entrée never follows a press.
+  const ORIGIN_HOLD_CLICK_MS = 1000;
+  let originPress = 0;
+  let originHeld = false;
+  let originHeldAt = 0;
+  let originPressX = 0;
+  let originPressY = 0;
+  const originHolds: (() => void)[] = [];
+  const holdOrigin = (): void => {
+    window.clearTimeout(originPress);
+    originHeld = true;
+    originHeldAt = performance.now();
+    for (const listener of originHolds) listener();
+  };
+  const cancelOriginPress = (): void => window.clearTimeout(originPress);
+  origin.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    // The flag is reset at each new press: a click only ever follows
+    // the press that began it.
+    originHeld = false;
+    originPressX = event.clientX;
+    originPressY = event.clientY;
+    cancelOriginPress();
+    originPress = window.setTimeout(holdOrigin, ORIGIN_HOLD_MS);
+  });
+  origin.addEventListener('pointermove', (event) => {
+    if (Math.hypot(event.clientX - originPressX, event.clientY - originPressY) > ORIGIN_HOLD_SLOP_PX) cancelOriginPress();
+  });
+  origin.addEventListener('pointerup', cancelOriginPress);
+  origin.addEventListener('pointercancel', cancelOriginPress);
+  origin.addEventListener('pointerleave', cancelOriginPress);
+  origin.addEventListener('contextmenu', (event) => event.preventDefault());
+  // The capture phase runs first on the target: the tap's own listener
+  // (onOriginTap) never hears the click of a long press.
+  origin.addEventListener(
+    'click',
+    (event) => {
+      if (!originHeld) return;
+      originHeld = false;
+      if (performance.now() - originHeldAt > ORIGIN_HOLD_CLICK_MS) return;
+      event.stopImmediatePropagation();
+      event.preventDefault();
+    },
+    true,
+  );
+  origin.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || !event.shiftKey || event.repeat) return;
+    event.preventDefault();
+    holdOrigin();
+  });
+  // ── End of the observatoire ──
 
   // ── The first journey's static doors ─────────────────────────────
   // The Seuil's three rules and door, L'Aube's pact, the Mirror's own
@@ -376,6 +552,7 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     );
 
     // The reading's furniture (reveal_sheet.dart).
+    revealTitle.textContent = speak.pick('ÉCHO INTERCEPTÉ — LECTURE UNIQUE', 'ECHO INTERCEPTED — ONE SINGLE READING');
     revealCare.textContent = speak.pick('Si ces mots pèsent — un soutien existe', 'IF THESE WORDS WEIGH — SUPPORT EXISTS');
     revealReport.textContent = speak.pick('Signaler', 'REPORT');
     byId<HTMLButtonElement>('fate-relaunch').textContent = `↗ ${speak.pick('Relancer — un autre la lira', 'RELAUNCH — ANOTHER WILL READ IT')}`;
@@ -420,9 +597,10 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     mirrorSeal.classList.toggle('is-busy', mirrorState.sealing);
   }
 
-  // The counter under the page: how much of the allotted length is written.
+  // The counter under the page: how much of the allotted length is written
+  // — as the Dart's own counter writes it, with no space around the bar.
   mirrorText.addEventListener('input', () => {
-    mirrorCount.textContent = `${mirrorText.value.length} / ${mirrorText.maxLength}`;
+    mirrorCount.textContent = `${mirrorText.value.length}/${mirrorText.maxLength}`;
     refreshMirrorSeal();
   });
 
@@ -465,6 +643,9 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
   let careOpener: ((echo: ReadEcho) => void) | null = null;
   // The reader's SIGNALER: the ritual knows which echo is being read.
   let reportOpener: (() => void) | null = null;
+  // ── The sling ── what lets go of a drag in flight when the fate leaves.
+  let releaseSling: (() => void) | null = null;
+  // ── End of the sling ──
   let veilFrame = 0;
   function showCare(echo: ReadEcho): void {
     const carries = careThemes(echo.text).length > 0;
@@ -476,6 +657,10 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     cancelAnimationFrame(veilFrame);
     clearTimeout(timers.get(revealExtra));
     stopPlayback();
+    // The trace had the door between its lines and its field: the block
+    // goes back where the reading wants it.
+    reveal.classList.remove('is-trace');
+    reveal.insertBefore(revealExtra, revealReading);
     revealExtra.replaceChildren();
     revealExtra.classList.remove('is-clear', 'is-instant', 'is-fate', 'is-burned');
     delete revealExtra.dataset.echo;
@@ -538,7 +723,9 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
           if (position < frontier - band) out += letter;
           else if (position < frontier + band) out += SCRAMBLE_GLYPHS[(frame * 7 + i * 13) % SCRAMBLE_GLYPHS.length]!;
         }
-        node.textContent = out;
+        // The blocks are dressed (app/naked.ts): no font of the page carries
+        // them, and a bare one would ask for a whole slice of either.
+        dress(node, out);
         if (frame < frames) {
           setTimeout(paint, SCRAMBLE_FRAME_MS);
         } else {
@@ -554,6 +741,87 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
       paint();
     });
   }
+
+  // ── LA CHANSON ET LES ONDES: the desk speaks ───────────────────────
+  // The four timbres as a legend (symphony.ts: WAVE_TIMBRES — verre,
+  // cristal, archet, souffle, each in its hue), the one under the hand
+  // lit while it plays, the note named live (note-name.ts). The legend
+  // is dressed once, the first time a hand lands.
+  const symphonyLegend = byId<HTMLElement>('symphony-legend');
+  const symphonyNote = byId<HTMLElement>('symphony-note');
+  let timbreChips: HTMLElement[] = [];
+
+  function dressSymphonyLegend(): void {
+    if (timbreChips.length > 0) return;
+    timbreChips = WAVE_TIMBRES.map((timbre, index) => {
+      const chip = document.createElement('span');
+      chip.className = 'timbre';
+      chip.dataset.timbre = String(index);
+      chip.style.setProperty('--hue', `#${timbre.color.toString(16).padStart(6, '0')}`);
+      chip.textContent = timbre.name;
+      symphonyLegend.appendChild(chip);
+      return chip;
+    });
+  }
+
+  // The note under the hand — or none, once it lets go — named beside
+  // the legend, in the hue of the timbre that sounds.
+  function symphonyTouch(note: number | null, timbre: number | null): void {
+    dressSymphonyLegend();
+    setNoteName(symphonyNote, note);
+    const hue = timbre === null ? undefined : WAVE_TIMBRES[timbre];
+    symphonyNote.style.color = hue === undefined ? '' : `#${hue.color.toString(16).padStart(6, '0')}`;
+    timbreChips.forEach((chip, index) => chip.classList.toggle('is-lit', index === timbre));
+  }
+  // ── End of LA CHANSON ET LES ONDES ─────────────────────────────────
+
+  // ── The signal's sheet helpers (reception_sheet.dart) ──────────────
+  // Two measures, two lines: the drift in the light at 65 hundredths,
+  // the distance travelled — kilometres, then astronomical units
+  // (reception.dart) — in cyan, eight under it. The tale: lines of the
+  // serif, one under the other.
+  function paintReceptionMeasures(drift: string, distance: string): void {
+    receptionMeta.replaceChildren();
+    const drifted = document.createElement('p');
+    drifted.className = 'reception-drift';
+    const travelled = document.createElement('p');
+    travelled.className = 'reception-distance';
+    // The French thousands wear the narrow space no font of the page
+    // carries (app/naked.ts).
+    dress(drifted, `DÉRIVÉ PENDANT ${drift}`);
+    dress(travelled, `DISTANCE PARCOURUE ≈ ${distance}`);
+    receptionMeta.append(drifted, travelled);
+  }
+
+  function receptionTaleLines(lines: readonly string[]): void {
+    receptionTale.replaceChildren();
+    lines.forEach((line, index) => {
+      if (index > 0) receptionTale.appendChild(document.createElement('br'));
+      receptionTale.appendChild(document.createTextNode(line));
+    });
+  }
+
+  // The veil is a way out too (reception_sheet.dart:
+  // barrierDismissible — a tap outside lets the sheet go the way PLUS
+  // TARD does, nothing burnt; the reading's veil is not one,
+  // reveal_sheet.dart). The tap that opened the sheet ends in a click
+  // of its own: its press began before the sheet — it never closes it.
+  let veilWay: (() => void) | null = null;
+  let veilOpenedAtMs = -Infinity;
+  let veilPressAtMs = -Infinity;
+  window.addEventListener(
+    'pointerdown',
+    (event) => {
+      veilPressAtMs = event.timeStamp;
+    },
+    { capture: true, passive: true },
+  );
+  document.addEventListener('click', (event) => {
+    if (veilWay === null || veilPressAtMs < veilOpenedAtMs) return;
+    if (event.target instanceof Node && reception.contains(event.target)) return;
+    veilWay();
+  });
+  // ── End of the signal's sheet helpers ──────────────────────────────
 
   return {
     // ── The HUD's two lines (map_screen.dart) ───────────────────────
@@ -623,16 +891,30 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
       root.querySelector(`[data-gate="${gate}"]`)!.classList.toggle('is-active', active);
     },
 
-    // The sound's door says its state (map_screen.dart, _SoundToggle).
+    // The sound's door says its state (map_screen.dart, _SoundToggle) — its
+    // rule dressed: Space Mono carries no « ─ », and asks for a slice for it.
     setSoundMuted(muted: boolean): void {
-      soundButton.textContent = muted ? 'Son ─ off' : 'Son ─ on';
+      dress(soundButton, muted ? 'Son ─ off' : 'Son ─ on');
       soundButton.setAttribute('aria-pressed', String(muted));
     },
 
-    // The Symphonie: the desk rises, the travel hint steps aside.
+    // The Symphonie: the desk rises, the travel hint steps aside — its
+    // legend of timbres with it.
     setSymphonyOpen(open: boolean): void {
       symphonyBar.hidden = !open;
       root.classList.toggle('is-symphony', open);
+      if (open) dressSymphonyLegend();
+    },
+
+    // Three lines that make the Symphonie legible, once: the veil
+    // takes the touch that dismisses it — never a note.
+    showSymphonyGuide(onUnderstood: () => void): void {
+      symphonyGuide.hidden = false;
+      symphonyGuide.onclick = () => {
+        symphonyGuide.hidden = true;
+        symphonyGuide.onclick = null;
+        onUnderstood();
+      };
     },
 
     // Two lines: how many waves the ear holds, and where the nearest
@@ -661,9 +943,17 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
         }),
       );
     },
+    symphonyTouch,
 
-    labels(sights: readonly LabelSight[]): void {
+    // ── The hovered world's name (map_screen.dart, _onFieldHover) ── One
+    // label per body, shown only while the pointer rests on it: it rides
+    // its body (the heavens' beat, the camera's pulse) and anchors outside
+    // the body's tap zone, as the Dart's does. A name the HUD would cover
+    // is not whispered.
+    labels(sights: readonly LabelSight[], hovered: LabelSight | null): void {
       const hudBottom = hudBox.getBoundingClientRect().bottom;
+      const width = window.innerWidth;
+      const height = window.innerHeight;
       sights.forEach((sight, index) => {
         let node = labelNodes[index];
         if (node === undefined) {
@@ -673,32 +963,72 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
           labelsRoot.appendChild(node);
           labelNodes[index] = node;
         }
-        // A name the HUD would cover is not whispered: the top lines and
-        // their doors, the hint below, the edges.
-        const height = window.innerHeight;
-        node.classList.toggle(
-          'is-off',
-          !sight.onScreen ||
-            sight.sy < hudBottom + 8 ||
-            sight.sy > height - 92 ||
-            sight.sx < 6 ||
-            sight.sx + node.offsetWidth > window.innerWidth - 6,
-        );
-        if (sight.onScreen) {
-          node.style.transform = `translate(${sight.sx.toFixed(1)}px, ${sight.sy.toFixed(1)}px)`;
+        const over = hovered !== null && hovered.name === sight.name;
+        // A name the HUD would cover, or the hint below, is not whispered;
+        // the frame's edges are the Dart's own clamps (labelPlace).
+        node.classList.toggle('is-off', !over || !sight.onScreen || sight.sy < hudBottom + 8 || sight.sy > height - 92);
+        if (over) {
+          const place = labelPlace(sight, width, height);
+          node.style.transform = `translate(${place.x.toFixed(1)}px, ${place.y.toFixed(1)}px)`;
         }
       });
     },
 
-    holdRing(visible: boolean, x?: number, y?: number, radiusPx?: number, progress?: number): void {
+    // ── The hold ring ── HoldRingPainter: the circle is the star's box two
+    // pixels in; the strokes are a fixed count of pixels whatever the box,
+    // as the Dart's painter draws. The glow wakes with the charge; the arc
+    // grows clockwise from the top, in slices of the sweep, its ends round.
+    holdRing(visible, x, y, radiusPx, progress, color = 0xf4f4f6): void {
       ring.classList.toggle('is-on', visible);
-      if (!visible) return;
-      const size = Math.max(48, radiusPx! * 2);
-      ring.style.width = `${size}px`;
-      ring.style.height = `${size}px`;
-      ring.style.transform = `translate(${(x! - size / 2).toFixed(1)}px, ${(y! - size / 2).toFixed(1)}px)`;
-      ringArc.style.strokeDashoffset = `${RING_LENGTH * (1 - progress!)}`;
+      if (!visible || x === undefined || y === undefined || radiusPx === undefined || progress === undefined) return;
+      // The SVG is the circle's own square (the viewBox's 100 units).
+      const diameter = radiusPx * 2;
+      const unitsPerPx = 100 / diameter;
+      ring.style.width = `${diameter.toFixed(1)}px`;
+      ring.style.height = `${diameter.toFixed(1)}px`;
+      ring.style.transform = `translate(${(x - radiusPx).toFixed(1)}px, ${(y - radiusPx).toFixed(1)}px)`;
+      // Another star, another halo: the slices take their colours once.
+      if (color !== ringHalo) {
+        ringHalo = color;
+        arcSlices.forEach((slice, k) => {
+          slice.style.stroke = sweepColor(color, (k + 0.5) / HOLD_ARC_SLICES);
+        });
+      }
+      ringGlow.style.stroke = cssFade(color, progress * HOLD_GLOW_ALPHA);
+      ringGlow.style.filter = `blur(${(HOLD_GLOW_BLUR_PX * unitsPerPx).toFixed(2)}px)`;
+      // The whole slices stand; the one in progress is cut to the charge.
+      const units = progress * HOLD_ARC_SLICES;
+      const whole = Math.floor(units);
+      const part = units - whole;
+      arcSlices.forEach((slice, k) => {
+        slice.style.display = k < whole ? '' : 'none';
+      });
+      if (whole < HOLD_ARC_SLICES && part > 0) {
+        const from = (whole / HOLD_ARC_SLICES) * Math.PI * 2;
+        arcPartial.style.display = '';
+        arcPartial.setAttribute('d', arcPath(50, 50, 50, from, from + (part / HOLD_ARC_SLICES) * Math.PI * 2));
+        arcPartial.style.stroke = sweepColor(color, (whole + part / 2) / HOLD_ARC_SLICES);
+      } else {
+        arcPartial.style.display = 'none';
+      }
+      // The round ends: a dot at the start, a dot at the tip — half the stroke wide.
+      const shown = progress > 0;
+      capStart.style.display = shown ? '' : 'none';
+      capTip.style.display = shown ? '' : 'none';
+      if (shown) {
+        const capRadius = ((HOLD_ARC_STROKE_PX / 2) * unitsPerPx).toFixed(3);
+        const tip = arcPoint(50, 50, 50, progress * Math.PI * 2);
+        capStart.setAttribute('cx', '50');
+        capStart.setAttribute('cy', '0');
+        capStart.setAttribute('r', capRadius);
+        capStart.style.fill = sweepColor(color, 0);
+        capTip.setAttribute('cx', tip.x.toFixed(3));
+        capTip.setAttribute('cy', tip.y.toFixed(3));
+        capTip.setAttribute('r', capRadius);
+        capTip.style.fill = sweepColor(color, progress);
+      }
     },
+    // ── End of the hold ring ──
 
     machineWhisper(text: string): void {
       whisper(text);
@@ -717,8 +1047,18 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     },
 
     dismissHint(): void {
+      hint.classList.remove('is-on');
       hint.classList.add('is-off');
     },
+
+    // ── The wheel whisper ── (map_screen.dart, _EyeWhisper): the one
+    // breath a desktop eye hears about the zoom — shown by the guide
+    // alone (state/eye-guide.ts), never by the page's own will.
+    showEyeWhisper(): void {
+      hint.classList.remove('is-off');
+      hint.classList.add('is-on');
+    },
+    // ── End of the wheel whisper ──
 
     // ── The Seuil ────────────────────────────────────────────────────
     onEnter(callback: () => void): void {
@@ -772,6 +1112,13 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
       origin.addEventListener('click', callback);
     },
 
+    // ── Observatoire ── The hidden door's listeners are armed at init
+    // (the block under the Seuil's furniture, above); this only listens.
+    onOriginHold(callback: () => void): void {
+      originHolds.push(callback);
+    },
+    // ── End of the observatoire ──
+
     // ── The impact ───────────────────────────────────────────────────
     // impact_screen.dart: the quiet observation, its four counters, and
     // the one way out of a body.
@@ -782,7 +1129,6 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
 
     openImpact(stats: UserStats): void {
       this.renderImpact(stats);
-      show(impactConfirm, false);
       impact.classList.add('is-open');
       root.classList.add('is-impact');
     },
@@ -810,7 +1156,20 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
           value.className = 'impact-value';
           value.style.color = card.color;
           value.textContent = String(stats[card.field]);
-          item.append(label, value);
+          // ── The card's glyph ── impact_screen.dart, _StatCard: the icon
+          // at 28, in the card's colour at 0.72. The inline symbol of
+          // index.html, posed by reference — built node by node, never a
+          // string of markup.
+          const glyph = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          glyph.setAttribute('class', 'impact-icon');
+          glyph.setAttribute('viewBox', '0 0 24 24');
+          glyph.setAttribute('aria-hidden', 'true');
+          const reference = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+          reference.setAttribute('href', `#impact-icon-${card.icon}`);
+          glyph.append(reference);
+          glyph.style.color = rgba(card.color, 0.72);
+          // ── End of the card's glyph ──
+          item.append(label, value, glyph);
           return item;
         }),
       );
@@ -820,17 +1179,29 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
       byId('impact-close').addEventListener('click', callback);
     },
 
-    // The one destructive gesture asks first; ROSE — the law reserves it
-    // for destruction, and this is the one place a traveller meets it on
-    // their own body.
-    onImpactExtinguish(callback: () => void): void {
-      const stay = (): void => show(impactConfirm, false);
-      byId('impact-extinguish').addEventListener('click', () => show(impactConfirm, true));
-      byId('impact-stay').addEventListener('click', stay);
-      byId('impact-extinguish-yes').addEventListener('click', () => {
-        stay();
-        callback();
+    // ── Braise (LA BRAISE) ────────────────────────────────────────────
+    // The Impact's discreet forge line, muted while the ether mints (the
+    // Dart had no such guard: two taps, two sheets, the first link dead).
+    onImpactForge(callback: () => Promise<void>): void {
+      impactForge.addEventListener('click', () => {
+        if (impactForge.disabled) return;
+        this.setImpactForging(true);
+        const quiet = (): void => this.setImpactForging(false);
+        void callback().then(quiet, quiet);
       });
+    },
+
+    setImpactForging(forging: boolean): void {
+      impactForge.disabled = forging;
+      impactForge.setAttribute('aria-busy', forging ? 'true' : 'false');
+    },
+
+    // The rules stand again on a device that never crossed them: its Seuil
+    // was lifted by a link that carried its own threshold — or by a
+    // mourning — and the way back to the void is the door's.
+    standSeuil(): void {
+      seuil.classList.remove('is-crossed');
+      root.classList.add('is-seuil');
     },
 
     // ── L'Aube ───────────────────────────────────────────────────────
@@ -847,6 +1218,7 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
           aube.hidden = true;
           aube.onpointerdown = null;
           aubeEnter.onclick = null;
+          aubeTouch.onclick = null;
           // The furniture comes back with the traveller.
           root.classList.remove('is-aube');
           resolve();
@@ -858,8 +1230,10 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
         show(aubeEnter, pactPending);
         show(aubeTouch, !pactPending);
         aubeEnter.onclick = close;
-        // News may be dismissed at a touch; the accord may not.
+        // News may be dismissed at a touch; the accord may not. The touch's
+        // own door answers the keyboard the same.
         aube.onpointerdown = pactPending ? null : close;
+        aubeTouch.onclick = pactPending ? null : close;
         // The sky's furniture waits while the Aube speaks.
         root.classList.add('is-aube');
         aube.hidden = false;
@@ -954,14 +1328,30 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     },
 
     // ── The reveal: reading, then fate, then the trace ───────────────
-    openReveal({ meta }: RevealOptions): void {
+    openReveal({ voyage }: RevealOptions): void {
       clearRevealExtra();
-      revealMeta.textContent = meta;
+      // The voyage in the Dart's order, a line each (reveal_sheet.dart,
+      // _buildReading): under the text and what travelled with it, over
+      // the end. The title in teal stands for the reading alone.
+      reveal.insertBefore(revealMeta, revealReading);
+      revealMeta.replaceChildren();
+      for (const [className, words] of [['reveal-origin', voyage.origin], ['reveal-drift', voyage.drift], ['reveal-launch', voyage.launch]] as const) {
+        if (words === '') continue;
+        const line = document.createElement('p');
+        line.className = className;
+        line.textContent = words;
+        revealMeta.appendChild(line);
+      }
+      show(revealTitle, true);
       // A fresh reading: the page forgets the last fate's italics.
       revealText.className = '';
       show(revealReading, true);
       show(revealFate, false);
       show(revealTrace, false);
+      // ── The reading's end ── a fresh window: the whole ten seconds, the bar empty.
+      revealCount.textContent = '10.0 S';
+      revealBurnFill.style.width = '0%';
+      // ── End of the reading's end ──
       // The reading carries no decision furniture — the text, the
       // countdown, the quiet doors: the care, and SIGNALER (V3.91).
       show(revealReport, true);
@@ -972,7 +1362,7 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
 
     revealText(text: string, instant: boolean): Promise<void> {
       revealText.dataset.instant = instant ? 'yes' : 'no';
-      return scramble(revealText, text, 'in');
+      return scramble(revealText, text, 'in', DURATIONS.readingScrambleMs);
     },
 
     // What travelled with the thought (reveal_sheet.dart): the veiled
@@ -1181,13 +1571,23 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
       reportOpener = callback;
     },
 
+    // ── The reading's end ── reveal_sheet.dart, _buildReading: the seconds
+    // to the tenth over « S », and the bar filling with the window as it
+    // burns — rose, the one colour destruction owns. The ritual hands the
+    // seconds left; the whole window is ten.
     setCountdown(seconds: number): void {
-      revealCount.textContent = `${seconds}`;
+      revealCount.textContent = `${seconds.toFixed(1)} S`;
+      revealBurnFill.style.width = `${(clamp01(1 - seconds / (DURATIONS.burnWindowMs / 1000), 0, 1) * 100).toFixed(2)}%`;
     },
+    // ── End of the reading's end ──
 
     // The fate moment (V3.91): two hands — RELANCER, REPOSER — the sling
     // (swipe up relaunches, down lets it rest) and the quiet exit.
     showFate({ onDecide }: FateOptions): void {
+      show(revealTitle, false);
+      // The Dart's fate panel (_buildFate) opens with the word: the line
+      // goes back above the text for the fate and stays there for the trace.
+      reveal.insertBefore(revealMeta, revealText);
       revealMeta.textContent = speak.pick('L’ÉCHO S’EST DISSOUS.', 'THE ECHO HAS DISSOLVED.');
       revealText.className = 'is-italic';
       revealText.textContent = speak.pick('son destin t\'appartient', 'its fate is yours now');
@@ -1203,33 +1603,88 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
       byId<HTMLButtonElement>('fate-relaunch').onclick = () => onDecide(true);
       byId<HTMLButtonElement>('fate-rest').onclick = () => onDecide(false);
       byId<HTMLButtonElement>('fate-leave').onclick = () => onDecide(null);
-      reveal.onpointerdown = (event) => {
-        reveal.dataset.swipeFrom = String(event.clientY);
+      // ── The sling (reveal_sheet.dart, V3.91; sling.ts) ── The panel
+      // follows the hand while it decides: a travel of ninety damped
+      // pixels or a flick of 650 px/s decides — a slip of the finger never
+      // does. The pointer is held once the hand means it: until then, a
+      // tap stays a tap for the doors above.
+      const sling = createSlingTracker();
+      let slingPointer: number | null = null;
+      const unFollow = (): void => {
+        reveal.classList.remove('is-slinging');
+        reveal.style.removeProperty('--sling');
       };
-      reveal.onpointerup = (event) => {
-        const from = reveal.dataset.swipeFrom;
-        delete reveal.dataset.swipeFrom;
-        if (from === undefined) return;
-        const dy = Number(from) - event.clientY;
-        if (Math.abs(dy) > 60) onDecide(dy > 0);
+      const release = (): void => {
+        const held = slingPointer;
+        slingPointer = null;
+        if (held !== null && reveal.hasPointerCapture(held)) reveal.releasePointerCapture(held);
+        unFollow();
+      };
+      releaseSling = release;
+      reveal.onpointerdown = (event) => {
+        if (event.button !== 0) return;
+        slingPointer = event.pointerId;
+        sling.start(event.clientY, event.timeStamp);
+      };
+      reveal.onpointermove = (event) => {
+        if (event.pointerId !== slingPointer) return;
+        const offsetPx = sling.move(event.clientY, event.timeStamp);
+        if (Math.abs(sling.travelPx) <= SLING_SLOP_PX) return;
+        try {
+          if (!reveal.hasPointerCapture(event.pointerId)) reveal.setPointerCapture(event.pointerId);
+        } catch {
+          // The pointer is gone: the release will end the gesture.
+        }
+        reveal.classList.add('is-slinging');
+        reveal.style.setProperty('--sling', `${offsetPx.toFixed(1)}px`);
+      };
+      const endSling = (event: PointerEvent, cancelled: boolean): void => {
+        if (event.pointerId !== slingPointer) return;
+        const verdict = cancelled ? null : sling.end(event.timeStamp);
+        release();
+        if (verdict !== null) onDecide(verdict === 'relaunch');
+      };
+      reveal.onpointerup = (event) => endSling(event, false);
+      reveal.onpointercancel = (event) => endSling(event, true);
+      // A capture taken away (the sheet hidden, the window blurred) ends
+      // the gesture without a decision.
+      reveal.onlostpointercapture = () => {
+        if (slingPointer !== null) release();
       };
     },
 
     hideFate(): void {
       show(revealFate, false);
-      delete reveal.dataset.swipeFrom;
       reveal.onpointerdown = null;
+      reveal.onpointermove = null;
       reveal.onpointerup = null;
+      reveal.onpointercancel = null;
+      reveal.onlostpointercapture = null;
+      releaseSling?.();
+      releaseSling = null;
     },
 
     showTrace({ onDecide }: TraceOptions): void {
+      show(revealTitle, false);
       revealMeta.textContent = '';
       revealText.className = 'is-italic';
       revealText.textContent = speak.pick('As-tu été touché ?', 'Were you touched?');
       show(revealFate, false);
       show(revealTrace, true);
       revealExtra.classList.remove('is-fate');
+      // The Dart's trace (reveal_sheet.dart, _buildTrace): the question,
+      // fourteen, the two lines, eighteen, the door the echo carried — it
+      // stands until the panel closes —, twenty-six, the line to write.
+      reveal.classList.add('is-trace');
+      revealTrace.insertBefore(revealExtra, traceInput);
       traceInput.value = '';
+      // The count of the allotted length (reveal_sheet.dart, maxLength's
+      // counter): under the field, at the right, out of the ear's way.
+      const countTrace = (): void => {
+        traceCount.textContent = `${traceInput.value.length}/${traceInput.maxLength}`;
+      };
+      countTrace();
+      traceInput.oninput = countTrace;
       byId<HTMLButtonElement>('trace-send').onclick = () => onDecide(traceInput.value.trim());
       byId<HTMLButtonElement>('trace-skip').onclick = () => onDecide(null);
       traceInput.onkeydown = (event) => {
@@ -1239,12 +1694,14 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
 
     hideTrace(): void {
       show(revealTrace, false);
+      traceInput.oninput = null;
       if (document.activeElement === traceInput) traceInput.blur();
     },
 
     // The verdict of a gesture — the phoenix, a refusal, a trace — stays
     // a moment, then the sheet leaves.
     showVerdict({ text, tone }: VerdictOptions): Promise<void> {
+      show(revealTitle, false);
       revealMeta.textContent = '';
       show(revealReading, false);
       show(revealFate, false);
@@ -1283,9 +1740,9 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
 
     // ── The plaque of a world (celestial_plaque.dart) ────────────────
     // Nature, name, two lines — and, for an anchor, what orbits it and
-    // the way there; for a wanderer, that nothing orbits it yet. The
-    // place's shareable link is not ported: the POC reads none.
-    openPlaque({ title, kind, poem, anchor, onTravel }: PlaqueOptions): void {
+    // the way there; for a wanderer, that nothing orbits it yet. And
+    // the place, shareable: a link that lands another eye right here.
+    openPlaque({ title, kind, poem, anchor, onTravel, onShare }: PlaqueOptions): void {
       plaqueKind.textContent = kind;
       plaqueName.textContent = title;
       plaquePoem.textContent = poem;
@@ -1299,6 +1756,8 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
       }
       plaqueTravel.textContent = hasAnchor ? PLAQUE_LINES.travel : PLAQUE_LINES.back;
       plaqueTravel.onclick = onTravel;
+      plaqueShare.hidden = onShare === undefined;
+      plaqueShare.onclick = onShare ?? null;
       plaque.classList.add('is-open');
     },
 
@@ -1311,20 +1770,64 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     // two ways out — BRÛLER by the hand, or PLUS TARD (the star keeps
     // pulsing). V3.88 — the author's quiet door: a stranger's line can
     // land on a wound; it stands only when the words carried weight,
-    // never in the face of the trace.
+    // never in the face of the trace. The sheet speaks French to
+    // everyone, as the Dart writes it: none of its words are picked. Its
+    // measures, its tale's lines and its veil's tap are dressed above,
+    // among the sheet's helpers.
     openReception({ drift, distance, trace, hasTrace, onBurn, onLater, onCare }: ReceptionOptions): void {
-      byId('reception-meta').textContent = `DÉRIVE PENDANT ${drift} · DISTANCE PARCOURUE ≈ ${distance} A.L.`;
-      byId('reception-trace').textContent = trace;
-      byId<HTMLButtonElement>('reception-burn').onclick = onBurn;
-      byId<HTMLButtonElement>('reception-later').onclick = onLater;
+      reception.classList.remove('is-waiting');
+      veilOpenedAtMs = performance.now();
+      veilWay = onLater;
+      receptionKicker.textContent = 'TON ÉCHO A ÉTÉ LU';
+      receptionTaleLines(['Un inconnu l’a intercepté quelque part dans le vide.', 'L’écho n’existe plus — ce signal est tout ce qui revient.']);
+      paintReceptionMeasures(drift, distance);
+      // The stranger's line deciphering (ScrambleText, 1 100 ms), and
+      // its name under it — both only when a line came back.
+      const reply = receptionTrace;
+      reply.textContent = trace;
+      reply.classList.toggle('is-silence', !hasTrace);
+      show(reply, true);
+      receptionLabel.hidden = !hasTrace;
+      if (hasTrace) void scramble(reply, trace, 'in', DURATIONS.readingScrambleMs);
+      receptionBurn.textContent = 'Brûler le signal';
+      receptionBurn.onclick = onBurn;
+      show(receptionBurn, true);
+      show(receptionFoot, true);
+      receptionLater.onclick = onLater;
+      show(receptionLater, true);
       const carries = hasTrace && careThemes(trace).length > 0;
       show(receptionCare, carries);
       receptionCare.onclick = carries ? onCare : null;
       reception.classList.add('is-open');
     },
 
+    // The same sheet before anyone reads the echo (reception_sheet.dart,
+    // reception == null): the star still drifts — nobody read it, it
+    // floats intact —, its measures read live at this very moment, and
+    // one door back to the void. The Dart reads them once, at its build.
+    openSignalWaiting({ createdAtMs, onBack }: SignalWaitingOptions): void {
+      reception.classList.add('is-waiting');
+      veilOpenedAtMs = performance.now();
+      veilWay = onBack;
+      receptionKicker.textContent = 'TON ÉCHO DÉRIVE ENCORE';
+      receptionTaleLines(['Personne ne l’a lu. Il flotte,', 'quelque part, intact.']);
+      const seconds = Math.max(0, (Date.now() - createdAtMs) / 1000);
+      paintReceptionMeasures(receptionDriftLabel(seconds), distanceLabel(seconds));
+      show(receptionTrace, false);
+      show(receptionLabel, false);
+      show(receptionCare, false);
+      receptionCare.onclick = null;
+      receptionBurn.textContent = 'Revenir au vide';
+      receptionBurn.onclick = onBack;
+      show(receptionBurn, true);
+      show(receptionFoot, false);
+      show(receptionLater, false);
+      reception.classList.add('is-open');
+    },
+
     closeReception(): void {
       reception.classList.remove('is-open');
+      veilWay = null;
       show(receptionCare, false);
       receptionCare.onclick = null;
     },
@@ -1337,7 +1840,7 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     },
 
     mapCanvas(): HTMLCanvasElement {
-      return skymap;
+      return skymapCanvas;
     },
 
     scramble,

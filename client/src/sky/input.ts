@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { closeWheel, openWheelWindow, pushWheel, WHEEL_COALESCE_MS } from './wheel';
 
 // The gestures' callbacks, wired by main.ts (not ported yet) — only the
 // members this file calls are listed.
@@ -202,13 +203,23 @@ export function createInput(canvas: HTMLCanvasElement, camera: THREE.Camera, act
   canvas.addEventListener('pointercancel', release);
   canvas.addEventListener('contextmenu', (event) => event.preventDefault());
 
+  // Coalesced at 32 ms (map_screen.dart, V3.22): a trackpad flick fires
+  // dozens of signals a second — the factors multiply, the anchor stays
+  // the freshest cursor's, and the sky rebuilds once per window.
+  const wheel = openWheelWindow<{ x: number; y: number }>();
+  let wheelDue: number | null = null;
   canvas.addEventListener(
     'wheel',
     (event) => {
       event.preventDefault();
       const lines = event.deltaMode === 1 ? 16 : 1;
-      const factor = Math.pow(1.0015, -event.deltaY * lines);
-      actions.zoomBy(factor, focalOf(event.clientX, event.clientY));
+      pushWheel(wheel, Math.pow(1.0015, -event.deltaY * lines), focalOf(event.clientX, event.clientY));
+      if (wheelDue !== null) return;
+      wheelDue = window.setTimeout(() => {
+        wheelDue = null;
+        const gathered = closeWheel(wheel);
+        if (gathered.anchor !== null && gathered.factor !== 1) actions.zoomBy(gathered.factor, gathered.anchor);
+      }, WHEEL_COALESCE_MS);
     },
     { passive: false },
   );

@@ -32,6 +32,10 @@ uniform vec3 uVoid;
 uniform vec3 uTeal;
 uniform vec3 uIndigo;
 uniform vec3 uPurple;
+uniform vec2 uHearth;
+uniform float uHearthGlow;
+uniform float uHearthRadius;
+uniform float uDressed;
 
 varying vec2 vUv;
 
@@ -52,10 +56,25 @@ void main() {
   float veil = 0.3 + 0.7 * smoothstep(0.15, 0.85, n1);
   vec3 col = mix(uIndigo, uTeal, smoothstep(0.3, 0.7, n1));
   col = mix(col, uPurple, smoothstep(0.5, 0.9, n3) * 0.5);
-  float a = 0.03 * veil + wisps * 0.16;
+  // V3.63 — the veils die with distance: leaving the known ether, the
+  // presence fades them to near-nothing (the far country is not decorated).
+  float a = (0.03 * veil + wisps * 0.16) * uDressed;
   // The void deepens toward the edges of the window.
   float vignette = 1.0 - 0.6 * dot(p, p);
-  gl_FragColor = vec4(uVoid + col * a * vignette, 1.0);
+  vec3 sky = uVoid + col * a * vignette;
+  // The hearth — behind every veil (background_painters.dart, V3.63): home
+  // seen from the far country, one soft warm-cold stain on the black, in
+  // home's true direction; three even stops — the teal at 0.16, the indigo
+  // at 0.09, nothing — all scaled by how far the traveller is.
+  if (uHearthGlow > 0.02) {
+    float t = length((vUv - uHearth) * vec2(uAspect.x, 1.0)) / uHearthRadius;
+    float inner = clamp(t * 2.0, 0.0, 1.0);
+    float past = clamp(t * 2.0 - 1.0, 0.0, 1.0);
+    vec3 hearthCol = mix(uTeal, uIndigo, inner);
+    float hearthA = mix(0.16, 0.09, inner) * (1.0 - past) * uHearthGlow;
+    sky += hearthCol * hearthA;
+  }
+  gl_FragColor = vec4(sky, 1.0);
 }
 `;
 
@@ -77,6 +96,54 @@ export interface FrameContext {
   readonly width: number;
   readonly height: number;
   readonly rig: { readonly x: number; readonly y: number; readonly yaw: number; readonly pitch: number };
+  // The hearth (background_painters.dart, NebulaPainter — V3.63): where
+  // the ether's heart stands on the screen, in fractions of the frame and
+  // already clamped to the rim, and how far the traveller is from home.
+  readonly hearth: HearthSight;
+}
+
+/** V3.63 — the hearth: home seen from the far country. */
+export interface HearthSight {
+  /** In fractions of the frame, clamped to the rim (`hearthRim`). */
+  readonly x: number;
+  readonly y: number;
+  /** 0..1 — how far the traveller is (1 − presence, shaped). */
+  readonly glow: number;
+}
+
+/** background_painters.dart, `rim`: the stain's centre never nearer the frame's edge than this. */
+export const HEARTH_RIM = 0.14;
+/** background_painters.dart: the stain's radius, of the frame's longest side. */
+export const HEARTH_RADIUS = 0.55;
+/** background_painters.dart: under this, the hearth is not painted. */
+export const HEARTH_MIN_GLOW = 0.02;
+/** background_painters.dart: the radial gradient's stops — the teal at the heart, the indigo at the half, nothing at the rim. */
+export const HEARTH_TEAL_ALPHA = 0.16;
+export const HEARTH_INDIGO_ALPHA = 0.09;
+
+/** The hearth's centre, clamped to the rim — compass-shaped, in home's true direction. */
+export function hearthRim(fraction: number): number {
+  return Math.max(HEARTH_RIM, Math.min(1 - HEARTH_RIM, fraction));
+}
+
+/** The hearth's glow for a presence: `clamp(1 − presence, 0, 1)` — nothing at home, whole in the far country. */
+export function hearthGlowOf(presence: number): number {
+  return Math.max(0, Math.min(1, 1 - presence));
+}
+
+/** background_painters.dart, `veil`: how dressed the veils are — `0.2 + 0.8 × presence`, near-nothing in the far country. */
+export function nebulaDressing(presence: number): number {
+  return 0.2 + 0.8 * presence;
+}
+
+/**
+ * The hearth's alpha at a fraction `t` of its radius (three even stops):
+ * the teal's at the heart, the indigo's at the half, nothing at the rim.
+ */
+export function hearthAlphaAt(t: number): number {
+  const half = Math.max(0, Math.min(1, t * 2));
+  const past = Math.max(0, Math.min(1, t * 2 - 1));
+  return (HEARTH_TEAL_ALPHA + (HEARTH_INDIGO_ALPHA - HEARTH_TEAL_ALPHA) * half) * (1 - past);
 }
 
 // The nebula's mesh, its resize and its per-frame update — what sky.ts
@@ -96,6 +163,10 @@ export function createNebula(renderer: THREE.WebGLRenderer): Nebula {
     uTeal: { value: new THREE.Color(PALETTE.teal) },
     uIndigo: { value: new THREE.Color(PALETTE.indigo) },
     uPurple: { value: new THREE.Color(PALETTE.purple) },
+    uHearth: { value: new THREE.Vector2(0.5, 0.5) },
+    uHearthGlow: { value: 0 },
+    uHearthRadius: { value: HEARTH_RADIUS },
+    uDressed: { value: 1 },
   };
 
   // Half a float keeps the veils' greys apart; without the extension
@@ -149,6 +220,17 @@ export function createNebula(renderer: THREE.WebGLRenderer): Nebula {
         (ctx.rig.x - 0.5) * 0.3 + ctx.rig.yaw * 0.35,
         (ctx.rig.y - 0.5) * 0.3 - (ctx.rig.pitch - 1.0) * 0.3,
       );
+      // The hearth: its place on the frame, its glow with the distance.
+      // The frame's fractions count y from the top; the quad's uv from
+      // the bottom — the uniform is read in uv space, so the y is turned
+      // over here, once (a compass mirrored is a lie about home).
+      // The radius is a share of the longest side, read in heights.
+      uniforms.uHearth.value.set(ctx.hearth.x, 1 - ctx.hearth.y);
+      uniforms.uHearthGlow.value = ctx.hearth.glow;
+      uniforms.uHearthRadius.value = ctx.width >= ctx.height ? HEARTH_RADIUS * (ctx.width / ctx.height) : HEARTH_RADIUS;
+      // The veils wear the presence (the law lives in nebulaDressing); the
+      // hearth is its complement.
+      uniforms.uDressed.value = nebulaDressing(1 - ctx.hearth.glow);
       renderer.setRenderTarget(target);
       renderer.render(paintScene, paintCamera);
       renderer.setRenderTarget(null);

@@ -3,6 +3,7 @@ import { PALETTE } from '../sky/tokens';
 import { PENTATONIC, type AudioEngine } from './audio';
 import { TAU, StableRandom, clamp, territoryAt, WAVE_RADIUS } from '../sky/laws';
 import type { Instruments, WaveVoice } from './instruments';
+import { JoinRefused, WAVE_FRESH_MS, WAVE_REST_MS, type HeardWave, type SentWave, type WavePoint, type WavesEther } from './waves-ether';
 
 // LA SYMPHONIE COLLECTIVE, the sky as an instrument.
 // The product's laws stand (V3.1 / V3.2 / V3.6): Y gives the note, X the
@@ -18,8 +19,11 @@ import type { Instruments, WaveVoice } from './instruments';
 //    interval above or below (a thread of light between the two, never
 //    a name); when waves from two hands meet in accord, the ether holds
 //    the note: one slow chord blooms where they met.
-// The demo ether has no other hands: a small choir of ghosts plays by
-// the same laws, and answers. Nothing leaves the page.
+// On the production ether the others are real: a hand's wave crosses at
+// the release — held, phrased, joined — and the ether is heard twice a
+// second around the eye. The demo ether has no other hands: a small
+// choir of ghosts plays by the same laws, and answers. Nothing leaves
+// the page that is not contentless.
 
 const NOTE_COUNT = PENTATONIC.length;
 // The sky the register spans: north (−0.2) crystalline, south (1.2) heavy.
@@ -60,7 +64,21 @@ const GHOST_HOLD_SPAN_MS = 1700;
 const CHILD_HOLD_MIN_MS = 600;
 const CHILD_HOLD_SPAN_MS = 1400;
 const WHISPER_GAP_MS = 10000;
+// A join just named keeps its word: the ether's chord does not talk
+// over it within this breath.
+const JOIN_NAMED_MS = 5000;
 const STATUS_EVERY_MS = 300;
+// The ether's ear: twice a second while the instrument is open — a join
+// closes at fourteen seconds, an accord at five (PORT_WEB_V4 §9).
+const POLL_MS = 500;
+// The source of an arrived wave: one hand for all of them — the hearing
+// never tells two strangers apart, and never will.
+const ETHER_HAND = 'ether';
+// An arrived phrase is replayed at an even pace, then rests until the
+// other hand's own release; an arrived tap rings a moment.
+const REPLAY_STEP_MIN_MS = 90;
+const REPLAY_STEP_MAX_MS = 600;
+const TAP_HOLD_MS = 420;
 // The note's light rises with its pitch: a score seen from the sky.
 const LIFT_MIN = 0.012;
 const LIFT_SPAN = 0.085;
@@ -120,6 +138,9 @@ export interface Wave {
   joined?: boolean;
   // Where the hand started the phrase.
   origin?: { x: number; y: number; note: number };
+  // An arrived wave ages from the ether's clock, not from its arrival:
+  // its join window is its own fourteen seconds, whatever the polling.
+  bornMs?: number;
 }
 
 // The caller's overrides for a new wave; `timbre` is always given.
@@ -153,6 +174,17 @@ interface HeldNote {
   steps: number;
 }
 
+// An arrived phrase being replayed: the head travels the other hand's
+// journey, one point per step, then rests where that hand let go.
+interface Replay {
+  wave: Wave;
+  points: readonly WavePoint[];
+  step: number;
+  stepMs: number;
+  nextAtMs: number;
+  rest: WavePoint;
+}
+
 // The sky surface the symphony paints on — a role of sky.ts (not ported yet).
 interface SymphonySky {
   emitWave(wave: Wave): void;
@@ -165,6 +197,9 @@ interface SymphonyHud {
   setSymphonyOpen(open: boolean): void;
   machineWhisper(text: string): void;
   symphonyStatus(count: string, bearing: string): void;
+  // The note under the hand and its timbre while it plays — null, null
+  // once it lets go: the desk names the note and lights the timbre.
+  symphonyTouch(note: number | null, timbre: number | null): void;
 }
 
 // Where the traveller stands on the plane — a role of rig.ts (not ported yet).
@@ -215,24 +250,52 @@ interface SymphonyHand {
   pulse(name: 'waveEmit'): void;
 }
 
-export function createSymphony({ sky, audio, hud, rig, camera, pulse }: {
+// What the ledger keeps of the instrument (stats.ts, PORT_WEB_V4 S4):
+// a wave let go, a wave of one's own that another joined, an accord held.
+export interface SymphonyCount {
+  wavePlayed(): void;
+  waveJoined(): void;
+  answerHeld(): void;
+}
+
+export function createSymphony({ sky, audio, hud, rig, camera, pulse, ether, count }: {
   sky: SymphonySky;
   audio: AudioEngine;
   hud: SymphonyHud;
   rig: SymphonyRig;
   camera: THREE.Camera;
   pulse?: SymphonyHand['pulse'] | undefined;
+  // The production ether. Absent, the instrument is the demo's: its
+  // choir of ghosts plays, and nothing leaves the page.
+  ether?: WavesEther | undefined;
+  count?: SymphonyCount | undefined;
 }): Symphony {
   let open = false;
   const waves: Wave[] = [];
-  const choir: ChoirVoice[] = CHOIR.map((ghost) => ({ ...ghost, nextAtMs: -1 }));
+  // The demo ether has no other hands: its choir plays. The production
+  // ether has — and no ghost passes for a stranger.
+  const choir: ChoirVoice[] = ether === undefined ? CHOIR.map((ghost) => ({ ...ghost, nextAtMs: -1 })) : [];
   const pending: { atMs: number; parent: Wave; ghost: ChoirVoice }[] = [];
   const desk: DeskEntry[] = [];
   let held: HeldNote | null = null;
   let lastAnswerMs = -Infinity;
   let lastJoinWhisperMs = -Infinity;
+  let lastJoinNamedMs = -Infinity;
   let lastStatusMs = -Infinity;
   let nextId = 1;
+  // The ether's bookkeeping: an arrived wave by the ether's id, and
+  // back; the hand's own waves by the id the ether gave them — kept as
+  // long as a join can answer them, past their light; the ids already
+  // heard (a wave lands once, whatever the poll brings back); the
+  // arrivals waiting for the next frame.
+  const arrived = new Map<string, Wave>();
+  const etherId = new Map<Wave, string>();
+  const mineById = new Map<string, Wave>();
+  const heard = new Set<string>();
+  const inbox: HeardWave[] = [];
+  const replays: Replay[] = [];
+  let lastPollMs = -Infinity;
+  let polling = false;
 
   function instruments(): Instruments | null {
     return audio.instruments ?? null;
@@ -292,6 +355,11 @@ export function createSymphony({ sky, audio, hud, rig, camera, pulse }: {
     wave.voice = null;
     wave.gone = true;
     waves.splice(waves.indexOf(wave), 1);
+    const id = etherId.get(wave);
+    if (id !== undefined) {
+      arrived.delete(id);
+      etherId.delete(wave);
+    }
   }
 
   function play(wave: Wave, withHold: boolean): WaveVoice | null {
@@ -310,10 +378,11 @@ export function createSymphony({ sky, audio, hud, rig, camera, pulse }: {
   }
 
   // A note no hand is holding sounds, then goes: the ghost holds it a
-  // moment — never forever.
+  // moment — never forever. Its light stays as long as it sounds.
   function soundThenRelease(wave: Wave, holdMs: number, wallMs: number): void {
     wave.voice = play(wave, false);
     wave.endAtMs = wallMs + holdMs;
+    wave.visibleUntilMs = Math.max(wave.visibleUntilMs, wave.endAtMs + WAVE_FADE_MS);
   }
 
   // The ether holds the note: what just met, sounded back as a chord.
@@ -343,7 +412,10 @@ export function createSymphony({ sky, audio, hud, rig, camera, pulse }: {
     }
     sky.emitAnswer(centre.x, centre.y, wallMs);
     pushDesk({ answer: true });
-    hud.machineWhisper('LE VIDE TIENT LA NOTE.');
+    count?.answerHeld();
+    // A join just named is not talked over: the chord blooms and
+    // sounds, and the one whose wave was joined keeps their word.
+    if (wallMs - lastJoinNamedMs > JOIN_NAMED_MS) hud.machineWhisper('LE VIDE TIENT LA NOTE.');
   }
 
   // A hand answers another: a consonant interval, a thread of light.
@@ -358,6 +430,7 @@ export function createSymphony({ sky, audio, hud, rig, camera, pulse }: {
     parent.joined = true;
     if (parent.mine && wallMs - lastJoinWhisperMs > WHISPER_GAP_MS) {
       lastJoinWhisperMs = wallMs;
+      lastJoinNamedMs = wallMs;
       hud.machineWhisper('UNE ONDE A REJOINT LA TIENNE.');
     }
     return wave;
@@ -397,8 +470,135 @@ export function createSymphony({ sky, audio, hud, rig, camera, pulse }: {
       if (dice.next() > JOIN_CHANCE) continue;
       pending.push({ atMs: wallMs + JOIN_DELAY_MIN_MS + dice.next() * JOIN_DELAY_SPAN_MS, parent: wave, ghost });
       wave.joined = true;
+      if (wave.mine) count?.waveJoined();
       break;
     }
+  }
+
+  // ── The production ether ──────────────────────────────────────────────
+
+  // The journey the hand drew, as the ether takes it: from where the
+  // hand started, through every step it crossed. The ether keeps
+  // twenty-four points — the longest phrase loses its tail, never its
+  // head (its resting place and note travel apart, and whole).
+  function sentPath(wave: Wave): WavePoint[] {
+    if (wave.path.length === 0) return [];
+    const start = wave.origin ?? wave.path[0]!;
+    return [{ x: start.x, y: start.y, n: start.note }, ...wave.path.map((step) => ({ x: step.x, y: step.y, n: step.note }))].slice(
+      0,
+      PHRASE_MAX,
+    );
+  }
+
+  // The hand lets go: the wave crosses — fire-and-forget, as the product
+  // kept it (wave_controller.dart): an unreachable ether degrades to a
+  // local wave, never an error. A join the ether refuses (the wave it
+  // answers is gone, or past its fourteen seconds) crosses without its
+  // thread rather than not at all. The ether's id is kept: a join that
+  // answers this wave must find it, even once its light has gone.
+  function cross(wave: Wave, holdMs: number): void {
+    if (ether === undefined) return;
+    const parent = wave.parent;
+    const sent: SentWave = {
+      x: wave.x,
+      y: wave.y,
+      note: wave.note,
+      timbre: wave.timbre,
+      holdMs: Math.min(HOLD_MAX_MS, Math.max(0, Math.round(holdMs))),
+      path: sentPath(wave),
+      parentId: parent === null ? null : etherId.get(parent) ?? null,
+    };
+    const keep = (id: string | null): void => {
+      if (id !== null) mineById.set(id, wave);
+    };
+    void ether.emit(sent).then(keep, (cause: unknown) => {
+      if (sent.parentId !== null && cause instanceof JoinRefused) void ether.emit({ ...sent, parentId: null }).then(keep, () => undefined);
+    });
+  }
+
+  // An arrived wave: the ether's own, heard now. Fresh, it sings — its
+  // hold, its phrase at an even pace; late, it is seen and stays silent
+  // (no wall of sound on opening: wave_controller.dart); almost gone, it
+  // is left to rest.
+  function arrive(remote: HeardWave, wallMs: number): void {
+    if (heard.has(remote.id)) return;
+    heard.add(remote.id);
+    if (remote.ageMs > WAVE_REST_MS) return;
+    const found = remote.parentId === null ? undefined : arrived.get(remote.parentId) ?? mineById.get(remote.parentId);
+    const parentWave = found ?? null;
+    const wave = newWave(wallMs, {
+      x: clamp(remote.x, SKY_MIN, SKY_MIN + SKY_SPAN),
+      y: clamp(remote.y, SKY_MIN, SKY_MIN + SKY_SPAN),
+      note: remote.note,
+      timbre: remote.timbre,
+      source: ETHER_HAND,
+      parent: parentWave,
+      depth: parentWave === null ? 0 : parentWave.depth + 1,
+      bornMs: wallMs - remote.ageMs,
+    });
+    arrived.set(remote.id, wave);
+    etherId.set(wave, remote.id);
+    if (parentWave !== null) {
+      parentWave.joined = true;
+      if (parentWave.mine) {
+        count?.waveJoined();
+        if (wallMs - lastJoinWhisperMs > WHISPER_GAP_MS) {
+          lastJoinWhisperMs = wallMs;
+          lastJoinNamedMs = wallMs;
+          hud.machineWhisper('UNE ONDE A REJOINT LA TIENNE.');
+        }
+      }
+    }
+    const left = Math.max(0, remote.holdMs - remote.ageMs);
+    const rest: WavePoint = { x: wave.x, y: wave.y, n: wave.note };
+    if (remote.ageMs > WAVE_FRESH_MS) {
+      // The silent catch-up: the whole journey painted where it ended.
+      for (const point of remote.path) {
+        wave.path.push({ x: clamp(point.x, SKY_MIN, SKY_MIN + SKY_SPAN), y: clamp(point.y, SKY_MIN, SKY_MIN + SKY_SPAN), note: point.n, atMs: wallMs });
+      }
+    } else if (remote.path.length >= 2) {
+      pushDesk({ note: remote.path[0]!.n, timbre: remote.timbre, mine: false });
+      startReplay(wave, remote.path, left, wallMs, rest);
+    } else {
+      pushDesk({ note: remote.note, timbre: remote.timbre, mine: false });
+      soundThenRelease(wave, Math.max(left, TAP_HOLD_MS), wallMs);
+    }
+    tryAnswer(wave, wallMs);
+  }
+
+  // The other hand's phrase, heard: the head starts where that hand
+  // started and travels the journey at an even pace, then rests where
+  // that hand let go; the note rests until their own release time.
+  function startReplay(wave: Wave, points: readonly WavePoint[], leftMs: number, wallMs: number, rest: WavePoint): void {
+    const first = points[0]!;
+    placeHead(wave, first, wallMs, true);
+    wave.voice = play(wave, true);
+    wave.endAtMs = wallMs + Math.max(leftMs, TAP_HOLD_MS);
+    wave.visibleUntilMs = Math.max(wave.visibleUntilMs, wave.endAtMs + WAVE_FADE_MS);
+    const stepMs = clamp(leftMs / points.length, REPLAY_STEP_MIN_MS, REPLAY_STEP_MAX_MS);
+    replays.push({ wave, points, step: 1, stepMs, nextAtMs: wallMs + stepMs, rest });
+  }
+
+  // The head stands at a point of the journey — and the point stays on
+  // the wave's path, unless it only slid along the same note.
+  function placeHead(wave: Wave, point: WavePoint, wallMs: number, force: boolean): void {
+    wave.x = clamp(point.x, SKY_MIN, SKY_MIN + SKY_SPAN);
+    wave.y = clamp(point.y, SKY_MIN, SKY_MIN + SKY_SPAN);
+    wave.note = point.n;
+    const last = wave.path[wave.path.length - 1];
+    const sameNote = !force && last !== undefined && last.note === point.n;
+    if (force || !sameNote) wave.path.push({ x: wave.x, y: wave.y, note: point.n, atMs: wallMs });
+    if (wave.voice !== null) {
+      wave.voice.moveTo({ x: wave.x - 0.5, y: liftOf(point.n) * 0.5, z: wave.y - 0.5 });
+      if (force || !sameNote) wave.voice.glideTo(PENTATONIC[point.n]!);
+    }
+  }
+
+  function replayStep(entry: Replay, wallMs: number): void {
+    const point = entry.points[entry.step];
+    if (point === undefined) return;
+    entry.step += 1;
+    placeHead(entry.wave, point, wallMs, false);
   }
 
   return {
@@ -431,7 +631,10 @@ export function createSymphony({ sky, audio, hud, rig, camera, pulse }: {
       let parent: Wave | null = null;
       let nearest = Infinity;
       for (const other of waves) {
-        if (wallMs - other.startMs > JOIN_WINDOW_MS) continue;
+        // On the production ether a thread of light is between two hands:
+        // one's own wave is never joined — the ether would refuse it.
+        if (ether !== undefined && other.mine) continue;
+        if (wallMs - (other.bornMs ?? other.startMs) > JOIN_WINDOW_MS) continue;
         const reach = Math.hypot(other.x - x, other.y - y);
         if (reach <= JOIN_RADIUS && reach < nearest) {
           parent = other;
@@ -456,6 +659,7 @@ export function createSymphony({ sky, audio, hud, rig, camera, pulse }: {
       wave.voice = play(wave, true);
       held = { wave, voice: wave.voice, lastNote: note, steps: 0 };
       pushDesk({ note, timbre, mine: true });
+      hud.symphonyTouch(note, timbre);
       return true;
     },
 
@@ -479,6 +683,7 @@ export function createSymphony({ sky, audio, hud, rig, camera, pulse }: {
       held.wave.note = note;
       held.wave.path.push({ x, y, note, atMs: wallMs });
       if (held.voice !== null) held.voice.glideTo(PENTATONIC[note]!);
+      hud.symphonyTouch(note, held.wave.timbre);
     },
 
     release() {
@@ -490,7 +695,10 @@ export function createSymphony({ sky, audio, hud, rig, camera, pulse }: {
       if (voice !== null) voice.end();
       wave.voice = null;
       held = null;
+      hud.symphonyTouch(null, null);
       pushDesk({ note: wave.note, timbre: wave.timbre, mine: true, rest: true });
+      count?.wavePlayed();
+      cross(wave, wallMs - wave.startMs);
       scheduleJoins(wave, wallMs);
       tryAnswer(wave, wallMs);
     },
@@ -498,6 +706,51 @@ export function createSymphony({ sky, audio, hud, rig, camera, pulse }: {
     update(wallMs) {
       const synth = instruments();
       const sounding = synth !== null;
+
+      // What the ether answered since the last frame lands now — on the
+      // frame's clock, never on a promise's.
+      for (const remote of inbox.splice(0)) arrive(remote, wallMs);
+      // A wave of the hand that nothing can join any more is forgotten.
+      if (mineById.size > 0) {
+        for (const [id, mine] of mineById) {
+          if (wallMs - mine.startMs > JOIN_WINDOW_MS + 1000) mineById.delete(id);
+        }
+      }
+      for (let at = replays.length - 1; at >= 0; at -= 1) {
+        const entry = replays[at];
+        if (entry === undefined) continue;
+        if (entry.wave.gone || !waves.includes(entry.wave)) {
+          replays.splice(at, 1);
+          continue;
+        }
+        while (wallMs >= entry.nextAtMs && entry.step < entry.points.length) {
+          replayStep(entry, wallMs);
+          entry.nextAtMs += entry.stepMs;
+        }
+        if (entry.step >= entry.points.length) {
+          // The journey done: the head rests where the other hand let go.
+          placeHead(entry.wave, entry.rest, wallMs, false);
+          replays.splice(at, 1);
+        }
+      }
+
+      // The ether's ear, twice a second while the instrument is open; a
+      // slow answer never stacks a second ask.
+      if (ether !== undefined && open && wallMs - lastPollMs >= POLL_MS) {
+        lastPollMs = wallMs;
+        if (!polling) {
+          polling = true;
+          void ether.hear(rig.x, rig.y, WAVE_RADIUS).then(
+            (rows) => {
+              inbox.push(...rows);
+              polling = false;
+            },
+            () => {
+              polling = false;
+            },
+          );
+        }
+      }
 
       // Waves end — never the one in the hand; a hand that forgot itself
       // lets go at nine seconds; a ghost lets go when its moment is up.

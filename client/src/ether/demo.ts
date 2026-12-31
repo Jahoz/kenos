@@ -50,7 +50,7 @@ export interface VestigeShard {
 // bundled positions. Re-lisible: culture never burns.
 export const VESTIGES: readonly VestigeShard[] = Object.freeze([
   { id: 'v001', kind: 'CITATION', text: 'Tu es fait pour te vider, comme le ciel se vide de ses nuages.', source: 'après Rilke', x: 0.7857, y: 0.7329 },
-  { id: 'v002', kind: 'ÉTYMOLOGIE', text: 'KÉNOSE — du grec kenôsis, « vidange, dépouillement ». S\'empty de soi-même pour faire place.', source: 'grec ancien', x: 0.3991, y: 0.6935 },
+  { id: 'v002', kind: 'ÉTYMOLOGIE', text: 'KÉNOSE — du grec kenôsis, « vidange, dépouillement ». Se vider de soi-même pour faire place.', source: 'grec ancien', x: 0.3991, y: 0.6935 },
   { id: 'v003', kind: 'CITATION', text: 'Le silence est un ami qui ne trahit jamais.', source: 'Confucius', x: 0.777, y: 0.95 },
   { id: 'v004', kind: 'ÉTYMOLOGIE', text: 'DÉRIVE — du latin derivare, « détourner de sa source ». Perdre sa source pour trouver son cours.', source: 'latin', x: 0.1499, y: 0.8295 },
   { id: 'v005', kind: 'CITATION', text: 'Ce que nous appelons le vide est plein de ce que nous ne savons pas nommer.', source: 'après Bachelard', x: 0.5812, y: 0.8692 },

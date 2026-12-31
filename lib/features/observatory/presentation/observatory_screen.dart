@@ -22,10 +22,13 @@ import 'widgets/spectrum_bars.dart';
 
 /// L'Observatoire (V3.16) — the guardian's usage view of the ether.
 ///
-/// Shapes and counts only: no text, no identifier, no coordinate ever
-/// reaches this screen. The door is hidden (long-press L'Aube on the
-/// map); the threshold holds the one guardian account; the session
-/// lives in memory and closes with the screen.
+/// Shapes and counts only: no text, no identifier ever reaches this
+/// screen. A reported artifact's seed coordinates do — they open the
+/// public sky where the poem stands (VOIR DANS LE CIEL), never the poem
+/// itself. The door is hidden (long-press L'Aube on the map); the
+/// threshold holds the one guardian account; the session lives in
+/// memory, and FERMER LE SEUIL closes it — leaving by the back button
+/// keeps it.
 class ObservatoryScreen extends ConsumerStatefulWidget {
   const ObservatoryScreen({super.key});
 

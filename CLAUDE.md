@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-**KENOS** — App Flutter iOS/Android (du grec *kénose* : se vider de soi-même).
+**KENOS** — client web V4 (TypeScript + three.js, `client/`, plan `docs/PORT_WEB_V4.md`) qui remplace l'app Flutter iOS/Android (`lib/` : en prod sur le web jusqu'à la bascule, puis la porte native — Android, iOS — gardée buildable) — du grec *kénose* : se vider de soi-même.
 L'anti-réseau social : un sanctuaire numérique de décharge cognitive où l'on
 lance des pensées intimes anonymes dans un « éther » cosmique. **Un écho ne
 peut être lu qu'une seule fois, par une seule personne** — puis il s'autodétruit
@@ -39,6 +39,8 @@ corrigé ; ne jamais le réécrire.
 
 ## Stack
 
+Deux clients lisent le même éther pendant la bascule. Le client web V4 (`client/`) : TypeScript 6 strict + Vite 8 + three.js 0.188, `@supabase/supabase-js`, WebCrypto, aucun framework d'UI. L'app Flutter (`lib/`), en prod sur le web jusqu'à la bascule puis porte native (Android, iOS) :
+
 | Couche | Tech |
 |--------|------|
 | Framework | Flutter 3.41+ / Dart 3.11+ |
@@ -71,14 +73,16 @@ lib/
     └── observatory/     # L'Observatoire (V3.16/V3.56) : seuil du gardien, formes sans contenu
 ```
 
+Le client web V4 a le sien, dans `client/src/` : `sky/` le ciel, `ether/` le contrat, l'éther de production, la démo et le scellement, `app/` le HUD, le rituel de lecture, le routeur `#/…`, la CARTE et la coquille, `culture/` les constellations, les salons et les vestiges, `braise/`, `observatory/`, `audio/`, `guards/`, `stats/`, `state/`, `voice/` — l'arbre commenté est dans `client/README.md`, « Le dossier ».
+
 ## Commands
 
 ```bash
 make dev                   # Mode démo local (aucun backend requis)
 make dev-local             # PWA release sur l'éther local seedé (:4308) — JAMAIS juger la perf sur `flutter run` (debug, 5-20× plus lent)
 make analyze               # 0 issue
-make test                  # 447 tests (chiffrement, culling, contrôleurs, UI)
-make db-reset && make db-test  # Migrations + 305 invariants pgTAP
+make test                  # La suite Dart (chiffrement, culling, contrôleurs, UI)
+make db-reset && make db-test  # Migrations + la suite pgTAP (17 fichiers, 4 apportés par les vagues du port)
 make db-seed-load && make db-load-report  # Montée en charge : seed 30 j (scellés LISIBLES, ~12k lignes) + rapport
 make db-verify-load           # Preuve e2e : consommer un écho seedé, l'ouvrir sur l'appareil
 make db-wipe-load              # Reset clean du seed (data réelle + KEK intacts)
@@ -88,14 +92,19 @@ make db-sow-vestiges SOW_ARGS="--count 20"  # IA : semer des éclats vérifiés 
 make prod-reset            # LAUNCH RESET (cloud) : efface le vécu de test, garde le généré (artefacts curatorisés + vestiges + KEK), le Jardiner replante 14 anneaux
 make prod-sow              # RETIRED (Hugo, 2026-09-29) : refuse et explique — le ciel se nourrit de VESTIGES désormais (Observatoire SEMER, ou prod-vestiges-sow → review → prod-vestiges-emit)
 make e2e                   # Boucle réelle sur PostgREST local
-make deploy-web            # App PWA → kenos-lemon.vercel.app (build .env.cloud + Vercel CLI, gates intégrés)
+make deploy-web            # Client V4 → kenos-lemon.vercel.app : la porte en trois gestes gardés (scripts/deploy_v4.sh — bundle portant l'éther, aperçu fumé, promotion de cet aperçu, portes sur prod)
+make deploy-web-preview    # Client V4 : aperçu Vercel fumé, la production intacte
+make deploy-rollback       # Production : retour au déploiement précédent (le Flutter, après la bascule)
+make deploy-web-legacy     # Flutter PWA → kenos-lemon.vercel.app (build .env.cloud + Vercel CLI, gates intégrés) — déployable à l'identique pendant la bascule
+make client-check          # Client V4 : lint · types · tests · build · budget (≤ 350 Ko gz)
+make db-push               # Migrations → le projet cloud LIÉ (--remote obligatoire depuis le CLI 3.7 ; make db-push-dry les liste)
 make deploy-site           # Landing → kenos-site.vercel.app (Vercel séparé, SANS lien git ; épingle l'alias — jamais de déploiement par push)
 python3 tool/gen_audio.py  # Régénère les assets audio (std-lib only)
 python3 tool/gen_icons.py  # Régénère les icônes Web/Android/iOS (std-lib only)
 ```
 
-**Déploiements Vercel = CLI uniquement, jamais par push.** Les deux projets
-(`kenos`, `kenos-site`) ont chacun été reliés au repo GitHub par erreur : chaque
+**Déploiements Vercel = CLI uniquement, jamais par push.** Les projets
+(`kenos`, `kenos-site`, et la prévisualisation `kenos-web-v4` du client V4) ont chacun été reliés au repo GitHub par erreur : chaque
 push sur `main` construisait alors la racine du repo (static vide) en production
 et écrasait le déploiement CLI d'un 404. Le `vercel.json` à la racine pose
 `git.deploymentEnabled: false` : tout projet lié à ce repo ignore les pushes,
@@ -106,7 +115,7 @@ Canaux de test (registry `../LOCAL_DEV_PORTS.json`) :
 ```bash
 flutter build web --release && (cd build/web && python3 -m http.server 4308)  # PWA :4308
 (cd site && python3 -m http.server 4307)                                      # Site :4307
-(cd poc/sky3d && pnpm start)                                                  # Ciel V4 three.js (POC devenu la base du client de remplacement — docs/PORT_WEB_V4.md ; branche `poc/sky3d`, non mergée) :4309 — poc/sky3d/README.md
+(cd client && pnpm dev)                                                    # le client web V4 three.js, qui remplace l'app Flutter (docs/PORT_WEB_V4.md) ; démo sans configuration : port affiché par Vite ; `pnpm preview` sert la page construite
 flutter emulators --launch Medium_Phone_API_36.1 && flutter run -d emulator-5554  # Android
 ```
 
@@ -123,13 +132,14 @@ flutter run \
   --dart-define=SUPABASE_ANON_KEY=eyJ...
 ```
 
-Après avoir exécuté `supabase/migrations/0001_kenos_init.sql` dans le SQL Editor.
+Le client web V4 lit son éther **au build** : `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` dans `client/.env.local` (jamais commité), puis `(cd client && pnpm dev)` — sans les deux, il ouvre la démo.
+
+Après avoir appliqué **toutes** les migrations (44 à ce jour), dans l'ordre — la porte de déploiement du V4 refuse de poser tant qu'il en manque une.
 
 ## Security Model (non-negotiable)
 
 - Le client ne touche JAMAIS la table `echoes` : carte → RPC
-  `fetch_map_sector` (métadonnées, culling 8×8), lecture → RPC
-  `consume_echo` (atomique `FOR UPDATE SKIP LOCKED`), envoi → RPC
+  `fetch_map_sector` (métadonnées, culling 8×8), lecture → l'Edge `consume-media`, qui appelle `consume_echo` (atomique `FOR UPDATE SKIP LOCKED`), joint le média et le supprime — jamais `consume_echo` en direct, envoi → RPC
   `launch_echo` (validation + anti-spam).
 - **Ether Seal** : le texte est chiffré sur l'appareil (AES-256-GCM,
   clé éphémère par écho) ; la clé est escrowée scellée sous une KEK
@@ -148,8 +158,11 @@ Après avoir exécuté `supabase/migrations/0001_kenos_init.sql` dans le SQL Edi
   fenêtre de 10 min après lecture, jamais éditable) ; l'auteur la voit une
   seule fois (voir = brûler). Aucun identité, aucun fil, jamais de réponse.
 - ROSE (`#F43F5E`/`#FB7185`) est réservé à la destruction, jamais sélectionnable.
-- **Purge** : `kenos_purge()` (échos > 30 j, audit > 1 j, réceptions non
-  lues > 30 j) — câblage `pg_cron` fourni commenté dans la migration 0004.
+- **Purge** : `kenos_purge()` (échos > 30 j, audit des lectures > 1 j,
+  réceptions > 30 j — lues ou non, tout part au même horizon ; ondes > 60 s)
+  — elle plie les lecteurs actifs de la veille et du jour dans
+  `kenos_metrics_daily` AVANT de brûler le journal. Câblage `pg_cron`
+  actif : `20260906100100_reaper_cron.sql` (`kenos-purge`, horaire à :17).
 - **Constellations (cadavre exquis)** : lignes scellées sur l'appareil.
   V3.13 (règle classique, arbitrage Hugo 2026-09-03) : `peek_previous_line`
   montre la ligne qui précède (une seule, scellée, ouverte sur l'appareil),
