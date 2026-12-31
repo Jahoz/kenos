@@ -862,8 +862,11 @@ body.is-symphony #origin {
 /* ── LA CARTE DU CIEL (sky_map_sheet.dart) ── a sheet as the product's
    own, over its veil: the card of the void at 380 (460 from 700 px —
    V3.44), twenty of padding, the Dart's hairline at 0.18 and eight of
-   radius, centred, no taller than the window less its sixteen; the
-   square hublot takes the whole width. The words are the Dart's, grown
+   radius, centred in the room the shell's bar leaves, no taller than
+   that room less its sixteen; the square hublot takes the whole width
+   until the screen runs short — then it yields first (31/12: the card
+   is taller than the product's, its targets at forty-four against its
+   thirty-two), never under two hundred. The words are the Dart's, grown
    to be read on a phone: the names never under eleven, the legend at
    thirteen. The barrier is black54, a touch outside closes. */
 #skymap-veil {
@@ -884,12 +887,12 @@ body.is-map #skymap-veil {
 
 #skymap {
   position: fixed;
-  top: 50%;
+  top: calc((100vh - var(--kenos-bar-h, 0px)) / 2);
   left: 50%;
   z-index: 7;
   box-sizing: border-box;
   width: min(380px, calc(100vw - 36px));
-  max-height: calc(100vh - 32px);
+  max-height: calc(100vh - 32px - var(--kenos-bar-h, 0px));
   padding: 20px;
   overflow-y: auto;
   background: var(--void);
@@ -924,11 +927,18 @@ body.is-map #skymap-veil {
   color: rgba(34, 211, 238, 0.85);
 }
 
+/* The square yields before the card does (31/12): the rest of the card
+   stands 420 px tall at its most on a phone — title, hint, two rows of
+   bodies, the legend's five lines, the foot —, so the hublot keeps what
+   the screen leaves above that room and the bar's. The bitmap follows
+   its CSS room at every frame (app/skymap.ts). */
 #skymap-canvas {
   display: block;
   width: 100%;
+  width: min(100%, max(200px, calc(100vh - 420px - var(--kenos-bar-h, 0px))));
+  width: min(100%, max(200px, calc(100dvh - 420px - var(--kenos-bar-h, 0px))));
   aspect-ratio: 1;
-  margin-top: 16px;
+  margin: 16px auto 0;
   cursor: default;
   touch-action: manipulation;
 }
@@ -938,6 +948,7 @@ body.is-map #skymap-veil {
   font: 400 10px/1.6 var(--mono);
   letter-spacing: 2px;
   text-align: center;
+  text-wrap: balance;
   color: rgba(244, 244, 246, 0.35);
 }
 
@@ -2406,15 +2417,15 @@ body.is-impact #hint {
   }
 
   /* The CARTE rises from the foot on a phone (sky_map_sheet.dart, V3.28b:
-     sixteen above and below — the card scrolls before it overflows). Its
-     card is taller than the product's — 44 px targets, a legend at 13 —
-     and the shell's install bar (91 px, above every veil) keeps its room:
-     the card stands a breath above it, the HUD's rows stay in sight
-     under the veil. */
+     sixteen above and below — the card scrolls before it overflows). As
+     every sheet, it stands sixteen above whatever the shell's bar holds
+     (--kenos-bar-h, above every veil), never taller than the room that
+     leaves. Its seven bodies keep their 44 px rows and fold four and
+     three, as the product's — the legend breathes a little shorter. */
   #skymap {
     top: auto;
-    bottom: 100px;
-    max-height: calc(100vh - 116px);
+    bottom: calc(16px + var(--kenos-bar-h, 0px));
+    max-height: calc(100dvh - 32px - var(--kenos-bar-h, 0px));
     transform: translate(-50%, 0);
   }
 
@@ -2424,6 +2435,14 @@ body.is-impact #hint {
 
   #skymap-bodies {
     margin-top: 6px;
+  }
+
+  .skymap-body {
+    padding: 0 4px;
+  }
+
+  #skymap-legend {
+    line-height: 1.7;
   }
 
   .sheet {
@@ -6168,12 +6187,20 @@ body.is-reduced::before {
 
 /* LA CARTE's foot (31/12): REFERMER, and the way back to the first sky's
    teaching. REFERMER keeps its room — the Dart's TextButton —, the other
-   stands beside it, quieter. */
+   stands beside it, quieter. The foot is pinned to the card's bottom
+   edge, wearing the card's void and its own twenty of padding (it owes
+   the card's back its height, hence the margin): on a screen too short
+   for the whole card — the legend scrolls under it — the two doors never
+   leave the finger. */
 #skymap-foot {
+  position: sticky;
+  bottom: -20px;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  margin-top: 4px;
+  margin: 4px -20px -20px;
+  padding: 0 20px 20px;
+  background: var(--void);
 }
 
 #skymap-foot #skymap-close {
