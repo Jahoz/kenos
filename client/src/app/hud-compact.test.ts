@@ -58,4 +58,14 @@ describe('the HUD’s second line under 430 px — the counts fold, the rest sta
     // Never forced onto one line.
     expect(rule('#hud-doors')).not.toMatch(/nowrap|flex-wrap:\s*nowrap/);
   });
+
+  it('the pebble’s unfolded doors keep their height under a finger, and lose width on a phone', () => {
+    // The height is the Dart's (44 px targets — sky_map_sheet.dart's law
+    // holds for every door); the breadth was the Dart's too, on a wider
+    // sky: 264 and 221 px across a 360 px one (31/12).
+    expect(rule('.write-door')).toMatch(/min-height:\s*44px/);
+    expect(rule('.write-door.is-first')).toMatch(/min-height:\s*46px/);
+    expect(CSS).toMatch(/@media \(max-width: 640px\) \{[\s\S]{0,2600}?\.write-door \{\s*padding: 12px 16px;\s*letter-spacing: 2\.2px;\s*\}/);
+    expect(CSS).toMatch(/\.write-door\.is-first \{\s*letter-spacing: 2\.6px;\s*\}/);
+  });
 });

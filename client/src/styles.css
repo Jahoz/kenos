@@ -2390,6 +2390,17 @@ body.is-impact #hint {
     letter-spacing: 2px;
   }
 
+  /* The doors of writing keep their height — 44 px under a finger — and
+     lose width (31/12): 264 and 221 px stood across a 360 px sky. */
+  .write-door {
+    padding: 12px 16px;
+    letter-spacing: 2.2px;
+  }
+
+  .write-door.is-first {
+    letter-spacing: 2.6px;
+  }
+
   #symphony {
     bottom: 16px;
   }
