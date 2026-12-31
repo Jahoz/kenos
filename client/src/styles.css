@@ -2334,8 +2334,30 @@ body.is-impact #hint {
    origin node, the doors of writing above them, and the sheets over
    all of it. The thumb's law holds on phones (V3.43). */
 @media (max-width: 640px) {
+  /* The header keeps to three lines (31/12 — seen at 360 px: five, the
+     fifth for RECALIBRER alone): the five doors hold one row — a breath
+     less air between the letters —, the two lines above tighten. The row
+     still wraps as the words must, on a narrower phone. */
   #hud {
     max-width: calc(100vw - 32px);
+    padding-top: 8px;
+    gap: 3px;
+  }
+
+  #headline,
+  #silence {
+    line-height: 1.7;
+  }
+
+  #hud-doors button {
+    padding: 6px;
+    letter-spacing: 1.6px;
+  }
+
+  /* The row still starts where the lines above it do. */
+  #hud-doors button:first-child,
+  #hud-doors > [hidden] + button {
+    margin-left: -6px;
   }
 
   #stances {
@@ -2359,6 +2381,13 @@ body.is-impact #hint {
   #origin {
     left: 12px;
     bottom: calc(80px + var(--kenos-bar-h, 0px));
+  }
+
+  /* The stances take less of the foot (31/12): the pair stood across
+     the phone's whole width, over the origin node's corner. */
+  #stances button {
+    padding: 7px 10px;
+    letter-spacing: 2px;
   }
 
   #symphony {
