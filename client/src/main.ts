@@ -934,6 +934,8 @@ async function boot(): Promise<void> {
   // it, never a note.
   function openSymphony(): void {
     if (symphonyFailed) return;
+    // The instrument takes the sky: the pebble's doors fold back into it.
+    gatePinned = false;
     symphony.setOpen(true);
     if (!ledger.hasSeenSymphonyGuide()) hud.showSymphonyGuide(() => ledger.markSymphonyGuideSeen());
   }
@@ -1022,6 +1024,10 @@ async function boot(): Promise<void> {
     } else if (gate === 'waves') {
       if (symphony.open) router.replace(SPACE);
       else router.go({ kind: 'frequencies' });
+    } else if (gate === 'leave') {
+      // The Symphonie's way back (frequencies_screen.dart: ← LA CARTE) —
+      // the address bar's own road out, as the instrument's door is.
+      if (symphony.open) router.replace(SPACE);
     }
   }
   hud.onGate(toggleGate);
@@ -1201,6 +1207,9 @@ async function boot(): Promise<void> {
     else if (mapVisible) setMapVisible(false);
     else if (hud.impactOpen) hud.closeImpact();
     else if (symphony.open) symphony.setOpen(false);
+    // The pebble's doors, unpinned: Échap folds them back into the pebble
+    // (V3.71 knew only the pinch).
+    else if (gatePinned && ritual.phase === 'idle') gatePinned = false;
     else ritual.leave();
   });
 
@@ -1210,7 +1219,16 @@ async function boot(): Promise<void> {
   const skyIsFree = (): boolean => ritual.phase === 'idle' && !(author?.mirrorOpen ?? false) && !corpse.open && !vestigeSheets.libraryOpen && !salons.open;
 
   const actions = {
+    // The Symphonie, open, is the whole sky: a press is a note, never a
+    // reading (frequencies_screen.dart: a screen of its own, no star on
+    // it) — seen 31/12 on a phone: a star under the finger swallowed the
+    // note, and held, opened a reading over the instrument.
+    // Then: a hand laid on the sky closes the pebble's unfolded doors —
+    // the sky is not their door (map_screen.dart, V3.71: only the pinch
+    // folded them). Every touch of one finger comes through here first.
     holdStart(x: number, y: number): boolean {
+      if (symphony.open) return false;
+      gatePinned = false;
       handOnSky = true;
       return ritual.holdStart(x, y);
     },

@@ -682,6 +682,63 @@ body.is-symphony #hint {
   opacity: 0;
 }
 
+/* ── The Symphonie reads as a mode (frequencies_screen.dart: a screen of
+   its own — the way back, the count, the field, one line) ── While the
+   instrument is open the header keeps only what serves it: the way back,
+   first of the row, the sound, the instrument's own door. The headline
+   and the quiet line step aside — the desk says the state —, and so do
+   the doors that would leave the instrument without saying so (the
+   impact, the map, the recentering) and the origin node, which sits
+   where a grave note is played. Closed, the header is the sky's again. */
+body.is-symphony #headline,
+body.is-symphony #silence,
+body.is-symphony #hud-doors [data-gate="impact"],
+body.is-symphony #hud-doors [data-gate="map"],
+body.is-symphony #recenter,
+body.is-symphony #origin {
+  display: none;
+}
+
+#symphony-leave {
+  color: rgba(244, 244, 246, 0.92);
+}
+
+/* The way back hidden, the sound's door stands where the row begins. */
+#hud-doors > [hidden] + button {
+  margin-left: -8px;
+}
+
+/* The sky's own invitation while the hand has not played
+   (frequencies_screen.dart, _Hint): the centre of the void — mono, wide
+   —, then the serif's line; it never takes the touch. */
+#symphony-invite {
+  position: fixed;
+  top: 43%;
+  right: 24px;
+  left: 24px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  text-align: center;
+  pointer-events: none;
+}
+
+.invite-word {
+  font-size: 11px;
+  letter-spacing: 5px;
+  color: rgba(244, 244, 246, 0.4);
+}
+
+.invite-line {
+  font-family: var(--serif);
+  font-size: 13px;
+  font-style: italic;
+  color: rgba(244, 244, 246, 0.35);
+}
+
 /* The head reads on two lines — the count, then where the nearest
    wave stands — so neither is ever cut. */
 .symphony-head {
@@ -2261,8 +2318,7 @@ body.is-impact #hint {
     bottom: 160px;
   }
 
-  /* The desk takes the foot of a phone: the stances step aside, the
-     origin node climbs above the desk. */
+  /* The desk takes the foot of a phone: the stances step aside. */
   body.is-symphony #stances {
     opacity: 0;
     pointer-events: none;
@@ -2271,10 +2327,6 @@ body.is-impact #hint {
   #origin {
     left: 12px;
     bottom: 80px;
-  }
-
-  body.is-symphony #origin {
-    bottom: 176px;
   }
 
   #symphony {
@@ -5394,26 +5446,40 @@ body.is-reduced .pad-dot.is-sounding {
 /* ── End of the composer ── */
 
 /* ── The Symphonie's desk ── The desk speaks: the count and the bearing,
-   the four timbres as a legend — the one under the hand lit while it
-   plays, the note named beside it in its hue —, the help shortened.
-   Three lines on a phone; at a desk, the head on one line, the legend
-   and the hand on the next. The band of glyphs stays. The desk never
-   moves under a hand: the note's place is kept. Never under a shell's
-   bar: the desk rises by the height the bar declares (--kenos-bar-h). */
+   the hand's conduct — the next gesture, one at a time (31/12) —, the
+   four timbres as a legend — the one under the hand lit while it
+   plays, the note named beside it in its hue —. Before the hand has
+   played, only the head speaks: the legend and the band come with the
+   first note. Three lines on a phone; at a desk, the head and the
+   conduct on a line each. The band of glyphs stays at the foot: the desk
+   grows upward, so it never moves under a hand — the note's place is
+   kept. Never under a shell's bar: the desk rises by the height the bar
+   declares (--kenos-bar-h). */
 #symphony {
   display: grid;
   grid-template-areas:
     "head head"
+    "conduct conduct"
     "legend note"
-    "desk desk"
-    "hand hand";
-  grid-template-columns: minmax(0, 1fr) auto;
+    "desk desk";
+  /* The note's place is kept — 44 px whether a note sounds or not: the
+     legend folds once, and never under a hand. */
+  grid-template-columns: minmax(0, 1fr) 44px;
+  column-gap: 14px;
   align-items: center;
   bottom: calc(20px + var(--kenos-bar-h, 0px));
 }
 
 #symphony .symphony-head {
   grid-area: head;
+}
+
+/* Before the hand has played, the legend keeps still; a band with no
+   note on it is not drawn. */
+#symphony:has(.symphony-hand[data-step="first"]) #symphony-legend,
+#symphony:has(.symphony-hand[data-step="first"]) .symphony-note,
+#symphony-desk:empty {
+  display: none;
 }
 
 #symphony-legend {
@@ -5476,8 +5542,8 @@ body.is-reduced .pad-dot.is-sounding {
 }
 
 #symphony .symphony-hand {
-  grid-area: hand;
-  margin: 2px 0 0;
+  grid-area: conduct;
+  margin: 6px 0 0;
   font-size: 8px;
   letter-spacing: 2px;
   line-height: 1.8;
@@ -5485,13 +5551,19 @@ body.is-reduced .pad-dot.is-sounding {
   color: rgba(244, 244, 246, 0.4);
 }
 
+/* The conduct names a gesture to learn — a breath larger than the
+   recap, which stays the quiet line it was. */
+#symphony .symphony-hand[data-step="phrase"],
+#symphony .symphony-hand[data-step="join"] {
+  font-size: 10px;
+  letter-spacing: 2.2px;
+  line-height: 1.9;
+  color: rgba(244, 244, 246, 0.82);
+}
+
 @media (max-width: 640px) {
   #symphony {
     bottom: calc(16px + var(--kenos-bar-h, 0px));
-  }
-
-  body.is-symphony #origin {
-    bottom: calc(176px + var(--kenos-bar-h, 0px));
   }
 }
 
@@ -5499,7 +5571,8 @@ body.is-reduced .pad-dot.is-sounding {
   #symphony {
     grid-template-areas:
       "head head head"
-      "legend note hand"
+      "conduct conduct conduct"
+      "legend note ."
       "desk desk desk";
     grid-template-columns: auto minmax(0, 1fr) auto;
     column-gap: 18px;
@@ -5522,8 +5595,7 @@ body.is-reduced .pad-dot.is-sounding {
   }
 
   #symphony .symphony-hand {
-    justify-self: end;
-    margin-top: 10px;
+    margin-top: 8px;
   }
 }
 

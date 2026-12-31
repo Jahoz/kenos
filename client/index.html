@@ -111,6 +111,10 @@
     <div id="headline">120 ÉCHOS — DÉMO</div>
     <div id="silence" aria-live="off"></div>
     <nav id="hud-doors" aria-label="Portes">
+      <!-- The way back out of the Symphonie (frequencies_screen.dart:
+           ← LA CARTE): first of the row, and only while the instrument
+           is open — src/app/hud.ts lifts it with the desk. -->
+      <button type="button" id="symphony-leave" data-gate="leave" hidden>← LA CARTE</button>
       <button type="button" data-gate="sound" aria-pressed="false">Son <span class="naked">─</span> on</button>
       <button type="button" data-gate="waves" aria-pressed="false">Ondes</button>
       <button type="button" data-gate="impact" aria-pressed="false">Impact</button>
@@ -566,8 +570,10 @@
   <!-- The Symphonie Collective: the sky as an instrument. The desk speaks
        (LA CHANSON ET LES ONDES): the count and the bearing, the four
        timbres as a legend with the note under the finger named beside
-       them, the help shortened — three lines on a phone, the head on one
-       line at a desk. The band of glyphs stays. Dressed by src/app/hud.ts. -->
+       them, the hand's conduct — three lines on a phone, the head on one
+       line at a desk. The band of glyphs stays. Dressed by src/app/hud.ts.
+       The conduct (src/audio/symphony-conduct.ts) names the next gesture
+       while there is one to learn, then keeps this quiet recap. -->
   <aside id="symphony" aria-label="La Symphonie" hidden>
     <div class="symphony-head">
       <span class="kicker">LA SYMPHONIE</span>
@@ -577,8 +583,13 @@
     <div id="symphony-legend" class="symphony-legend" aria-hidden="true"></div>
     <span id="symphony-note" class="symphony-note" aria-hidden="true"></span>
     <div id="symphony-desk" aria-hidden="true"></div>
-    <p class="symphony-hand">Touche · tiens · glisse · rejoins une onde</p>
+    <p class="symphony-hand" id="symphony-conduct">TOUCHE · TIENS · GLISSE · REJOINS UNE ONDE</p>
   </aside>
+
+  <!-- The sky's own invitation while the hand has not played
+       (frequencies_screen.dart, _Hint): the centre of the void, never
+       taking the touch. Dressed and shown by src/app/hud.ts. -->
+  <p id="symphony-invite" hidden></p>
 
   <!-- The Symphonie explains itself once (frequencies_screen.dart, the
        guide) — then the sky stays quiet about it. -->

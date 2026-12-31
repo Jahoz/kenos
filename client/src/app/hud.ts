@@ -12,6 +12,7 @@ import { FRENCH_SPEAKER, type Speaker } from '../voice/voice';
 import { setNoteName } from './note-label';
 import { dress } from './naked';
 import { WAVE_TIMBRES } from '../audio/symphony';
+import { CONDUCT_LINES, SKY_INVITE, type ConductStep } from '../audio/symphony-conduct';
 import type { Echo } from '../ether/echo';
 import type { KenosPulse } from './haptics';
 import type { SilentSegment } from './breath';
@@ -229,6 +230,8 @@ export interface Hud {
   symphonyDesk(entries: readonly DeskNote[]): void;
   /** LA CHANSON ET LES ONDES — the note under the hand and its timbre while it plays; null, null once it lets go. The desk lights the timbre's legend and names the note. */
   symphonyTouch(note: number | null, timbre: number | null): void;
+  /** The hand's conduct over the desk (audio/symphony-conduct.ts): the next gesture's line — and, at the first step, the sky's own invitation at the centre of the void (frequencies_screen.dart, _Hint). */
+  symphonyConduct(step: ConductStep): void;
   // The world under a hovering pointer (map_screen.dart, _onFieldHover):
   // its name floats beside it — and only then. The names are never
   // permanent, and a touch never hovers.
@@ -398,6 +401,10 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
   const symphonyBearingLine = byId<HTMLElement>('symphony-bearing');
   const symphonyDeskLine = byId<HTMLElement>('symphony-desk');
   const symphonyGuide = byId<HTMLElement>('symphony-guide');
+  const symphonyConductLine = byId<HTMLElement>('symphony-conduct');
+  const symphonyInvite = byId<HTMLElement>('symphony-invite');
+  const symphonyLeave = byId<HTMLElement>('symphony-leave');
+  let symphonyShown = false;
   const origin = byId<HTMLButtonElement>('origin');
   const originMotes = origin.querySelector<HTMLElement>('.motes')!;
   const originBead = origin.querySelector<HTMLElement>('.bead')!;
@@ -764,6 +771,20 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     });
   }
 
+  // The sky's own invitation while the hand has not played
+  // (frequencies_screen.dart, _Hint): the centre of the void, dressed
+  // once — shown and hidden by the hand's conduct.
+  function dressSymphonyInvite(): void {
+    if (symphonyInvite.childElementCount > 0) return;
+    const word = document.createElement('span');
+    word.className = 'invite-word';
+    const line = document.createElement('span');
+    line.className = 'invite-line';
+    dress(word, SKY_INVITE.word);
+    dress(line, SKY_INVITE.line);
+    symphonyInvite.replaceChildren(word, line);
+  }
+
   // The note under the hand — or none, once it lets go — named beside
   // the legend, in the hue of the timbre that sounds.
   function symphonyTouch(note: number | null, timbre: number | null): void {
@@ -899,11 +920,36 @@ export function createHud(root: HTMLElement, options: HudOptions = { wantsReduce
     },
 
     // The Symphonie: the desk rises, the travel hint steps aside — its
-    // legend of timbres with it.
+    // legend of timbres with it. The way back (frequencies_screen.dart:
+    // ← LA CARTE) stands first of the header's row, and only then. Closed,
+    // the first-time veil and the sky's invitation go with the desk:
+    // neither was understood — the veil stands again next time, the
+    // invitation while the hand has not played.
     setSymphonyOpen(open: boolean): void {
+      symphonyShown = open;
       symphonyBar.hidden = !open;
+      symphonyLeave.hidden = !open;
+      symphonyInvite.hidden = true;
+      if (!open) {
+        symphonyGuide.hidden = true;
+        symphonyGuide.onclick = null;
+      }
       root.classList.toggle('is-symphony', open);
-      if (open) dressSymphonyLegend();
+      if (open) {
+        dressSymphonyLegend();
+        dressSymphonyInvite();
+      }
+    },
+
+    // The hand's conduct: the desk names the next gesture; at the first
+    // step it stays quiet and the sky itself invites, at the centre of the
+    // void.
+    symphonyConduct(step: ConductStep): void {
+      const line = CONDUCT_LINES[step];
+      if (symphonyConductLine.textContent !== line) symphonyConductLine.textContent = line;
+      symphonyConductLine.dataset.step = step;
+      symphonyConductLine.hidden = line === '';
+      symphonyInvite.hidden = !symphonyShown || step !== 'first';
     },
 
     // Three lines that make the Symphonie legible, once: the veil

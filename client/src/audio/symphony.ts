@@ -4,6 +4,7 @@ import { PENTATONIC, type AudioEngine } from './audio';
 import { TAU, StableRandom, clamp, territoryAt, WAVE_RADIUS } from '../sky/laws';
 import type { Instruments, WaveVoice } from './instruments';
 import { JoinRefused, WAVE_FRESH_MS, WAVE_REST_MS, type HeardWave, type SentWave, type WavePoint, type WavesEther } from './waves-ether';
+import { conductStep, type ConductStep, type HandMemo } from './symphony-conduct';
 
 // LA SYMPHONIE COLLECTIVE, the sky as an instrument.
 // The product's laws stand (V3.1 / V3.2 / V3.6): Y gives the note, X the
@@ -200,6 +201,9 @@ interface SymphonyHud {
   // The note under the hand and its timbre while it plays — null, null
   // once it lets go: the desk names the note and lights the timbre.
   symphonyTouch(note: number | null, timbre: number | null): void;
+  // The next gesture, one at a time — the desk's line, and the sky's own
+  // invitation while the hand has not played (symphony-conduct.ts).
+  symphonyConduct(step: ConductStep): void;
 }
 
 // Where the traveller stands on the plane — a role of rig.ts (not ported yet).
@@ -278,6 +282,8 @@ export function createSymphony({ sky, audio, hud, rig, camera, pulse, ether, cou
   const pending: { atMs: number; parent: Wave; ghost: ChoirVoice }[] = [];
   const desk: DeskEntry[] = [];
   let held: HeldNote | null = null;
+  // What the hand has learned this session — the conduct follows it.
+  const hand: HandMemo = { played: false, glided: false };
   let lastAnswerMs = -Infinity;
   let lastJoinWhisperMs = -Infinity;
   let lastJoinNamedMs = -Infinity;
@@ -611,6 +617,8 @@ export function createSymphony({ sky, audio, hud, rig, camera, pulse, ether, cou
       open = value;
       // The sky is the instrument: a note in the hand ends with it.
       if (!open) this.release();
+      // Opening, the desk speaks at once — the count, the conduct.
+      if (open) lastStatusMs = -Infinity;
       hud.setSymphonyOpen(open);
     },
 
@@ -658,6 +666,7 @@ export function createSymphony({ sky, audio, hud, rig, camera, pulse, ether, cou
       if (parent !== null) parent.joined = true;
       wave.voice = play(wave, true);
       held = { wave, voice: wave.voice, lastNote: note, steps: 0 };
+      hand.played = true;
       pushDesk({ note, timbre, mine: true });
       hud.symphonyTouch(note, timbre);
       return true;
@@ -680,6 +689,7 @@ export function createSymphony({ sky, audio, hud, rig, camera, pulse, ether, cou
       if (note === held.lastNote || held.steps >= PHRASE_MAX) return;
       held.lastNote = note;
       held.steps += 1;
+      hand.glided = true;
       held.wave.note = note;
       held.wave.path.push({ x, y, note, atMs: wallMs });
       if (held.voice !== null) held.voice.glideTo(PENTATONIC[note]!);
@@ -811,17 +821,22 @@ export function createSymphony({ sky, audio, hud, rig, camera, pulse, ether, cou
       if (open && wallMs - lastStatusMs > STATUS_EVERY_MS) {
         lastStatusMs = wallMs;
         let heard = 0;
+        let joinable = false;
         let nearest: { wave: Wave; reach: number } | null = null;
         for (const wave of waves) {
           const reach = Math.hypot(wave.x - rig.x, wave.y - rig.y);
           if (reach > WAVE_RADIUS || (!wave.held && wallMs - wave.startMs > 9000)) continue;
           heard += 1;
+          // A stranger's wave still inside its window of join — the
+          // hand's own is never joined (press, below).
+          if (!wave.mine && wallMs - (wave.bornMs ?? wave.startMs) < JOIN_WINDOW_MS) joinable = true;
           if (nearest === null || reach < nearest.reach) nearest = { wave, reach };
         }
         hud.symphonyStatus(
           nearest === null ? 'LE VIDE ÉCOUTE.' : `${heard} ONDE${heard > 1 ? 'S' : ''} À L'OREILLE`,
           nearest === null ? '' : `LA PLUS PROCHE ${bearing(nearest.wave.x, nearest.wave.y, rig.x, rig.y)}, ${nearest.reach.toFixed(2)} A.L.`,
         );
+        hud.symphonyConduct(conductStep(hand, joinable));
       }
     },
   };
