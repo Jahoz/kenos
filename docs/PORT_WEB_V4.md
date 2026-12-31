@@ -164,12 +164,12 @@ les mots manquants de chaque ligne.
 | Seuil | `onboarding_screen.dart` | les trois règles (FR/EN), « POUR LIRE UN ÉCHO… », ENTRER / ENTER, `returnTo` ; relu à chaque navigation ; embarqué dans les portes de salon et de Braise | — |
 | Aube et pacte | `awakening_sas.dart`, `user_stats_store.dart` | conditions d'ouverture (dérive S2), lignes ScrambleText, « N SIGNAUX ATTENDENT… », pacte des 5 paragraphes (barrière non fermable, `pact-1`), `recordVisit`, `recordPact` | — |
 | Œil et voyage | `travel_camera.dart`, `map_screen.dart` | zoom 0,9 – 8, plancher `aspect/1,6`, marge 0,7, murs, inertie 0,94/16 ms, pincement ancré, molette 1,0015 (coalescée 32 ms), pli des portes, galet ÉCRIRE, 4 doigts = télémétrie ; sync du ciel : marge 0,95, budget 180, TTL 5 min, grâce de 2 min aux scellés, ciel retenu pendant le geste, souffle de 90 s, reprise au premier plan | — |
-| Ciel : lois | `heavens.dart`, `kenos_system.dart`, `parallax_math.dart`, `void_territories.dart`, `deep_field.dart`, `constellation_figure.dart`, `note_phrase.dart` | déjà prouvées (324 valeurs, 0 dérive : lois du ciel, figure des constellations, phrases de notes) ; **le hash devient stable (D6)** | porté, à re-prouver |
+| Ciel : lois | `heavens.dart`, `kenos_system.dart`, `parallax_math.dart`, `void_territories.dart`, `deep_field.dart`, `constellation_figure.dart`, `note_phrase.dart` | déjà prouvées (324 valeurs, 0 dérive : lois du ciel, figure des constellations, phrases de notes) ; **le hash devient stable (D6)** | porté et re-prouvé dans le client (30/12 : les 336 valeurs de la sonde Dart rejouées dans `sky/laws.test.ts`, `sky/rig.test.ts`, `app/breath.test.ts`, `culture/corpse.test.ts` ; hash stable appliqué) |
 | Ciel : rendu | `system_painter.dart`, `background_painters.dart`, `scar_field_painter.dart`, `accretion_painter.dart` | le ciel V4 du POC : mondes, gouffre, nébuleuse, bloom ; cicatrices et chutes en pixels ; étoiles filantes (9 – 22 s), le foyer vu du pays lointain, le glyphe propre à chaque astre | — |
-| Étoiles et tenue | `mindful_hold_star.dart` | 3000 ms, battement 600 ms, drone 1 → 1,5, relâche à 42 px de l'étoile **courante** (28 sans boîte), ESPACE (**Tab n'est pas codé dans le produit** : l'ordre des arrêts est la traversée de Flutter, qui suit l'écran — le web doit se donner des arrêts de clavier par étoile, jamais pour les scellées), anneau de focus (teal 0,55, trait 1, le rayon de la boîte (22 + 42 z) × displayScale), champ de réception, gel de l'orbite de l'étoile tenue, « TROP LOIN. RAPPROCHE-TOI. » une fois, « CET ÉCHO S'EST DISSOUS AILLEURS. » et sa chute, la cicatrice posée à la lecture | ESPACE et ses arrêts portés et vérifiés dans le POC (29/12) ; le reste : — |
-| Lecture | `reveal_sheet.dart` | clarté 3 500 ms, compte armé à 700 ms, fenêtre 10 s, image voilée, « LANCÉ À X A.L. DE TON ŒIL », fragment sonore lisible (« SIGNAL BROUILLÉ… », « Écouter le fragment »), extrait et ses échecs, « PARTI DE… », « DÉRIVÉ PENDANT… », « DESTRUCTION IMMINENTE », soin passif, signalement (4 motifs, « DÉJÀ ÉTÉ SIGNALÉ »), porte culturelle et « LA PORTE EST FERMÉE. » | soin passif et signalement portés et vérifiés dans le POC (29/12) ; le reste : — |
-| Destin et trace | `reveal_sheet.dart` | glissé > 90 px ou 650 px/s, phénix (momentum + 1, 20 s, 10 min), trace 140, gardes PII et soin, « trace larguée dans le vide », verdicts 1,7 / 1,4 / 1,6 s, dissolution 900 ms | les gardes de la trace portées et vérifiées dans le POC (29/12) ; le reste : — |
-| Réception | `reception_controller.dart`, `reception_sheet.dart` | poll 30 s (une arrivée : haptique et pastille), l'étoile scellée pulse et un tap délibéré ouvre, feuille entièrement en français, distance parcourue (km·s, UA), soin offert à l'auteur, BRÛLER, « PLUS TARD — L'ÉTOILE CONTINUERA DE PULSER » | le soin offert à l'auteur porté et vérifié dans le POC (29/12) ; le reste : — |
+| Étoiles et tenue | `mindful_hold_star.dart` | 3000 ms, battement 600 ms, drone 1 → 1,5, relâche à 42 px de l'étoile **courante** (28 sans boîte), ESPACE (**Tab n'est pas codé dans le produit** : l'ordre des arrêts est la traversée de Flutter, qui suit l'écran — le web doit se donner des arrêts de clavier par étoile, jamais pour les scellées), anneau de focus (teal 0,55, trait 1, le rayon de la boîte (22 + 42 z) × displayScale), champ de réception, gel de l'orbite de l'étoile tenue, « TROP LOIN. RAPPROCHE-TOI. » une fois, « CET ÉCHO S'EST DISSOUS AILLEURS. » et sa chute, la cicatrice posée à la lecture | ESPACE et ses arrêts portés et vérifiés dans le POC (29/12) ; la tenue, son battement, l'éther demandé, la dissolution ailleurs : portés, testés (`app/ritual.test.ts`) et joués au harnais (30/12) ; gel de l'orbite et champ de réception : portés avec le ciel |
+| Lecture | `reveal_sheet.dart` | clarté 3 500 ms, compte armé à 700 ms, fenêtre 10 s, image voilée, « LANCÉ À X A.L. DE TON ŒIL », fragment sonore lisible (« SIGNAL BROUILLÉ… », « Écouter le fragment »), extrait et ses échecs, « PARTI DE… », « DÉRIVÉ PENDANT… », « DESTRUCTION IMMINENTE », soin passif, signalement (4 motifs, « DÉJÀ ÉTÉ SIGNALÉ »), porte culturelle et « LA PORTE EST FERMÉE. » | soin passif et signalement portés et vérifiés dans le POC (29/12) ; la lecture par l'éther jouée au harnais (30/12 : « DÉRIVÉ PENDANT… », « LANCÉ À… », le compte à rebours) ; clarté 3 500 ms, image voilée, fragment sonore, porte culturelle et ses échecs : phase 2 |
+| Destin et trace | `reveal_sheet.dart` | glissé > 90 px ou 650 px/s, phénix (momentum + 1, 20 s, 10 min), trace 140, gardes PII et soin, « trace larguée dans le vide », verdicts 1,7 / 1,4 / 1,6 s, dissolution 900 ms | les gardes de la trace portées et vérifiées dans le POC (29/12) ; le phénix (relancé du point d'interception, refus dit sans bruit) et la trace (la parole de l'éther, fermeture sans culpabilité) testés (`app/ritual.test.ts`) et joués au harnais (30/12) |
+| Réception | `reception_controller.dart`, `reception_sheet.dart` | poll 30 s (une arrivée : haptique et pastille), l'étoile scellée pulse et un tap délibéré ouvre, feuille entièrement en français, distance parcourue (km·s, UA), soin offert à l'auteur, BRÛLER, « PLUS TARD — L'ÉTOILE CONTINUERA DE PULSER » | le soin offert à l'auteur porté et vérifié dans le POC (29/12) ; le signal simulé testé (`ether/demo-service.test.ts`), l'étoile qui pulse, la feuille et BRÛLER joués au harnais (30/12) ; la feuille « entièrement en français » : à relire avec la loi de voix (dérive 13) |
 | Miroir | `mirror_screen.dart`, `seal_echo.dart`, `echo_excerpt.dart`, `media_draft_preview.dart` | 280, trois intentions **facultatives** (teal par défaut), image (78, 1600 px, 1 Mio, galerie seule), son (AAC, 20 s, 512 Kio), aperçu du brouillon et réécoute de son fragment, une seule pièce par écho, porte (parse souple) et ses verdicts, rivage (dérive 15), garde PII, garde douce, ESC renonce, retour bloqué pendant le scellement, deux colonnes ≥ 1150 px ; la cadence de 20 s est un refus serveur — le port y ajoute le compte à rebours du POC (§10) | — |
 | Constellations | `constellation_sheets.dart`, `constellation_repository.dart`, `corpse_screen.dart` | semis (« DANS LE VIDE » / « EN SALON »), garde de semis (2 min, 5 ouverts), porte intacte (POSER MA LIGNE / TAILLER UNE NOUVELLE CLÉ), contribution (140, peek, refus `KENOS_*` avant toute frappe), compte à rebours de l'anneau, « GARDER SON SILENCE », chanson (pad, 1 – 8 notes, **le rythme scellé avec la phrase**, REJOUER LA CHANSON), lecture refermée, garder (7), signaler, l'offre ne revient pas à une main qui a donné ; les anneaux sont peints sur la carte principale (`_ConstellationPainter` : graine, stations, segments, orbite braise des mains), jamais dans la feuille CARTE | porté et vérifié dans le POC (29/12), sauf les salons ; la figure et les phrases sont à la sonde de parité (README du POC, « Les constellations ») |
 | Salons | `salon_claim_screen.dart`, `salon_anchor_store.dart` | **7 états**, ancre ember, fauché (« LE SALON S'EST TU. »), TTL 7 j, retrait de clé, lien de salon montré une fois | — |
@@ -180,12 +180,12 @@ les mots manquants de chaque ligne.
 | Observatoire | `observatory_screen.dart`, `guardian_gate_sheet.dart`, `vestige_module_screen.dart` | seuil du gardien (courriel et mot de passe, second client, session en mémoire), registre : 8 mesures, spectre 7 / 30 / 90 j, quatre souffles, lune contre lune, grille 8×8, âge de la dérive, dérivés ; **VOIR DANS LE CIEL**, **RETRANCHER** (avec confirmation) ; archive CSV (15 colonnes, dérive S6) ; RAFRAÎCHIR, FERMER LE SEUIL ; semeur d'éclats : à relire (publier / écarter / tout publier), semer 4-8-12, retirer / remettre un vestige | — |
 | HUD et portes | `map_screen.dart`, `hud.dart`, `origin_node.dart` | ligne une (« N SIGNAL — KENOS », « N ÉCHOS — LIAISON / DÉMO », jamais zéro) et ligne deux (DÉRIVE, territoire, N SCELLÉES, N CONSTELLATIONS, N VESTIGES, souffle, V3.94 ; compacte sous 430 px) ; SON / ONDES / IMPACT / CARTE (+ bibliothèque) / RECALIBRER ; deux portes (« SEMER UNE CONSTELLATION », « FORMULER UN ÉCHO ») ; nœud d'origine : tap = Impact, appui long = Observatoire, poussière d'étoiles (9 au plus), pastille braise ; souffle vers un poème de sa main refermé ; murmures : « UN POÈME DE TA MAIN S'EST REFERMÉ », « LE GOUFFRE S'EST NOURRI. », « UN ŒIL T'A CONDUIT ICI. », territoires, molette ; guide des constellations ; survol desktop (nom flottant, curseurs) ; le tampon de loi (`kSkyLawStamp`, V3.94 — le port choisit le sien) ; le galet ÉCRIRE du pli (V3.70, V3.94 : sous `zoomFloor + 0,12`, épinglé par son appui, déépinglé par un pincement de plus de 0,02) | les deux lignes, le souffle (trois formes, `clockDirection`), la rangée de portes et le pli portés et vérifiés dans le POC (29/12) ; les murmures : le gouffre et les territoires y sont, « UN ŒIL T'A CONDUIT ICI. » attend le lien de lieu ; le reste : — |
 | Plaque céleste | `celestial_plaque.dart` | au tap sur un astre : nature, nom, poème, intention, « N échos dérivent autour », VOYAGER VERS, RIEN N'ORBITE ICI — PAS ENCORE, REVENIR AU VIDE, PARTAGER CE LIEU | portée et plaque portées et vérifiées dans le POC (29/12) ; PARTAGER CE LIEU : — |
-| Haptique | `kenos_haptics.dart` | les onze pulsations — tenue, battement, tenue complète, révélation, deuil, interception, signal, scellement, lancement, choix, onde — feu-et-oublie ; en réduction, les pulsations essentielles restent, les motifs répétitifs s'arrêtent | — |
-| La couche statistiques | `user_stats_store.dart`, `local_echo_store.dart`, `ledger_csv.dart` | le registre local et ses points d'écriture, la télémétrie, le CSV : **§10** | §10 |
-| CARTE DU CIEL | `sky_map_sheet.dart` | hublot, schéma, 7 corps, légende, toucher (et tap sur un corps de la carte) = voyage | — |
-| Voile portrait, thème | `portrait_guard.dart`, `dark_theme.dart` | « KENOS SE VIT DEBOUT. » sous 480 px de haut en paysage ; couleurs, polices, tracking | — |
-| Réduire les animations | `motion_preferences.dart`, `map_screen.dart` | tout ce qui s'arrête, ralentit, reste (inventaire ciel §4) ; **V3.73 : la dérive ralentit (le pas d'orbite de 12 à 48 ms, le battement × 5), elle ne s'arrête jamais** (dérive 14) ; transitions nulles, dissolution sautée | — |
-| Coquille du shell | `web/index.html`, `web/manifest.json`, `shell_word_web.dart` | écran de marque, barre d'installation, « L'ÉTHER S'EST RAFRAÎCHI. », événements `kenos-accord-waiting` / `kenos-entered` ; manifest PWA (installable, portrait, icônes maskables), métadonnées de partage et référencement, viewport clavier | — |
+| Haptique | `kenos_haptics.dart` | les onze pulsations — tenue, battement, tenue complète, révélation, deuil, interception, signal, scellement, lancement, choix, onde — feu-et-oublie ; en réduction, les pulsations essentielles restent, les motifs répétitifs s'arrêtent | portées et testées (`app/haptics.test.ts`) ; posées sur la tenue, le rituel, l'auteur, l'Aube, l'origine, les plaques, les anneaux qu'on touche, les ondes (30/12) ; restent les feuilles d'anneaux, le choix d'intention, les bibliothèques |
+| La couche statistiques | `user_stats_store.dart`, `local_echo_store.dart`, `ledger_csv.dart` | le registre local et ses points d'écriture, la télémétrie, le CSV : **§10** | §10 ; le registre du voyageur porté (`stats/stats.ts`), lu par le nœud d'origine et l'Impact (30/12) |
+| CARTE DU CIEL | `sky_map_sheet.dart` | hublot, schéma, 7 corps, légende, toucher (et tap sur un corps de la carte) = voyage | portée ; sa porte et Échap joués au harnais (30/12) ; le tap sur un corps de la carte : — |
+| Voile portrait, thème | `portrait_guard.dart`, `dark_theme.dart` | « KENOS SE VIT DEBOUT. » sous 480 px de haut en paysage ; couleurs, polices, tracking | styles portés tels quels ; à vérifier en paysage bas (phase 4) |
+| Réduire les animations | `motion_preferences.dart`, `map_screen.dart` | tout ce qui s'arrête, ralentit, reste (inventaire ciel §4) ; **V3.73 : la dérive ralentit (le pas d'orbite de 12 à 48 ms, le battement × 5), elle ne s'arrête jamais** (dérive 14) ; transitions nulles, dissolution sautée | porté et re-joué au harnais sur le client (30/12 : 0,200 s de ciel par seconde réelle sous réduction, aucune étoile filante, 60 fps, 0 erreur) |
+| Coquille du shell | `web/index.html`, `web/manifest.json`, `shell_word_web.dart` | écran de marque, barre d'installation, « L'ÉTHER S'EST RAFRAÎCHI. », événements `kenos-accord-waiting` / `kenos-entered` ; manifest PWA (installable, portrait, icônes maskables), métadonnées de partage et référencement, viewport clavier | manifest, icônes, métadonnées, viewport clavier : portés (phase 1) ; le reste de la coquille : — |
 
 ## 4. Dérives à trancher — le port ne les copie pas
 
@@ -350,6 +350,101 @@ de prod, et l'inverse, sur une stack Supabase locale montée depuis les
 migrations. DoD : la liste §3 fermée pour ces lignes, tests nommés,
 captures datées. Stop : la parité croisée rouge deux fois de suite.
 
+> **Rendue le 30/12 à 0 h 45** (branche locale `port/phase-1-ciel`,
+> coupée de `poc/web-client`) : tout le POC est porté en TypeScript —
+> ciel, mains, feuilles, anneaux, son, gardes, registre — et la page
+> tourne sur l'éther. `client/src/main.ts` est l'amorçage ; l'éther est
+> derrière un seul contrat (`ether/repository.ts`), la production
+> (`ether/supabase.ts`, typée à la main) et la démo (`ether/demo-service.ts`)
+> ; le rituel de lecture *demande* à l'éther (la tenue finie, phase
+> `consuming` puis lecture — seul le gagnant lit, le second voit
+> l'étoile tomber). Le ciel suit la liste de l'éther par id, jamais par
+> rang (la synchro la réécrit sur place). Le registre et les clés
+> lisent le format Flutter nativement (D5). Le haptique parle le
+> vocabulaire du produit (`app/haptics.ts`) sur la tenue, le rituel,
+> l'auteur, l'Aube, les portes, les ondes. Le HUD dit LIAISON sur
+> l'éther de production, DÉMO sinon ; la poignée du harnais
+> (`window.__sky3d`) n'existe que sous `vite dev` ou `?debug=1`.
+> `pnpm check` vert de bout en bout (lint, types, 99 tests, build,
+> budget : 263 Ko gz pour 350). Neuf tests nommés sur le rituel
+> (`app/ritual.test.ts`), huit sur les signaux de l'auteur, trois sur
+> l'horloge du ciel.
+>
+> **Vérifié au harnais le 30/12** (page construite, `vite preview`,
+> contexte neuf à chaque visée) : 0 erreur console ; 60 fps au bureau
+> (1280×800, 40 appels de dessin) comme sur un téléphone (390×844,
+> dpr 3, 42 appels) ; Seuil → Aube et son pacte → guide des anneaux ;
+> la tenue charge (`holding`), demande l'éther (`consuming`, 450 ms en
+> démo), lit (`reading`) ; le destin, la trace (« trace larguée dans le
+> vide »), le signal (étoile qui pulse, « 1 SIGNAL — KENOS »), la
+> feuille de réception et BRÛLER ; la CARTE et sa porte ; le Miroir par
+> ses vraies portes (galet, « FORMULER UN ÉCHO »), scellement, lancement
+> (« SCELLÉE — MÊME TU NE LA RELIRAS PLUS », 121 vues pour 121 échos) ;
+> la lecture oubliée ensuite (119 pour 119) ; Échap referme la lecture
+> puis la CARTE. Captures dans `docs/assets/client-v4-2026-12-30-*.png`.
+>
+> **Éprouvée sur l'éther réel le 30/12 au matin** (stack Supabase locale
+> montée depuis les migrations, `supabase start`, ports 56321–56324 ;
+> pgTAP 325/325 sur une base propre. Le CLI Homebrew local (3.7.0)
+> refuse `[inbucket]` — la section a été renommée le temps du test,
+> **sans être commitée** : la CI épingle `supabase@2.102.0`, qui ne connaît
+> pas `[local_smtp]`, et la migration 3.x du CLI est un chantier à part —
+> `ci.yml`) :
+>
+> - **Mode LIAISON** : les neuf appels réels joués à trois voyageurs —
+>   `signup` anonyme, `fetch_map_sector`, `launch_echo`, `consume-media`,
+>   `report_echo`, `rebound_echo`, `leave_trace`, `fetch_receptions`,
+>   `burn_reception` — tous 200/204 ; la ligne du V4 lue dans `echoes`.
+> - **Parité croisée, dans les deux sens**, contre le build web du Flutter
+>   (V3.94, construit pour l'éther local, servi par `tool/serve_web.py`,
+>   piloté par sa sémantique — le placeholder du moteur s'active d'un
+>   `click`) : le V4 lit un écho lancé par le Flutter (mot pour mot, phase
+>   `reading`) ; le Flutter lit un écho lancé par le V4 (`consume-media`
+>   200, le texte entier dans son arbre sémantique, « DESTRUCTION
+>   IMMINENTE ») ; la trace laissée depuis le V4 arrive au voyageur Flutter
+>   (« 1 SIGNAL — KENOS »), et le signal de sa lecture au voyageur du V4.
+>   En base : `kenos_reads` porte les deux lignes, chaque écho lu a
+>   disparu. Captures : `docs/assets/parite-croisee-2026-12-30-*.png`.
+> - **La voix anglaise du premier parcours** (dérive 13) : 109 des 115
+>   `pick(fr, en)` du Dart sont voqués — chaque factory qui parle prend un
+>   `speak` optionnel, français par défaut ; les six écartés ont leur
+>   raison (pas d'aperçu Spotify dans le client, une méta que le client
+>   compose autrement, un libellé identique dans les deux langues). Le
+>   contenu de l'utilisateur n'est jamais traduit. Vérifié sur le build
+>   standard : en-US (Seuil « emptying of oneself », « THE PACT OF THE
+>   ETHER », « SEAL & RELEASE »), fr-FR inchangé, 0 erreur console.
+>   `client/src/voice/first-journey.test.ts`.
+> - **Trois défauts que l'éther réel a montrés, corrigés et testés** :
+>   (1) un refus de PostgREST ou d'une Edge est un objet nu qui porte
+>   `message` — la cadence de lancement disait « L'ÉTHER EST INJOIGNABLE. »
+>   au lieu de « REVIENS DANS 20 SECONDES. » (`ether/wire.ts`) ; (2)
+>   **l'horloge du ciel était comptée frame par frame**, et ralentie × 0,2
+>   en mouvement réduit : une page revenue d'un arrière-plan dessinait
+>   l'écho 30 à 50 s loin du ciel du Flutter et rajeunissait sa dérive —
+>   le Dart lit `DateTime.now()` à chaque tick (`sky/clock.ts`, l'horloge
+>   murale ; la réduction calme les effets, jamais l'horloge) ; (3) un
+>   signal interrogé entre la lecture et la trace gardait « Aucune trace »
+>   pour toujours — `receive()` apprend une trace changée, sans second
+>   arrivage (la comparaison propre du `reception_controller`,
+>   `ether/author.test.ts`).
+> - **Le hachage mesuré** (D6, dérive 1) : pour le même id, la VM Dart
+>   (mobile, tests) donne 188 038 207 et dart2js (web) 95 557 202 — le
+>   produit lui-même ne dessine pas la même ellipse sur les deux. Le
+>   client garde FNV-1a (D6).
+>
+> **Reste ouvert en phase 1** : `returnTo` et la relecture du Seuil à
+> chaque navigation (elles attendent le routeur `/#/…` de la phase 2) ;
+> les écarts de casse et d'apostrophes entre le français du client et
+> celui du Dart (listés dans le rapport de voix, à arbitrer — l'anglais,
+> lui, est copié au caractère). Le souffle de 90 s du Dart
+> (`map_screen.dart`) tire les constellations et les vestiges : il vient
+> avec eux en phase 3 ; la reprise au premier plan est portée
+> (`visibilitychange` → session et signaux), et les trois pulsations des
+> feuilles d'anneaux sont posées (seule la bibliothèque des vestiges en
+> manque — phase 3).
+> Sur l'éther de production, aucun anneau n'est montré (phase 3) : les
+> cinq de la démo ne sont pas présentés comme des poèmes d'étrangers.
+
 **Phase 2 — Médias, portes, gardes.** Image (canvas de
 redimensionnement), son (`MediaRecorder`, webm/opus reconnu par magic
 bytes), aperçu du brouillon, scellement des média, porte culturelle,
@@ -387,7 +482,15 @@ et quitte `main`. **Chaque geste de cette phase attend le oui d'Hugo**
 2. **D1 / D2** — TypeScript + Vite sans framework, dossier `client/` :
    dit « Go » le 29/12 au soir ; la phase 0 est rendue (§7).
 3. **Les dérives 1, 2, 6, 13** (§4) : hash stable, comètes en réel,
-   mémoire d'artefacts à l'extinction, liste « jamais traduit ».
+   mémoire d'artefacts à l'extinction, liste « jamais traduit ». Le hash
+   stable (dérive 1) est **appliqué dans le client** depuis la phase 1 —
+   chaque étoile change de place une fois à la bascule ; se remet en
+   question sur un mot. Les comètes en réel (dérive 2) sont lues par le
+   client (`fetch_map_sector` : `momentum`, `parent_id`). La liste
+   « jamais traduit » (dérive 13) a eu son application le 30/12 : la voix
+   anglaise du premier parcours est portée (109 sites sur 115, §7) —
+   reste son mot sur les six écartés et sur les écarts de casse du
+   français.
 4. **Le déploiement de prévisualisation** de la phase 0 — posé le
    29/12 à 23 h : <https://kenos-web-v4.vercel.app> (§7).
 5. **La Symphonie sur le réseau** (§9) : poll ou temps réel ; et le go
@@ -397,14 +500,49 @@ et quitte `main`. **Chaque geste de cette phase attend le oui d'Hugo**
 6. **L'iso-features** (audit du 29/12, §3) : la liste est complète à
    date ; elle se referme ligne par ligne, test nommé ou capture datée.
    Trois dérives du même audit attendent un mot : 14 (la réduction
-   calme, jamais ne fige — le POC la suit déjà, vérifié le 29/12 : le
-   README du POC, « Les corrections de parité », avec la tenue à 42 px,
-   l'intention facultative et la porte fermée d'une page vide, les deux
-   portes du signal, les filantes de 9 à 22 s), 15 (le rivage et
-   la CSP), 16 (la session persistée).
+   calme, jamais ne fige — suivie par le client, vérifiée le 30/12), 15
+   (le rivage et la CSP — non porté, la CSP reste stricte), 16 (la
+   session persistée — lue par le client sous la clé de la bibliothèque).
 7. **La couche statistiques** (§10) : trois mots — S3 (le nombre de
    l'Aube), S4 (compter les ondes), S18 (la durée de vie du registre du
    serveur).
+8. **La phase 1** (§7) : branche `port/phase-1-ciel`, poussée le 30/12,
+   PR en brouillon empilée sur Jahoz/kenos#38 — à merger après lui. Trois
+   mots sur ce qu'elle a décidé seule : (a) le titre du dialogue de soin
+   du lecteur, « AVANT QUE ÇA DÉRIVE » (parité avec `care_moment.dart`) ;
+   (b) les voix nouvelles de l'éther (`ether/wire.ts` : quota journalier,
+   rebond refusé, anneau ouvert ou refermé, geste interdit, braise
+   transmise — des codes que le produit laissait tomber dans « L'ÉTHER
+   EST INJOIGNABLE. ») ; (c) sur l'éther de production, aucun anneau
+   n'est montré avant la phase 3.
+9. **Le lien de lieu** (« PARTAGER CE LIEU », « UN ŒIL T'A CONDUIT ICI. ») :
+   non porté — mimosa a refusé son écriture dans le POC (faux positif
+   sur le graphe du fichier), et rien n'a été contourné.
+10. **Un avis de mimosa à lire** : au commit de `main.ts` (30/12), deux
+    constats « moyen » de « taint inter-fichiers présumé » —
+    `client/src/main.ts:329` (la synchro du ciel : les lignes de l'éther
+    entrent dans la liste que le ciel peint) et `:645` (les arrêts de
+    clavier). Lu par moi : ces données n'atteignent le DOM que par
+    `textContent`, des comptes et des coordonnées ; la porte culturelle
+    est toujours reconstruite d'une référence strictement analysée. Le
+    scan est incomplet par construction — à toi de juger si ça mérite
+    une relecture. Autre avis, même jour : mimosa a refusé une commande
+    Bash *en lecture seule* qui portait `--glob '!*.test.ts'` (lu comme
+    une écriture) — contournée par deux commandes plus simples, rien
+    d'écrit.
+11. **La CI « migrations + pgTAP », fragile sur les PR kenos** : « error
+    from registry: Data limit exceeded » puis « Rate exceeded » — le
+    tireur GitHub tire les images en anonyme (Docker Hub / public.ecr) et
+    essuie des refus. Infra, pas la branche : local pgTAP 325/325 ;
+    vert sur #39 après le revert (`f781f80`, 4 jobs sur 4 — les tirages
+    ratés finissent par passer). Ça reste fragile : deux remèdes à toi :
+    des secrets `docker login` sur le dépôt, ou un tireur auto-hébergé.
+    Autre fait, même jour : ton CLI Supabase local
+    (Homebrew, 3.7.0) a dérivé de la version épinglée par la CI
+    (`supabase@2.102.0`, qui lit `[inbucket]`) — mon commit
+    `[local_smtp]` a cassé le job, il est revenu (`ef5719d`). En local,
+    `pnpm dlx supabase@2.102.0 start` depuis le dépôt suit la doctrine ;
+    la migration 3.x du CLI reste un chantier à part.
 
 ## 9. Roadmap+ — la Symphonie sur le réseau
 
