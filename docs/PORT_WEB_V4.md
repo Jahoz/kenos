@@ -836,8 +836,8 @@ cette phase attend le oui d'Hugo** (déploiement ; suppression à part).
 >
 > **La bascule, en commandes — chaque geste attend le oui d'Hugo.**
 > 1. Les fusions, dans l'ordre : portfolio-os #4, puis kenos #38, #39,
->    #40, puis la PR de la phase 3–4, puis celle du premier ciel
->    (`ux/premier-ciel`).
+>    #40, puis la PR de la phase 3–4 (#42), puis celle du premier ciel
+>    (#43).
 > 2. L'éther : pour chaque migration nouvelle (`20261230051000`,
 >    `20261230060000`, `20261230120000`, `20261230130000`) la répétition
 >    `PROD_ADMIN_DRY=1 bash scripts/prod_admin.sh filemulti <fichier>`,
