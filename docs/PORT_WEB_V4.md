@@ -885,10 +885,36 @@ cette phase attend le oui d'Hugo** (déploiement ; suppression à part).
 > n'éprouve pas le doigt — `lib.mjs` presse désormais au pointeur de sa
 > fenêtre.
 >
+> **La pile entre dans `main`, le 31/12 à 15 h 43** (mot d'Hugo : « tu
+> peux mettre tout en place la pile #38 → #39 → #40 → #42 → #43, il faut
+> que tout soit à jour »). Vérifié avant : la pile contenait déjà tout
+> `main` (aucune branche à mettre à jour), ses cinq têtes étaient celles
+> du distant, sa CI était quatre fois quatre verte à chaque tête ; aucun
+> `[local_smtp]`, aucun fichier d'environnement ni chaîne ressemblant à
+> un secret dans ses 222 commits (20 Mo ajoutés, dont 16 de captures
+> dans `docs/assets` — la convention du dépôt ; ni build ni dépendances) ;
+> aucun webhook Vercel sur le dépôt — un push sur `main` ne déploie
+> rien (les trois derniers déploiements de la prod ont seize jours) — et
+> aucun workflow ne déploie. Fusionnée dans l'ordre, par commits de
+> fusion (les empreintes des branches sont gardées, la pile reste
+> lisible) : portfolio-os #4 (`8dcbab0`, la frontière), puis #38
+> (`afeb9db`), #39 (`8d51da0`), #40 (`8fddd6c`), #42 (`d804f1d`), #43
+> (`56043e7`) — chaque PR reciblée sur `main`, son diff comparé à la
+> ligne près avant la fusion (24, 31, 4, 149 et 14 commits). Après :
+> l'arbre de `main` est celui de `dd94510` (diff vide), la CI de `main`
+> est verte sur les cinq fusions (`ci` et `client`), la #41 d'une autre
+> session reste ouverte (un seul fichier, que la pile ne touche pas).
+> Les branches ne sont pas
+> supprimées — un mot à part. **La prod n'a pas bougé** : l'éther et le
+> client attendent les gestes 2 et 3. Dans la foulée, lu sans rien
+> écrire : l'éther porte 39 versions et manque exactement les quatre du
+> geste 2 ; la répétition de leur découpe est propre (12, 7, 9 et 3
+> instructions, rien qui n'en soit une, rien d'envoyé).
+>
 > **La bascule, en commandes — chaque geste attend le oui d'Hugo.**
-> 1. Les fusions, dans l'ordre : portfolio-os #4, puis kenos #38, #39,
->    #40, puis la PR de la phase 3–4 (#42), puis celle du premier ciel
->    (#43).
+> 1. Les fusions — **faites le 31/12 à 15 h 43**, sur le mot d'Hugo :
+>    portfolio-os #4, puis kenos #38, #39, #40, #42, #43 (la note « La
+>    pile entre dans `main` », un peu plus haut).
 > 2. L'éther : pour chaque migration nouvelle (`20261230051000`,
 >    `20261230060000`, `20261230120000`, `20261230130000`) la répétition
 >    `PROD_ADMIN_DRY=1 bash scripts/prod_admin.sh filemulti <fichier>`,
@@ -920,10 +946,11 @@ cette phase attend le oui d'Hugo** (déploiement ; suppression à part).
 
 ## 8. Ce qui attend un mot d'Hugo
 
-1. **Merger les deux PR, dans cet ordre** — Jahoz/portfolio-os#4 (la
-   frontière, à la source), puis Jahoz/kenos#38 (ciel V4 + plan + phase
-   0 : branche `poc/web-client`, poussée le 29/12 à 23 h, 23 commits
-   au-dessus de `main`). L'ordre compte : voir §5.1.
+1. **Les fusions — faites le 31/12 à 15 h 43**, sur le mot d'Hugo :
+   Jahoz/portfolio-os#4 (la frontière, à la source), puis kenos #38,
+   #39, #40, #42 et #43, dans cet ordre (§7, « La pile entre dans
+   `main` »). L'ordre comptait : §5.1. Les branches restent — leur
+   suppression est un mot à part.
 2. **D1 / D2** — TypeScript + Vite sans framework, dossier `client/` :
    dit « Go » le 29/12 au soir ; la phase 0 est rendue (§7).
 3. **Les dérives 1, 2, 6, 13** (§4) : hash stable, comètes en réel,
@@ -962,7 +989,7 @@ cette phase attend le oui d'Hugo** (déploiement ; suppression à part).
    `supabase/tests/metrics_truth.sql`) : à appliquer en production
    avant la pose (§7, phase 5).
 8. **La phase 1** (§7) : branche `port/phase-1-ciel`, poussée le 30/12,
-   PR en brouillon empilée sur Jahoz/kenos#38 — à merger après lui. Trois
+   PR #39 empilée sur #38 — fusionnée le 31/12. Trois
    mots sur ce qu'elle a décidé seule : (a) le titre du dialogue de soin
    du lecteur, « AVANT QUE ÇA DÉRIVE » (parité avec `care_moment.dart`) ;
    (b) les voix nouvelles de l'éther (`ether/wire.ts` : quota journalier,
@@ -1001,8 +1028,7 @@ cette phase attend le oui d'Hugo** (déploiement ; suppression à part).
     `pnpm dlx supabase@2.102.0 start` depuis le dépôt suit la doctrine ;
     la migration 3.x du CLI reste un chantier à part.
 12. **La phase 2** (§7) : branche `port/phase-2-medias`, poussée le
-    30/12 au matin, PR #40 en brouillon, empilée sur Jahoz/kenos#39 — à
-    merger après lui.
+    30/12 au matin, PR #40 empilée sur #39 — fusionnée le 31/12.
     Deux mots sur la CSP (`client/vercel.json`), une ligne chacun :
     (a) `media-src https://p.scdn.co` — sans lui l'aperçu Spotify dit
     « LA VOIX S'EST DISSOUTE. » au lieu de sonner (l'hôte des aperçus n'a
@@ -1016,9 +1042,10 @@ cette phase attend le oui d'Hugo** (déploiement ; suppression à part).
     pas. Mimosa, aux deux commits : mêmes avis « moyen » que le point 10
     (devenus `client/src/main.ts:331` et `:647` — mêmes sites), scan
     encore incomplet.
-13. **La ligne de production** : tout ce qui précède s'arrête à la
-    porte — fusions dans l'ordre, migrations de l'éther, bascule. Un
-    seul mot de toi ouvre la suite (§7, « la bascule, en commandes »).
+13. **La ligne de production** : les fusions sont faites (31/12,
+    15 h 43). Restent à la porte, chacun sur un mot de toi : les quatre
+    migrations de l'éther en prod, puis la bascule du client (§7, « la
+    bascule, en commandes », gestes 2 et 3). La prod n'a pas bougé.
 14. **Des mots que le V4 invente**, à valider ou à retirer :
     « SCELLÉE — MÊME TU NE LA RELIRAS PLUS » (le murmure après le
     scellement ; la prod referme la feuille sans un mot) ;
